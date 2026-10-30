@@ -38,7 +38,10 @@ def prepare_cache():
         else:shutil.copyfile(path,target)
         items.extend([reference(path),reference(target)])
     review=dict(kind='approved_MC_v2_native_cache_review',passed=True,source=provenance(),
-        execution_source=proof['source'],scope='native_MC_cache_only_not_gate_transfer',
+        new_reference_execution_source=proof['source'],historical_raw_execution_source=proof['parent_source'],
+        execution_sources_by_samples={str(int(p.stem.split('_')[-1])):
+            (proof['source'] if int(p.stem.split('_')[-1])==32768 else proof['parent_source']) for p in sources},
+        scope='native_MC_cache_only_not_gate_transfer',
         original_MC_failure_preserved=True,old_gate_adopted=False,calibration=proof['calibration'],
         dependencies=[reference(ROOT/'certificate.json'),reference(producer/'result_32768.json'),
             reference(producer/'cache_preflight.json'),reference(original/'reference_stability.json'),*items])
