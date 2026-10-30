@@ -664,6 +664,10 @@ def main():
                 check_scientific_stop(snapshot)
                 producer=load(ROOT/'native_producer/state.json') if (ROOT/'native_producer/state.json').exists() else {}
                 require(producer.get('status')!='failed','Native MC v2 producer failed; no automatic retry')
+                if producer.get('status') in ('running','waiting_resources'):
+                    from ranr.gama.training_time import still_alive
+                    require(still_alive(producer['owner']),
+                        'Interrupted native MC owner; reconcile source/registration before a new producer, no automatic retry')
                 if producer.get('status')!='complete':
                     status('waiting_MC_v2_native',status='running',training_ready=False,official_training='BLOCKED',reason='Producer owns MC reference; controller does not launch competing native work')
                     time.sleep(30)
