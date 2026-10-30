@@ -104,6 +104,9 @@ def verify_algorithm_scope(registration):
 
 
 def verify_record(proof, calibration_path=None):
+    if proof.get('kind') == 'native_scheduler_acceleration_calibration_import':
+        from .acceleration_transition import verify_certificate as verify_acceleration
+        return verify_acceleration(proof,calibration_path)
     if proof.get('kind') == 'bounded_mc_recovery_calibration_import':
         from .mc_transition import verify_certificate
         return verify_certificate(proof, calibration_path)

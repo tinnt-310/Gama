@@ -25,10 +25,10 @@ HERE = Path(__file__).resolve().parent
 PARENT = BASE / 'heap8_revalidation_20261027'
 sys.path.insert(0,str(HERE))
 OUTPUT = SOURCE / 'outputs/gama_ranr'
-UNIT = 'gama-ranr-mc-v2-continuation-20261030.service'
+UNIT = 'gama-ranr-mc-accelerated-continuation-20261030.service'
 HEAP_MIB = 8192
 WORKER_OPTIONS = [1,2]
-ORIGINAL_UNITS = ('gama-ranr-heap8-revalidation-20261027.service', 'gama-ranr-autonomous-integration-20261027.service', 'gama-ranr-mc-parallel-prefetch-20261027.service')
+ORIGINAL_UNITS = ('gama-ranr-heap8-revalidation-20261027.service', 'gama-ranr-autonomous-integration-20261027.service', 'gama-ranr-mc-parallel-prefetch-20261027.service', 'gama-ranr-mc-v2-native-r2-20261030.service', 'gama-ranr-mc-v2-continuation-20261030.service')
 os.environ['RANR_WORKSPACE'] = str(SOURCE)
 os.environ['PYTHONPATH'] = str(SOURCE / 'src')
 sys.path.insert(0, str(SOURCE / 'src'))
@@ -74,10 +74,10 @@ def render(state):
     text='# MC v2 đã phê duyệt → validation → training có điều kiện\n\n'
     text+='Updated epoch '+str(state['updated_at'])+'; controller PID'+str(state['pid'])+'; stage `'+state['stage']+'`; status `'+state.get('status','')+'`.\n\n'
     text+='| Milestone | Status |\n|---|---|\n'+''.join('| '+a+' | '+b+' |\n' for a,b in rows)
-    text+='\nSource commit: `'+reg.get('source_commit','pending commit')+'`. MC v1 FAIL và nguồn35b/5da được giữ nguyên. Producer reference dùng engine35b; các gate mới dùng source MC v2 đã khóa.\n'
+    text+='\nSource commit: `'+reg.get('source_commit','pending commit')+'`. MC v1 FAIL và nguồn35b/5da được giữ nguyên. Producer và các gate mới dùng source scheduler tăng tốc đã khóa; cache lịch sử giữ provenance35b.\n'
     text+='\nReason: '+state.get('reason','')+'\nOfficial budget consumed '+str(consumed)+'s /259200s; no checkpoint before real optimizer initialization.\n'
-    text+='\n[Registration](mc_v2_recovery_20261030/registration.json), [state](mc_v2_recovery_20261030/state.json), [log](mc_v2_recovery_20261030/worker.log). No Collect or720held-out.\n'
-    (BASE/'MC_V2_STATUS_VI.md').write_text(text)
+    text+='\n[Registration](mc_accelerated_recovery_20261030/registration.json), [state](mc_accelerated_recovery_20261030/state.json), [log](mc_accelerated_recovery_20261030/worker.log). No Collect or720held-out.\n'
+    (BASE/'MC_ACCELERATED_STATUS_VI.md').write_text(text)
 
 
 def check(reg, require_hold=True):

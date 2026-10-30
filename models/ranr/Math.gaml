@@ -365,7 +365,21 @@ global {
             assert float(job["energy"])>=0.0;
             jobs << job; starts << -1.0; finishes << -1.0; received << 0.0; remaining << float(job["energy"]);
         }
+        // Experiment only: keep numeric fields in typed arrays rather than
+        // repeatedly casting and indexing generic dictionaries at every event.
+        list<float> perf_at <- jobs collect float(each["at"]);
+        list<float> perf_until <- jobs collect ("service_until" in each.keys ? float(each["service_until"]) : 1e100);
+        list<float> perf_max_kw <- jobs collect float(each["max_kw"]);
+        list<float> perf_soc <- jobs collect float(each["soc"]);
+        list<float> perf_energy <- jobs collect float(each["energy"]);
         int count <- length(jobs); float clock <- 0.0; int iterations <- 0;
+        list<int> perf_cancellable <- []; list<int> perf_arrival_order <- [];
+        if count>0 { loop j from:0 to:count-1 {
+            if perf_until[j]<=until_min+1e-9 { perf_cancellable << j; }
+            perf_arrival_order << j;
+        } }
+        perf_arrival_order <- perf_arrival_order sort_by perf_at[each];
+        int perf_next_arrival <- 0;
         loop j from:0 to:count-1 {
             if count=0 { break; }
             if "port" in jobs[j].keys {
@@ -378,9 +392,9 @@ global {
         }
         loop while: count>0 and clock<until_min-1e-10 and iterations<100000 {
             iterations <- iterations+1;
-            // Observed physical cancellations are distinct from evaluation deadlines.
-            loop j from:0 to:count-1 {
-                float service_until <- "service_until" in jobs[j].keys ? float(jobs[j]["service_until"]) : 1e100;
+            // Only jobs with a cancellation reachable within this horizon.
+            loop j over:perf_cancellable {
+                float service_until <- perf_until[j];
                 if finishes[j]<0.0 and clock>=service_until-1e-9 {
                     finishes[j] <- clock;
                     loop port_id from:0 to:length(powers)-1 { if owner[port_id]=j { owner[port_id] <- -1; free_after[port_id] <- clock; } }
@@ -388,7 +402,7 @@ global {
             }
             // Strict FIFO, fastest available compatible port, identical to process_queue.
             loop j from:0 to:count-1 {
-                if starts[j]>=0.0 or finishes[j]>=0.0 or float(jobs[j]["at"])>clock+1e-9 { continue; }
+                if starts[j]>=0.0 or finishes[j]>=0.0 or perf_at[j]>clock+1e-9 { continue; }
                 int selected <- -1;
                 loop port_id from:0 to:length(powers)-1 {
                     if owner[port_id]<0 and free_after[port_id]<=clock+1e-9 and powers[port_id]>0.0 and (selected<0 or powers[port_id]>powers[max(0,selected)]) { selected <- port_id; }
@@ -401,21 +415,31 @@ global {
                 else { owner[selected] <- j; }
             }
             list<float> limits <- [];
-            loop port_id from:0 to:length(powers)-1 { int j <- owner[port_id]; limits << (j<0 ? 0.0 : ranr_acceptance(float(jobs[j]["max_kw"]),float(jobs[j]["soc"]))); }
+            loop port_id from:0 to:length(powers)-1 { int j <- owner[port_id]; limits << (j<0 ? 0.0 : ranr_acceptance(perf_max_kw[j],perf_soc[j])); }
             list<float> rates <- ranr_allocate_power(powers,limits,aggregate_kw);
             float service_interval_min <- until_min-clock;
             bool future <- false;
-            loop j from:0 to:count-1 {
-                float service_until <- "service_until" in jobs[j].keys ? float(jobs[j]["service_until"]) : 1e100;
+            loop j over:perf_cancellable {
+                float service_until <- perf_until[j];
                 if finishes[j]<0.0 and service_until>clock+1e-9 and service_until<until_min { service_interval_min <- min(service_interval_min,service_until-clock); future <- true; }
-                if starts[j]<0.0 and finishes[j]<0.0 and float(jobs[j]["at"])>clock+1e-9 { service_interval_min <- min(service_interval_min,float(jobs[j]["at"])-clock); future <- true; }
+            }
+            // Sorted indices are used only to find the next future arrival.
+            // Dispatch above retains original input order, including unsorted inputs.
+            loop while:perf_next_arrival<length(perf_arrival_order) {
+                int j <- perf_arrival_order[perf_next_arrival];
+                if starts[j]>=0.0 or finishes[j]>=0.0 or perf_at[j]<=clock+1e-9 { perf_next_arrival <- perf_next_arrival+1; }
+                else { break; }
+            }
+            if perf_next_arrival<length(perf_arrival_order) {
+                int j <- perf_arrival_order[perf_next_arrival];
+                service_interval_min <- min(service_interval_min,perf_at[j]-clock); future <- true;
             }
             loop port_id from:0 to:length(powers)-1 {
                 if free_after[port_id]>clock+1e-9 { service_interval_min <- min(service_interval_min,free_after[port_id]-clock); future <- true; }
                 int j <- owner[port_id]; float rate <- rates[port_id];
                 if j>=0 and rate>0.0 {
                     future <- true; service_interval_min <- min(service_interval_min,60.0*remaining[j]/(eta*rate));
-                    loop boundary over:ranr_taper_soc where (each>float(jobs[j]["soc"])+1e-7) { service_interval_min <- min(service_interval_min,60.0*(boundary-float(jobs[j]["soc"]))*capacity/(100.0*eta*rate)); }
+                    loop boundary over:ranr_taper_soc where (each>perf_soc[j]+1e-7) { service_interval_min <- min(service_interval_min,60.0*(boundary-perf_soc[j])*capacity/(100.0*eta*rate)); }
                 }
             }
             if !future or service_interval_min<=0.0 { break; }
@@ -424,11 +448,11 @@ global {
                 if j<0 { continue; }
                 float energy <- min(remaining[j],eta*rates[port_id]*service_interval_min/60.0);
                 remaining[j] <- remaining[j]-energy; received[j] <- received[j]+energy;
-                jobs[j]["soc"] <- float(jobs[j]["soc"])+100.0*energy/capacity;
+                perf_soc[j] <- perf_soc[j]+100.0*energy/capacity;
                 // Preserve the existing absolute tolerance for ordinary jobs.
                 // A demand below that tolerance must actually receive all of
                 // its energy; zero/partial power cannot complete it for free.
-                if remaining[j]=0.0 or (float(jobs[j]["energy"])>1e-9 and remaining[j]<=1e-9) {
+                if remaining[j]=0.0 or (perf_energy[j]>1e-9 and remaining[j]<=1e-9) {
                     finishes[j] <- clock+service_interval_min; owner[port_id] <- -1;
                     free_after[port_id] <- tick*ceil((clock+service_interval_min)/tick-1e-10);
                     // Any positive service occupies its port through the next
@@ -444,8 +468,8 @@ global {
         list<float> waits <- []; list<float> services <- []; bool cleared <- true;
         loop j from:0 to:count-1 {
             if count=0 { break; }
-            if finishes[j]<0.0 or remaining[j]>1e-9 or (float(jobs[j]["energy"])<=1e-9 and remaining[j]>0.0) { cleared <- false; }
-            waits << (starts[j]>=0.0 ? max(0.0,starts[j]-float(jobs[j]["at"])) : max(0.0,(finishes[j]>=0.0 ? finishes[j] : min(until_min,clock))-float(jobs[j]["at"])));
+            if finishes[j]<0.0 or remaining[j]>1e-9 or (perf_energy[j]<=1e-9 and remaining[j]>0.0) { cleared <- false; }
+            waits << (starts[j]>=0.0 ? max(0.0,starts[j]-perf_at[j]) : max(0.0,(finishes[j]>=0.0 ? finishes[j] : min(until_min,clock))-perf_at[j]));
             services << (finishes[j]>=0.0 ? max(0.0,finishes[j]-starts[j]) : (starts[j]>=0.0 ? max(0.0,clock-starts[j]) : 0.0));
         }
         ranr_queue_calls <- ranr_queue_calls+1;

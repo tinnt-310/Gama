@@ -16,7 +16,7 @@ def prepare_cache():
     proof=verify_certificate(json.loads((ROOT/'certificate.json').read_text()))
     producer=ROOT/'native_producer'
     result=json.loads((producer/'result_32768.json').read_text())
-    require(result.get('passed') and result['source']==proof['parent_source']
+    require(result.get('passed') and result['source']==proof['source']
         and result['samples']==32768 and result['rows']==165 and result['full_N_per_probe'],
         'Complete native execution identity/full-N reference missing')
     for item in result['dependencies']:verify_reference(item)
@@ -38,7 +38,7 @@ def prepare_cache():
         else:shutil.copyfile(path,target)
         items.extend([reference(path),reference(target)])
     review=dict(kind='approved_MC_v2_native_cache_review',passed=True,source=provenance(),
-        execution_source=proof['parent_source'],scope='native_MC_cache_only_not_gate_transfer',
+        execution_source=proof['source'],scope='native_MC_cache_only_not_gate_transfer',
         original_MC_failure_preserved=True,old_gate_adopted=False,calibration=proof['calibration'],
         dependencies=[reference(ROOT/'certificate.json'),reference(producer/'result_32768.json'),
             reference(producer/'cache_preflight.json'),reference(original/'reference_stability.json'),*items])

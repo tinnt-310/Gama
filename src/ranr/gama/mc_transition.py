@@ -97,6 +97,9 @@ def source_scope(parent,current,parent_root):
 
 
 def verify_certificate(proof,calibration_path=None):
+    if proof.get('kind') == 'native_scheduler_acceleration_calibration_import':
+        from .acceleration_transition import verify_certificate as verify_acceleration
+        return verify_acceleration(proof,calibration_path)
     from .headless import provenance
     current=provenance()
     require(proof.get('kind')==KIND and proof.get('passed') is True
