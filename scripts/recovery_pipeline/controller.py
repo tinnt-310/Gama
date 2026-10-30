@@ -25,10 +25,10 @@ HERE = Path(__file__).resolve().parent
 PARENT = BASE / 'heap8_revalidation_20261027'
 sys.path.insert(0,str(HERE))
 OUTPUT = SOURCE / 'outputs/gama_ranr'
-UNIT = 'gama-ranr-autonomous-integration-20261027.service'
+UNIT = 'gama-ranr-mc-v2-continuation-20261030.service'
 HEAP_MIB = 8192
 WORKER_OPTIONS = [1,2]
-ORIGINAL_UNITS = ('gama-ranr-heap8-revalidation-20261027.service', 'gama-ranr-mc-parallel-prefetch-20261027.service')
+ORIGINAL_UNITS = ('gama-ranr-heap8-revalidation-20261027.service', 'gama-ranr-autonomous-integration-20261027.service', 'gama-ranr-mc-parallel-prefetch-20261027.service')
 os.environ['RANR_WORKSPACE'] = str(SOURCE)
 os.environ['PYTHONPATH'] = str(SOURCE / 'src')
 sys.path.insert(0, str(SOURCE / 'src'))
@@ -64,19 +64,20 @@ def render(state):
     done=state.get('completed',{})
     parent=load(PARENT/'state.json')
     parent_done=parent.get('completed',{})
-    accuracy='PASS — reviewed unchanged native physics' if 'adopt' in done else ('PASS predecessor; integration review PENDING' if 'accuracy' in parent_done else ('RUNNING source35b' if parent.get('status')=='running' else 'PENDING / inspect predecessor failure'))
+    accuracy=('PASS — approved MC v2 and physical step' if 'accuracy' in done else
+        ('FAIL — inspect current diagnostic' if state.get('status')=='failed' else 'PENDING — approved MC v2; MC v1 FAIL preserved'))
     progress=ROOT/'predictive/progress.json'
     count=load(progress)['completed_episodes'] if progress.exists() else 0
     journal=BASE/'official_training/optimizer/training_time.json'
     consumed=load(journal)['consumed_seconds'] if journal.exists() else 0.
     rows=[('Five findings fixed','PASS engineering; native optimizer acceptance PENDING' if 'smoke' not in done else 'PASS'),('RNG reproducibility','PASS engineering3seeds×4methods×2generations; native PENDING' if 'smoke' not in done else 'PASS native-fitness paired comparison'),('Source integration','PASS — committed separate worktree'),('Calibration compatibility','PASS — typed scoped import; execution identities preserved'),('Monte Carlo accuracy',accuracy),('36 predictive episodes',f'{count}/36; '+('PASS' if 'predictive' in done else 'PENDING')),('Model validation','PASS' if 'model' in done else 'PENDING'),('Native CMA-ES smoke','PASS' if 'smoke' in done else 'PENDING'),('13 pre-training gates','PASS' if 'readiness' in done else 'PENDING'),('Training feasibility','PASS' if 'performance' in done else 'PENDING'),('Official training',state.get('official_training','BLOCKED'))]
-    text='# Autonomous integration PR01–PR05 → validation → training có điều kiện\n\n'
+    text='# MC v2 đã phê duyệt → validation → training có điều kiện\n\n'
     text+='Updated epoch '+str(state['updated_at'])+'; controller PID'+str(state['pid'])+'; stage `'+state['stage']+'`; status `'+state.get('status','')+'`.\n\n'
     text+='| Milestone | Status |\n|---|---|\n'+''.join('| '+a+' | '+b+' |\n' for a,b in rows)
-    text+='\nIntegrated source commit: `'+reg.get('source_commit','pending commit')+'`. Current native predecessor source35b stays frozen; integrated controller is observation-only until ownership handoff.\n'
+    text+='\nSource commit: `'+reg.get('source_commit','pending commit')+'`. MC v1 FAIL và nguồn35b/5da được giữ nguyên. Producer reference dùng engine35b; các gate mới dùng source MC v2 đã khóa.\n'
     text+='\nReason: '+state.get('reason','')+'\nOfficial budget consumed '+str(consumed)+'s /259200s; no checkpoint before real optimizer initialization.\n'
-    text+='\n[Runbook](AUTONOMOUS_INTEGRATION_RUNBOOK_VI.md), [registration](autonomous_integration_20261027/registration.json), [state](autonomous_integration_20261027/state.json), [log](autonomous_integration_20261027/worker.log). No Collect or720held-out.\n'
-    (BASE/'AUTONOMOUS_INTEGRATION_STATUS_VI.md').write_text(text)
+    text+='\n[Registration](mc_v2_recovery_20261030/registration.json), [state](mc_v2_recovery_20261030/state.json), [log](mc_v2_recovery_20261030/worker.log). No Collect or720held-out.\n'
+    (BASE/'MC_V2_STATUS_VI.md').write_text(text)
 
 
 def check(reg, require_hold=True):
@@ -93,6 +94,7 @@ def check(reg, require_hold=True):
         guard = Path(hold['guard_path'])
         require(hold.get('active') is True and guard.is_dir()
                 and guard.stat().st_ino == reg['hold_inode'], 'Official training launch hold changed')
+        verify_reference(reg['inherited_marker'])
 
 
 def unit_properties(name):
@@ -148,19 +150,29 @@ def check_scientific_stop(snapshot):
     state=snapshot['parent']
     if state.get('status')=='failed':
         reason=state.get('reason','')
-        require(reason=='Reserved guard contains data; cannot release',
-            'Predecessor failure requires diagnosis; no blind retry: '+reason)
+        from ranr.gama.mc_transition import validate_authority
+        validate_authority(load(ROOT/'authorization.json'))
+        require(reason=='accuracy failed; see '+str(PARENT/'accuracy.log'),
+            'MC v2 only resolves the diagnosed MC v1 stop, not other scientific errors: '+reason)
+        diagnosis=load(BASE/'mc_gate_diagnosis_20261030/diagnosis.json')
+        require(diagnosis['gate_status']=='FAIL' and diagnosis['canonical_failure_reproduced']==
+            'GAMA Monte Carlo reference remains unstable','MC v1 diagnosis missing')
 
 
 def verify_original_boundary(snapshot):
     require(not original_busy(snapshot),'Predecessor service or owned child still active')
     check_scientific_stop(snapshot)
     state=snapshot['parent']
-    require(state.get('status')=='failed' and state.get('reason')=='Reserved guard contains data; cannot release',
-        'No sealed ownership boundary; predecessor/reboot recovery must be reconciled')
-    require(all(name in state.get('completed',{}) for name in ('accuracy','predictive','model','smoke','development','design','freeze','performance','readiness')),
-        'Predecessor prerequisite incomplete at guarded boundary')
-    for item in state['completed']['accuracy']['evidence']:verify_reference(item)
+    require(state.get('status')=='failed' and state.get('reason')=='accuracy failed; see '+str(PARENT/'accuracy.log'),
+        'No diagnosed, authorized MC v1 ownership boundary')
+    producer=load(ROOT/'native_producer/state.json')
+    require(producer['status']=='complete','Native MC v2 producer not complete')
+    result=load(ROOT/'native_producer/result_32768.json')
+    require(result['passed'] and result['samples']==32768 and result['rows']==165
+        and result['full_N_per_probe'],'Full-N approved reference missing')
+    for ref in result['dependencies']:verify_reference(ref)
+    from ranr.gama.training_time import still_alive
+    require(not still_alive(producer['owner']),'Native producer owner is still alive')
     require(not (BASE/'official_training/inputs_frozen.json').exists(),'Unexpected official optimizer state')
 
 
@@ -178,14 +190,39 @@ def capacity(workers=1, disk_gib=40):
     available = next(int(line.split()[1]) for line in Path('/proc/meminfo').read_text().splitlines()
                      if line.startswith('MemAvailable:'))
     free = os.statvfs(BASE).f_bavail * os.statvfs(BASE).f_frsize
-    required = workers*HEAP_MIB*1024 + 4*1024**2
-    require(available >= required, 'Insufficient available RAM for selected workers plus overhead')
+    growth=0
+    from ranr.gama.training_time import still_alive
+    GUI=load(ROOT/'native_producer/registration.json')['allowed_GUI']
+    allowed={int(gui['pid']) for gui in GUI if still_alive(gui['owner'])}
+    for folder in Path('/proc').iterdir():
+        if not folder.name.isdigit():continue
+        try:
+            if (folder/'comm').read_text().strip()!='java':continue
+            command=(folder/'cmdline').read_bytes()
+            if b'gama' in command.lower() and UNIT not in (folder/'cgroup').read_text():
+                require(int(folder.name) in allowed,'Unregistered foreign GAMA process owns resources')
+        except (FileNotFoundError,ProcessLookupError):continue
+    for gui in GUI:
+        if still_alive(gui['owner']):
+            lines=(Path('/proc')/str(gui['pid'])/'status').read_text().splitlines()
+            rss=next(int(x.split()[1]) for x in lines if x.startswith('VmRSS:'))
+            growth+=max(0,gui['peak_reservation_kib']-rss)
+    required = workers*(HEAP_MIB+1024)*1024 + 4*1024**2
+    require(available >= required+growth, 'Insufficient RAM after reserved GUI growth and native overhead')
     require(free >= disk_gib*1024**3, 'Insufficient disk space for registered native output/checkpoints')
     unit = unit_properties(UNIT)
     require(unit['MemoryMax'] == 'infinity' or int(unit['MemoryMax']) >= required*1024,
             'Service memory limit below workload requirement')
     return dict(available_memory_kib=available, free_disk_bytes=free, workers=workers,
                 heap_mib=HEAP_MIB, cpu_count=os.cpu_count(), load_average=os.getloadavg(), service=unit)
+
+
+def wait_capacity(workers=1):
+    while True:
+        try:return capacity(workers)
+        except ValueError as error:
+            status('waiting_resources',status='running',training_ready=False,official_training='BLOCKED',reason=str(error))
+            time.sleep(30)
 
 
 def cli(config, *arguments):
@@ -274,6 +311,10 @@ def verify_accuracy(config):
     require(len(chosen) == 1 and all(r['pass_fraction'] >= .95 for r in chosen[0]['methods'].values()),
             'Selected MC candidate did not pass')
     require(load(folder/'physical_steps.json')['60']['passed'], 'Production physical timestep gate failed')
+    review=read_evidence(ROOT/'native_MC_review.json')
+    require(review['source']==provenance() and review['scope']=='native_MC_cache_only_not_gate_transfer',
+        'Explicit native execution/review identity required for reused MC CSVs')
+    for item in review['dependencies']:verify_reference(item)
     return proof
 
 
@@ -310,9 +351,11 @@ def action(name):
     check(reg)
     config_path = ROOT/'benchmark/accuracy_config.json'
     config = RunConfig.load(config_path) if config_path.exists() else RunConfig.load(ROOT/'base_config.json')
-    if name == 'adopt':
-        from adopt_completed import execute
-        execute()
+    if name == 'accuracy':
+        from mc_adoption import prepare_cache
+        from ranr.gama.benchmarking import benchmark
+        prepare_cache()
+        benchmark(config,ROOT/'benchmark',WORKER_OPTIONS,72,stage='accuracy')
     elif name == 'predictive':
         from predictive_stage import execute
         execute(config,ROOT/'predictive',lambda stage,**fields: print(json.dumps(dict(stage=stage,**fields)),flush=True),lambda:check(reg))
@@ -513,7 +556,8 @@ def release_hold(reg):
     marker=guard/'PR01_PR05_INTEGRATION_PENDING.json'
     require(guard.stat().st_ino == reg['hold_inode'] and marker.exists() and set(guard.iterdir())=={marker},'Foreign/pending reservation data; cannot release')
     owned=load(marker)
-    require(owned['owner']==str(ROOT),'Integration blocker ownership mismatch')
+    require(owned['owner']==str(BASE/'autonomous_integration_20261027')
+        and reference(marker)==reg['inherited_marker'],'Inherited integration blocker ownership/hash mismatch')
     from ranr.gama.recovery_transition import verify_blocker_acceptance
     verify_blocker_acceptance()
     marker.rename(ROOT/'integration_blocker_released.json')
@@ -588,10 +632,10 @@ def official(reg, locks, resume=False):
 def register():
     require(not (ROOT/'registration.json').exists(),'Registration already exists')
     hold=load(BASE/'TRAINING_LAUNCH_HOLD.json')
-    paths=[ROOT/'authorization.json',ROOT/'engineering_acceptance.json',ROOT/'certificate.json',ROOT/'compatibility_acceptance.json',ROOT/'base_config.json',BASE/'R01_R03_PREREGISTRATION.json',BASE/'R01_EXECUTION_DESIGN.json',PARENT/'registration.json',BASE/'mc_parallel_prefetch_20261027/registration.json']
+    paths=[ROOT/'authorization.json',ROOT/'engineering_acceptance.json',ROOT/'certificate.json',ROOT/'compatibility_acceptance.json',ROOT/'base_config.json',BASE/'R01_R03_PREREGISTRATION.json',BASE/'R01_EXECUTION_DESIGN.json',PARENT/'registration.json',BASE/'mc_parallel_prefetch_20261027/registration.json',ROOT/'native_producer/registration.json',BASE/'mc_gate_diagnosis_20261030/diagnosis.json']
     paths+=sorted(HERE.glob('*.py'))
     paths += [SOURCE/'tests/native_reviews/RanrPairedPhysicalReplay.gaml',ROOT/'service_unit.service',ROOT/'service_command.json']
-    record=dict(kind='exclusive_integrated_optimizer_recovery_pipeline',source=provenance(),source_commit=subprocess.check_output(['git','-C',str(SOURCE),'rev-parse','HEAD'],text=True).strip(),service=UNIT,created_at=time.time(),heap_mib=8192,hours=72,worker_options=[1,2],hold_inode=Path(hold['guard_path']).stat().st_ino,automatic_retry=False,predecessor_observation_only=True,registered_boot_id=Path('/proc/sys/kernel/random/boot_id').read_text().strip(),dependencies=[reference(p) for p in paths])
+    record=dict(kind='exclusive_approved_MC_v2_pipeline',source=provenance(),source_commit=subprocess.check_output(['git','-C',str(SOURCE),'rev-parse','HEAD'],text=True).strip(),service=UNIT,created_at=time.time(),heap_mib=8192,hours=72,worker_options=[1,2],hold_inode=Path(hold['guard_path']).stat().st_ino,automatic_retry=False,predecessor_observation_only=True,inherited_marker=reference(BASE/'official_training/optimizer/PR01_PR05_INTEGRATION_PENDING.json'),registered_boot_id=Path('/proc/sys/kernel/random/boot_id').read_text().strip(),dependencies=[reference(p) for p in paths])
     write_json(ROOT/'registration.json',record)
     status('waiting_existing_workers',status='running',training_ready=False,official_training='BLOCKED',completed={},reason='Predecessor MC/helper retain ownership; integrated source waits without launching GAMA')
 
@@ -618,6 +662,17 @@ def main():
                 check(reg,require_hold=args.command != 'resume')
                 snapshot=ownership_snapshot();write_json(ROOT/'upstream_snapshot.json',snapshot)
                 check_scientific_stop(snapshot)
+                producer=load(ROOT/'native_producer/state.json') if (ROOT/'native_producer/state.json').exists() else {}
+                require(producer.get('status')!='failed','Native MC v2 producer failed; no automatic retry')
+                if producer.get('status')!='complete':
+                    status('waiting_MC_v2_native',status='running',training_ready=False,official_training='BLOCKED',reason='Producer owns MC reference; controller does not launch competing native work')
+                    time.sleep(30)
+                    continue
+                from ranr.gama.training_time import still_alive
+                if still_alive(producer['owner']):
+                    status('waiting_MC_v2_drain',status='running',training_ready=False,official_training='BLOCKED',reason='Sealed producer complete; wait for owner exit before acquiring legacy locks')
+                    time.sleep(5)
+                    continue
                 if not original_busy(snapshot):
                     if snapshot['parent'].get('status')=='running':
                         from reboot_recovery import recover
@@ -634,18 +689,17 @@ def main():
                 write_json(ROOT/'ownership.json',dict(pid=os.getpid(),legacy_locks=True,
                     snapshot=ownership_snapshot(),acquired_at=time.time()))
                 if args.command == 'resume':official(reg,streams,resume=True);return
-                stages=[('adopt',[sys.executable,'-B',str(Path(__file__)),'action','adopt'])]
+                stages=[('accuracy',[sys.executable,'-B',str(Path(__file__)),'action','accuracy'])]
                 stages += [(name,[sys.executable,'-B',str(Path(__file__)),'action',name]) for name in
                     ('predictive','model','smoke','development','design','freeze','performance')]
                 for name,command in stages:
-                    check(reg);capacity(1)
+                    check(reg);wait_capacity(2 if name=='performance' else 1)
                     if name in completed:
                         for ref in completed[name]['evidence']:verify_reference(ref)
                         continue
                     run_child(name,command,reg,lock_files=streams)
                     evidence={
-                        'adopt':[ROOT/'adoption.json'],
-                        'accuracy':[ROOT/'benchmark/accuracy_gate.json',ROOT/'benchmark/accuracy_config.json'],
+                        'accuracy':[ROOT/'benchmark/accuracy_gate.json',ROOT/'benchmark/accuracy_config.json',ROOT/'native_MC_review.json'],
                         'predictive':[ROOT/'predictive/acceptance.json'], 'model':[ROOT/'model_acceptance.json'],
                         'smoke':[ROOT/'native_smoke/acceptance.json'], 'development':[OUTPUT/'development_validation.json'],
                         'design':[ROOT/'design/review.json'],'freeze':[OUTPUT/'design_freeze.json'],

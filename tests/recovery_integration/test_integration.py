@@ -22,10 +22,12 @@ class IntegrationTests(unittest.TestCase):
     def temp(self):
         t=tempfile.TemporaryDirectory();self.addCleanup(t.cleanup);return Path(t.name)
 
-    def test_exact_scoped_source_delta_is_accepted(self):
+    def test_old_recovery_scope_does_not_cover_approved_MC_v2(self):
         parent=json.loads((BASE/'heap8_revalidation_20261027/registration.json').read_text())['source']
-        changed=rt.source_scope(parent,headless.provenance(),BASE/'calibration_source')
-        self.assertEqual(set(Path(p).name for p in changed),rt.ALLOWED)
+        # Original5da acceptance used exactly six deltas. MC v2 adds a new typed
+        # scope; the old certificate must continue refusing this new source.
+        with self.assertRaisesRegex(ValueError,'Unreviewed recovery source change'):
+            rt.source_scope(parent,headless.provenance(),BASE/'calibration_source')
 
     def test_changed_physics_runtime_or_objective_cannot_be_inherited(self):
         parent=json.loads((BASE/'heap8_revalidation_20261027/registration.json').read_text())['source']

@@ -73,7 +73,7 @@ def probe_errors(observed, reference, factor=1.0):
 
 def estimator_accuracy(config, folder):
     reference_samples = 1024
-    while reference_samples <= 8192:
+    while reference_samples <= 16384:
         low = _probes(config.calibration, folder, reference_samples)
         high = _probes(config.calibration, folder, reference_samples * 2)
         stability = probe_errors(low, high, 0.5)
@@ -88,7 +88,7 @@ def estimator_accuracy(config, folder):
     reference_samples *= 2
     reference_data = high
     accuracy = []
-    for samples in [n for n in (32,64,128,256,512,1024,2048,4096) if n < reference_samples]:
+    for samples in [n for n in (32,64,128,256,512,1024,2048,4096,8192) if n < reference_samples]:
         by_method = probe_errors(_probes(config.calibration, folder, samples), reference_data)
         accuracy.append({"samples": samples, "methods": by_method})
         write_json(folder / "accuracy.json", accuracy)

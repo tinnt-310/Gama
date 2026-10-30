@@ -77,6 +77,9 @@ def source_scope(parent,current,parent_root):
     return sorted(changed)
 
 def verify_certificate(proof,calibration_path=None):
+    if proof.get('kind') == 'bounded_mc_recovery_calibration_import':
+        from .mc_transition import verify_certificate as verify_mc
+        return verify_mc(proof,calibration_path)
     from .headless import provenance
     current=provenance()
     require(proof.get('kind')==KIND and proof.get('passed') is True and proof.get('source')==current,
