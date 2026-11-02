@@ -37,6 +37,77 @@ public final class RanrKernel {
         int lo=(int)Math.floor(position),hi=(int)Math.ceil(position);
         return ordered[lo]+(position-lo)*(ordered[hi]-ordered[lo]);
     }
+    /** Per-estimate immutable inputs; never shared across requests or simulations. */
+    private static final class ContextMemo {
+        final IdentityHashMap<Object,PreparedContext> rows=new IdentityHashMap<>();
+        final Map<?,?> priors;final double defer,comply;
+        ContextMemo(Map<?,?> priors,double defer,double comply) {this.priors=priors;this.defer=defer;this.comply=comply;}
+        PreparedContext get(Map<?,?> row) {
+            PreparedContext result=rows.get(row);
+            if(result==null) {result=new PreparedContext(row);rows.put(row,result);}
+            return result;
+        }
+        final class PreparedContext {
+            final Map<?,?> row;final double[] travel,base;final double[][] masses;final String context;
+            PreparedContext(Map<?,?> row) {
+                this.row=row;travel=array(row.get("travel"));base=base(travel);masses=new double[travel.length+1][];
+                context=row.containsKey("context")?String.valueOf(row.get("context")):"default";
+            }
+            double[] mass(int offer) {
+                int slot=offer+1;
+                if(masses[slot]==null)masses[slot]=RanrKernel.mass(travel,offer,context,priors,defer,comply);
+                return masses[slot];
+            }
+        }
+    }
+    /** Six-field mutable Map with full Map semantics and insertion order.
+     * Common paths avoid six hash nodes per future event. Unusual mutations
+     * promote to a LinkedHashMap rather than changing the public GAMA contract.
+     */
+    private static final class ArrivalMap extends AbstractMap<String,Object> {
+        static final String[] KEYS={"sid","at","energy","max_kw","service_until","probe"};
+        final Object[] fields;Map<String,Object> promoted;
+        ArrivalMap(Object sid,double at,Object energy,Object maxKw,double until) {
+            fields=new Object[]{sid,at,energy,maxKw,until,false};
+        }
+        private int index(Object key) {for(int i=0;i<KEYS.length;i++)if(KEYS[i].equals(key))return i;return -1;}
+        private Map<String,Object> promote() {
+            if(promoted==null) {promoted=new LinkedHashMap<>();for(int i=0;i<KEYS.length;i++)promoted.put(KEYS[i],fields[i]);}
+            return promoted;
+        }
+        @Override public int size(){return promoted==null?6:promoted.size();}
+        @Override public boolean containsKey(Object key){return promoted==null?index(key)>=0:promoted.containsKey(key);}
+        @Override public Object get(Object key){int i=index(key);return promoted==null?(i<0?null:fields[i]):promoted.get(key);}
+        @Override public Object put(String key,Object value) {
+            if(promoted!=null)return promoted.put(key,value);
+            int i=index(key);if(i<0)return promote().put(key,value);
+            Object old=fields[i];fields[i]=value;return old;
+        }
+        @Override public Object remove(Object key){return promote().remove(key);}
+        @Override public void clear(){promote().clear();}
+        @Override public Set<Entry<String,Object>> entrySet() {
+            if(promoted!=null)return promoted.entrySet();
+            return new AbstractSet<>() {
+                public int size(){return ArrivalMap.this.size();}
+                public Iterator<Entry<String,Object>> iterator() {
+                    return new Iterator<>() {
+                        int cursor=0;String last=null;
+                        public boolean hasNext(){return cursor<KEYS.length;}
+                        public Entry<String,Object> next() {
+                            if(!hasNext())throw new NoSuchElementException();
+                            final String key=KEYS[cursor++];last=key;
+                            return new SimpleEntry<>(key,ArrivalMap.this.get(key)) {
+                                @Override public Object setValue(Object value) {
+                                    Object old=ArrivalMap.this.put(key,value);super.setValue(value);return old;
+                                }
+                            };
+                        }
+                        public void remove(){if(last==null)throw new IllegalStateException();ArrivalMap.this.remove(last);last=null;}
+                    };
+                }
+            };
+        }
+    }
     private static final class Schedule {
         final double[] starts,finishes,received,remaining,services,waits;
         final double total,clock;final boolean cleared;final int iterations;
@@ -81,6 +152,7 @@ public final class RanrKernel {
         IMap<Integer,Object> scenarioCache=(IMap<Integer,Object>)payload.get("scenario_cache");
         double[] releaseFractions=array(payload.get("release_fractions")),energyFractions=array(payload.get("energy_fractions"));
         double[] waits=new double[samples],externalities=new double[samples],charges=new double[samples],workloads=new double[samples];
+        ContextMemo memo=new ContextMemo(map(payload.get("response_prior")),get(payload,"defer",.05),get(payload,"comply",.6));
         int generations=0,futureCalls=0,queueCalls=0,congested=0;long externalNanos=0;
         for(int sample=0;sample<samples;sample++) {
             Map<?,?> snapshot=supplied;
@@ -121,14 +193,13 @@ public final class RanrKernel {
                 if(Boolean.TRUE.equals(payload.get("reuse")) && scenarioCache.containsKey(sample))absolute=values(scenarioCache.get(sample));
                 else {
                     IMap<String,Object> futureInput=record(payload);futureInput.put("request",request);futureInput.put("sample",sample);
-                    absolute=future(scope,futureInput);generations++;
+                    absolute=futureRaw(scope,futureInput,memo);generations++;
                     if(Boolean.TRUE.equals(payload.get("reuse")))scenarioCache.put(sample,absolute);
                 }
                 double origin=get(snapshot,"issued",0);
                 for(Object item:absolute) {
                     Map<?,?> job=map(item);if(integer(job.get("sid"))!=sid || get(job,"at",0)<=origin)continue;
-                    IMap<String,Object> shifted=record(job);shifted.put("at",get(job,"at",0)-origin);
-                    shifted.put("service_until",get(job,"service_until",1e100)-origin);jobs.add(shifted);
+                    jobs.add(arrival(job.get("sid"),get(job,"at",0)-origin,job.get("energy"),job.get("max_kw"),get(job,"service_until",1e100)-origin));
                 }
             }
             IMap<String,Object> probe=GamaMapFactory.create(Types.STRING,Types.NO_TYPE);
@@ -201,7 +272,7 @@ public final class RanrKernel {
         if(prior.containsKey(context)) {
             Map<?,?> row=map(prior.get(context));
             double other=get(row,"other",0),follow=get(row,"match",0),outside=get(row,"outside",0);
-            double[] alternative=base(travel);if(recommended>=0)alternative[recommended]=0.0;
+            double[] alternative=b.clone();if(recommended>=0)alternative[recommended]=0.0;
             double available=0;for(double v:alternative)available+=v;
             for(int i=0;i<b.length;i++)result[i]=available>0.0?other*alternative[i]/available:0.0;
             if(recommended>=0)result[recommended]+=follow+(available<=0.0?other:0.0);
@@ -215,14 +286,15 @@ public final class RanrKernel {
         return etas[Math.min(etas.length-1,(int)(uniform(seed,324,entity,draw)*etas.length))];
     }
     private static IMap<String,Object> arrival(Object sid,double at,Object energy,Object maxKw,double until) {
-        IMap<String,Object> row=GamaMapFactory.create(Types.STRING,Types.NO_TYPE);
-        row.put("sid",sid);row.put("at",at);row.put("energy",energy);row.put("max_kw",maxKw);
-        row.put("service_until",until);row.put("probe",false);return row;
+        return GamaMapFactory.wrap(Types.STRING,Types.NO_TYPE,true,new ArrivalMap(sid,at,energy,maxKw,until));
     }
 
     @operator(value={"ranr_kernel_future"}, can_be_const=false,
               type=IType.LIST, content_type=IType.MAP)
     public static IList<IMap<String,Object>> future(IScope scope,IMap<String,Object> input) {
+        return futureRaw(scope,input,new ContextMemo(map(input.get("response_prior")),get(input,"defer",.05),get(input,"comply",.6)));
+    }
+    private static IList<IMap<String,Object>> futureRaw(IScope scope,IMap<String,Object> input,ContextMemo memo) {
         Map<?,?> observation=map(input.get("observation")), request=map(input.get("request"));
         double seed=get(input,"seed",0), horizon=get(input,"horizon",120),probability=get(input,"probability",1);
         double defer=get(input,"defer",.05),comply=get(input,"comply",.6),priorRate=get(input,"prior_rate",.06);
@@ -238,8 +310,8 @@ public final class RanrKernel {
         int entity=integer(request.get("key"))*4099+integer(input.get("sample"));
         IList<IMap<String,Object>> arrivals=GamaListFactory.create(Types.MAP);
         for(Object item:values(observation.get("exposure"))) {
-            Map<?,?> cohort=map(item);double[] travel=array(cohort.get("travel"));
-            double[] mass=mass(travel,integer(cohort.get("recommended")),cohort.containsKey("context")?String.valueOf(cohort.get("context")):"default",priors,defer,comply);
+            Map<?,?> cohort=map(item);ContextMemo.PreparedContext prepared=memo.get(cohort);double[] travel=prepared.travel;
+            double[] mass=prepared.mass(integer(cohort.get("recommended")));
             int count=integer(cohort.get("count"));
             for(int k=0;k<count;k++) {
                 int draw=integer(cohort.get("key"))*131+k;
@@ -282,9 +354,9 @@ public final class RanrKernel {
                 List<?> contexts=contextsByIssuer.containsKey(issuer)?values(contextsByIssuer.get(issuer)):Collections.emptyList();
                 if(contexts.isEmpty())continue;
                 Map<?,?> context=map(contexts.get(Math.min(contexts.size()-1,(int)(uniform(seed,312,entity,draw)*contexts.size()))));
-                double[] travel=array(context.get("travel"));
-                int offer=categorical(base(travel),uniform(seed,314,entity,draw));
-                double[] mass=mass(travel,offer,context.containsKey("context")?String.valueOf(context.get("context")):"default",priors,defer,comply);
+                ContextMemo.PreparedContext prepared=memo.get(context);double[] travel=prepared.travel;
+                int offer=categorical(prepared.base,uniform(seed,314,entity,draw));
+                double[] mass=prepared.mass(offer);
                 if(uniform(seed,328,entity,draw)>probability)continue;
                 int chosen=categorical(mass,uniform(seed,313,entity,draw));if(chosen>=travel.length)continue;
                 double absolute=issuance+travel[chosen]*eta(seed,entity,draw+1000000,etas);
@@ -332,7 +404,7 @@ public final class RanrKernel {
             at[j]=Math.max(0.0,tick*Math.ceil(get(job,"at",0)/tick-1e-10));
             stop[j]=get(job,"service_until",1e100); maxKw[j]=get(job,"max_kw",0);
             soc[j]=get(job,"soc",0); energy[j]=get(job,"energy",0); remaining[j]=energy[j];
-            if(energy[j]<0) throw new IllegalArgumentException("Negative battery energy");
+            if(!(energy[j]>=0)) throw new IllegalArgumentException("Negative battery energy");
             if(stop[j]<=until+1e-9) cancellable.add(j);
             arrivalOrder[j]=j;
         }

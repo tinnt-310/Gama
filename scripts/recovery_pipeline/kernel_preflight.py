@@ -49,8 +49,8 @@ def render(record):
            f"Stage: `{stage}`; status `{record['status']}`; updated epoch `{record['updated_at']}`; owner PID{record['owner']['pid']}.",
            'DATA v5 và MC32768 giữ nguyên. Accuracy tổng thể PENDING sau execution timeout.',
            'Official training BLOCKED; consumed0/72h; không có optimizer checkpoint.', '',
-           '[State](physical_timeout_recovery_20261102/preflight_state.json), '
-           '[log](physical_timeout_recovery_20261102/preflight_worker.log).']
+           '[State](physical_kernel_memory_20261102/preflight_state.json), '
+           '[log](physical_kernel_memory_20261102/preflight_worker.log).']
     if record.get('reason'):lines.extend(['',record['reason']])
     (BASE/'PHYSICAL_RECOVERY_STATUS_VI.md').write_text('\n'.join(lines)+'\n')
 
@@ -211,15 +211,23 @@ def main():
                 diffdeps.append(reference(ROOT/'diagnostics'/tag/'review.json'))
             write_json(ROOT/'differential.json',dict(passed=True,source=provenance(),kernel=kernel_registration(),
                 scheduler_cases=96,future_cases=384,recommendation_samples=512,native_in_memory_exact=True,dependencies=diffdeps))
-            status('bounded_full_fleet_pilot',pilot_limit_seconds=1200)
-            bounded([PYTHON,'-B',str(ROOT/'diagnose.py'),'full_fleet_pilot'],ROOT/'preflight/full_fleet_pilot.log',timeout=1230,env=env)
+            status('bounded_full_fleet_pilot',pilot_limit_seconds=1800)
+            bounded([PYTHON,'-B',str(ROOT/'diagnose.py'),'full_fleet_pilot'],ROOT/'preflight/full_fleet_pilot.log',timeout=1830,env=env)
+            bounded([PYTHON,'-B',str(ROOT/'estimate_pilot.py')],ROOT/'preflight/pilot_estimate.log',timeout=60,env=env)
             pilot=load(ROOT/'diagnostics/full_fleet_pilot/review.json')
             progress=load(ROOT/'full_fleet_pilot_output/native_progress.json')
-            require(pilot['marker_present'] is True and progress['simulated_minutes']>=1.0
-                    and pilot['elapsed_seconds']<1200,'Pilot does not support a safe physical reference launch')
+            require(pilot['marker_present'] is True and progress['simulated_minutes']>=30.0
+                    and pilot['elapsed_seconds']<1800,'Pilot does not support a safe physical reference launch')
+            # Initial requests and subsequent dynamics are measured separately.
+            # A short warmup-only pilot cannot establish full-reference feasibility.
+            timing=load(ROOT/'pilot_runtime_estimate.json')
+            require(timing['passed'] is True and timing['source']==provenance()
+                    and timing['pilot']==reference(ROOT/'diagnostics/full_fleet_pilot/review.json')
+                    and timing['estimate_upper_seconds']<=21600,
+                    'Measured pilot does not support the unchanged6h allowance')
             write_json(ROOT/'feasibility.json',dict(passed=True,source=provenance(),kernel=kernel_registration(),
-                scope='Bounded one-minute full-fleet pilot; not physical-accuracy or72h acceptance',
-                pilot=reference(ROOT/'diagnostics/full_fleet_pilot/review.json'),progress=progress,
+                scope='Bounded thirty-minute full-fleet pilot; not physical-accuracy or72h acceptance',
+                pilot=reference(ROOT/'diagnostics/full_fleet_pilot/review.json'),runtime_estimate=reference(ROOT/'pilot_runtime_estimate.json'),progress=progress,
                 total_reference_timeout_seconds=21600,reference_seed=900101,case='burst',step_seconds=1,samples=8192,
                 estimate_uncertainty='Initial request batch dominates; later demand/counterfactuals may differ. Same hard6h cap retained.'))
             for stream in (legacy,release):fcntl.flock(stream,fcntl.LOCK_EX|fcntl.LOCK_NB)
@@ -247,7 +255,7 @@ def main():
             raise
     # Producer is already complete; register one continuation without rerunning MC.
     subprocess.run([PYTHON,'-B',str(HERE/'controller.py'),'register'],cwd=SOURCE,env={**os.environ,'RANR_JAVA_HEAP_MIB':'8192'},check=True)
-    subprocess.run(['systemctl','--user','start','gama-ranr-physical-recovery-20261102.service'],check=True)
+    subprocess.run(['systemctl','--user','start','gama-ranr-physical-memory-20261102.service'],check=True)
     print('PHYSICAL_RECOVERY_CONTROLLER_STARTED_AFTER_ALL_PREFLIGHT_CHECKS',flush=True)
 
 
