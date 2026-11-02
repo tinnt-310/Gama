@@ -12,6 +12,16 @@ global {
     list<charging_station> ranr_stations <- [];
     list<map<string,unknown>> ranr_message_queue <- [];
     int ranr_tick_epoch <- 0;
+    int ranr_progress_requests <- 0;
+    string ranr_progress_request_id <- "";
+    action ranr_report_progress(string phase) {
+        // Observability only: actual native counters, never a simulation checkpoint.
+        save ["schema"::1,"phase"::phase,"cycle"::cycle,"simulated_minutes"::(time/60.0),
+            "step_seconds"::step,"request_id"::ranr_progress_request_id,
+            "completed_requests"::ranr_progress_requests,"queue_calls"::ranr_queue_calls,
+            "scenario_generations"::ranr_scenario_generations]
+            to:ranr_output+"/native_progress.json" format:"json";
+    }
     list<map<string,unknown>> ranr_outage_schedule <- [];
     int ranr_periodic_broadcasts <- 0;
     int ranr_event_broadcasts <- 0;
@@ -172,6 +182,7 @@ global {
         assert ranr_temperature>0.0 and ranr_assumed_compliance>=0.0 and ranr_assumed_compliance<=1.0;
         assert ranr_true_defer>=0.0 and ranr_true_decline>=0.0 and ranr_true_defer+ranr_true_decline<=1.0;
         file destination <- new_folder(ranr_output); ranr_output <- destination.path;
+        do ranr_report_progress("initializing");
         ranr_stations <- (list(charging_station) sort_by each.name);
         do ranr_load_outage_schedule;
         assert length(ranr_stations)=11;
@@ -254,6 +265,7 @@ global {
         save run_configuration to: ranr_output+"/configuration.json" format: "json";
         ranr_locked_settings <- ranr_live_settings();
         ranr_initialized <- true; ranr_init_ms <- machine_time-started;
+        do ranr_report_progress("initialized");
     }
     action ranr_broadcast(charging_station sender,float at) {
         if ranr_method="No-P2P" { return nil; }
@@ -607,6 +619,7 @@ global {
     reflex ranr_tick when: ranr_enabled and !ranr_done {
         if !ranr_initialized { do ranr_initialize; if !ranr_initialized { return nil; } }
         float at <- time/60.0; ranr_tick_epoch <- ranr_tick_epoch+1;
+        if cycle=0 or at>=ranr_next_flush { do ranr_report_progress("tick_begin"); }
         do ranr_apply_outages(at);
         float interval <- max(0.0,min(at,ranr_warmup+ranr_measure)-max(ranr_last_tick,ranr_warmup));
         // Busy-port time is integrated from actual service duration, including boundary clipping.
@@ -635,7 +648,13 @@ global {
         do ranr_deliver(at);
         do ranr_replan_events(at);
         do ranr_fleet_tick(at);
-        loop ev over: ev_population where (each.session_state="requested") sort_by each.ranr_demand_key { do ranr_process_request(ev); }
+        loop ev over: ev_population where (each.session_state="requested") sort_by each.ranr_demand_key {
+            ranr_progress_request_id <- ev.request_id;
+            do ranr_report_progress("request_begin");
+            do ranr_process_request(ev);
+            ranr_progress_requests <- ranr_progress_requests+1;
+            do ranr_report_progress("request_complete");
+        }
         loop station over:ranr_stations {
             ask station { do ranr_capture(at); }
             bool sampling <- at>=station.ranr_next_broadcast;
@@ -655,7 +674,7 @@ global {
         if at>=ranr_warmup and at>=ranr_next_queue_log {
             ranr_queue_history << ["at"::at,"queues"::(ranr_stations collect length(each.waiting_queue)),"peak"::max(ranr_stations collect length(each.waiting_queue)),"pressure"::(ranr_stations collect each.ranr_pressure),"zero_capacity"::(ranr_stations collect each.ranr_zero_capacity)]; ranr_next_queue_log <- at+1.0;
         }
-        if at>=ranr_next_flush { do ranr_flush; ranr_next_flush <- at+5.0; }
+        if at>=ranr_next_flush { do ranr_flush; do ranr_report_progress("tick_complete"); ranr_next_flush <- at+5.0; }
         if at>=ranr_warmup+ranr_measure+ranr_deadline { do ranr_finish; }
     }
 }

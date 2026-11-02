@@ -27,14 +27,19 @@ class IntegrationTests(unittest.TestCase):
         # Original5da acceptance used exactly six deltas. MC v2 adds a new typed
         # scope; the old certificate must continue refusing this new source.
         with self.assertRaisesRegex(ValueError,'Unreviewed recovery source change'):
-            rt.source_scope(parent,headless.provenance(),BASE/'calibration_source')
+            rt.source_scope(parent,json.loads((BASE/'mc_v2_recovery_20261030/registration.json').read_text())['source'],BASE/'calibration_source')
 
     def test_changed_physics_runtime_or_objective_cannot_be_inherited(self):
         parent=json.loads((BASE/'heap8_revalidation_20261027/registration.json').read_text())['source']
         for category in ['gaml','gis','configuration_fixtures','launcher','gama_bundles']:
-            current=copy.deepcopy(headless.provenance());current[category]['unexpected']='changed'
+            current=copy.deepcopy(json.loads((BASE/'autonomous_integration_20261027/registration.json').read_text())['source']);current[category]['unexpected']='changed'
             with self.subTest(category=category),self.assertRaisesRegex(ValueError,'cannot change'):
                 rt.source_scope(parent,current,BASE/'calibration_source')
+
+    def test_compiled_runtime_cannot_use_legacy_source_scope(self):
+        parent=json.loads((BASE/'heap8_revalidation_20261027/registration.json').read_text())['source']
+        with self.assertRaisesRegex(ValueError,'source categories changed'):
+            rt.source_scope(parent,headless.provenance(),BASE/'calibration_source')
 
     def test_old_calibration_certificate_does_not_silently_cover_new_optimizer(self):
         from ranr.gama.calibration_import import verify_record

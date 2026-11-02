@@ -25,6 +25,12 @@ def run(args):
         (bundle_dir / "bundles.info").write_text(
             info.replace(",plugins/", f",file:{installation}/plugins/")
         )
+        from .native_kernel import registration as kernel_registration
+        # Bundle identity is included in native provenance and checked per launch.
+        # Only this temporary Eclipse configuration is changed, never /opt.
+        kernel = Path(kernel_registration()['jar']).resolve(strict=True)
+        with (bundle_dir / "bundles.info").open("a") as handle:
+            handle.write(f"\nevstation.ranrkernel,1.0.0,file:{kernel},4,false\n")
         config = (original / "config.ini").read_text()
         config = config.replace("file\\:plugins/", f"file\\:{installation}/plugins/")
         config = config.replace(

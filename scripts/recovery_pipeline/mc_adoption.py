@@ -6,7 +6,7 @@ import shutil
 from ranr.paths import ROOT as SOURCE,write_json,digest
 from ranr.gama.headless import provenance
 from ranr.gama.evidence import reference,verify_reference
-from ranr.gama.mc_transition import verify_certificate,require
+from ranr.gama.kernel_transition import verify_certificate,require
 
 ROOT=SOURCE.parent
 BASE=ROOT.parent
@@ -16,7 +16,7 @@ def prepare_cache():
     proof=verify_certificate(json.loads((ROOT/'certificate.json').read_text()))
     producer=ROOT/'native_producer'
     result=json.loads((producer/'result_32768.json').read_text())
-    require(result.get('passed') and result['source']==proof['source']
+    require(result.get('passed') and result['source']==proof['reviewer_parent_source']
         and result['samples']==32768 and result['rows']==165 and result['full_N_per_probe'],
         'Complete native execution identity/full-N reference missing')
     for item in result['dependencies']:verify_reference(item)
@@ -38,9 +38,9 @@ def prepare_cache():
         else:shutil.copyfile(path,target)
         items.extend([reference(path),reference(target)])
     review=dict(kind='approved_MC_v2_native_cache_review',passed=True,source=provenance(),
-        new_reference_execution_source=proof['source'],historical_raw_execution_source=proof['parent_source'],
+        new_reference_execution_source=result['source'],historical_raw_execution_source=proof['parent_source'],
         execution_sources_by_samples={str(int(p.stem.split('_')[-1])):
-            (proof['source'] if int(p.stem.split('_')[-1])==32768 else proof['parent_source']) for p in sources},
+            (result['source'] if int(p.stem.split('_')[-1])==32768 else proof['parent_source']) for p in sources},
         scope='native_MC_cache_only_not_gate_transfer',
         original_MC_failure_preserved=True,old_gate_adopted=False,calibration=proof['calibration'],
         dependencies=[reference(ROOT/'certificate.json'),reference(producer/'result_32768.json'),

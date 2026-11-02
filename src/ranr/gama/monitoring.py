@@ -103,11 +103,27 @@ def wait_for_gama(process, log: Path, timeout: float, environment: dict) -> int:
     stall_seconds = float(environment.get("RANR_STALL_SECONDS", "0"))
     if log.name != "launch.log" or stall_seconds <= 0:
         started = time.monotonic()
+        next_heartbeat = started
         while True:
             check_training_cancelled()
-            remaining = timeout - (time.monotonic() - started)
+            now = time.monotonic()
+            remaining = timeout - (now - started)
             if remaining <= 0:
+                if log.name == 'launch.log':
+                    diagnose(log.parent, process.pid, 'wall timeout; bounded allowance unchanged')
                 raise subprocess.TimeoutExpired(process.args, timeout)
+            if log.name == 'launch.log' and now >= next_heartbeat:
+                from .headless import last_simulation_minute, native_progress
+                write_json(log.parent / 'heartbeat.json', {
+                    'updated_at': time.time(), 'process_group': process.pid,
+                    'simulated_minutes': last_simulation_minute(log.parent),
+                    'native_progress': native_progress(log.parent),
+                    'wall_seconds': now-started, 'wall_limit_seconds': timeout,
+                    'processes': process_group(process.pid),
+                    'stall_watchdog_enabled': False,
+                    'scope': 'operational telemetry; not a simulation checkpoint or scientific progress fraction',
+                })
+                next_heartbeat = now + 30.0
             try:
                 return process.wait(timeout=min(1.0, remaining))
             except subprocess.TimeoutExpired:

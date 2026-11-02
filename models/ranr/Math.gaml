@@ -3,6 +3,10 @@ import "../Mobility.gaml"
 
 global {
     bool ranr_enabled <- true;
+    // Experimental only; requires an explicitly registered local GAMA plugin.
+    bool ranr_compiled_scheduler <- true;
+    bool ranr_compiled_future <- true;
+    bool ranr_compiled_estimate <- true;
     float charge_efficiency <- 0.9;
     list<float> zero_vector(int count) { list<float> result <- []; if count>0 { loop k from:0 to:count-1 { result << 0.0; } } return result; }
     string ranr_method <- "RANR-AW";
@@ -352,6 +356,13 @@ global {
     // Shared event integration: the physical station supplies only its current
     // port owners; prediction and workload pressure add FIFO waiting jobs.
     map<string,unknown> ranr_service_schedule(list<float> powers,list<map<string,unknown>> source_jobs,float aggregate_kw,float until_min) {
+        if ranr_compiled_scheduler {
+            map<string,unknown> result <- ranr_kernel_schedule(["step"::step,"efficiency"::charge_efficiency,
+                "capacity"::float(ranr_environment["battery_capacity_kwh"]),"powers"::powers,"jobs"::source_jobs,
+                "aggregate"::aggregate_kw,"until"::until_min,"taper_soc"::ranr_taper_soc,"taper_factors"::ranr_taper_factors]);
+            ranr_queue_calls <- ranr_queue_calls+1;
+            return result;
+        }
         float tick <- step/60.0; float eta <- charge_efficiency;
         float capacity <- float(ranr_environment["battery_capacity_kwh"]);
         list<map<string,unknown>> jobs <- []; list<int> owner <- powers collect -1;

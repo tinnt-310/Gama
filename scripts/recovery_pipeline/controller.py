@@ -25,10 +25,10 @@ HERE = Path(__file__).resolve().parent
 PARENT = BASE / 'heap8_revalidation_20261027'
 sys.path.insert(0,str(HERE))
 OUTPUT = SOURCE / 'outputs/gama_ranr'
-UNIT = 'gama-ranr-mc-accelerated-continuation-20261030.service'
+UNIT = 'gama-ranr-physical-recovery-20261102.service'
 HEAP_MIB = 8192
 WORKER_OPTIONS = [1,2]
-ORIGINAL_UNITS = ('gama-ranr-heap8-revalidation-20261027.service', 'gama-ranr-autonomous-integration-20261027.service', 'gama-ranr-mc-parallel-prefetch-20261027.service', 'gama-ranr-mc-v2-native-r2-20261030.service', 'gama-ranr-mc-v2-continuation-20261030.service')
+ORIGINAL_UNITS = ('gama-ranr-heap8-revalidation-20261027.service', 'gama-ranr-autonomous-integration-20261027.service', 'gama-ranr-mc-parallel-prefetch-20261027.service', 'gama-ranr-mc-v2-native-r2-20261030.service', 'gama-ranr-mc-v2-continuation-20261030.service','gama-ranr-mc-accelerated-continuation-20261030.service')
 os.environ['RANR_WORKSPACE'] = str(SOURCE)
 os.environ['PYTHONPATH'] = str(SOURCE / 'src')
 sys.path.insert(0, str(SOURCE / 'src'))
@@ -76,8 +76,8 @@ def render(state):
     text+='| Milestone | Status |\n|---|---|\n'+''.join('| '+a+' | '+b+' |\n' for a,b in rows)
     text+='\nSource commit: `'+reg.get('source_commit','pending commit')+'`. MC v1 FAIL và nguồn35b/5da được giữ nguyên. Producer và các gate mới dùng source scheduler tăng tốc đã khóa; cache lịch sử giữ provenance35b.\n'
     text+='\nReason: '+state.get('reason','')+'\nOfficial budget consumed '+str(consumed)+'s /259200s; no checkpoint before real optimizer initialization.\n'
-    text+='\n[Registration](mc_accelerated_recovery_20261030/registration.json), [state](mc_accelerated_recovery_20261030/state.json), [log](mc_accelerated_recovery_20261030/worker.log). No Collect or720held-out.\n'
-    (BASE/'MC_ACCELERATED_STATUS_VI.md').write_text(text)
+    text+='\n[Registration](physical_timeout_recovery_20261102/registration.json), [state](physical_timeout_recovery_20261102/state.json), [log](physical_timeout_recovery_20261102/worker.log). No Collect or720held-out.\n'
+    (BASE/'PHYSICAL_RECOVERY_STATUS_VI.md').write_text(text)
 
 
 def check(reg, require_hold=True):
@@ -105,7 +105,7 @@ def unit_properties(name):
 
 def living_owned_processes():
     from ranr.gama.training_time import still_alive
-    roots = [PARENT, BASE/'mc_parallel_prefetch_20261027', BASE/'official_training']
+    roots = [PARENT, BASE/'mc_accelerated_recovery_20261030', BASE/'mc_parallel_prefetch_20261027', BASE/'official_training']
     owners = []
     for root in roots:
         for path in root.rglob('owned_processes.json'):
@@ -162,6 +162,8 @@ def check_scientific_stop(snapshot):
 def verify_original_boundary(snapshot):
     require(not original_busy(snapshot),'Predecessor service or owned child still active')
     check_scientific_stop(snapshot)
+    from ranr.gama.kernel_transition import verify_timeout_boundary
+    verify_timeout_boundary(load(ROOT/'recovery_authorization.json'))
     state=snapshot['parent']
     require(state.get('status')=='failed' and state.get('reason')=='accuracy failed; see '+str(PARENT/'accuracy.log'),
         'No diagnosed, authorized MC v1 ownership boundary')
@@ -367,12 +369,12 @@ def action(name):
                 lambda stage,**fields: print(json.dumps(dict(stage=stage,**fields)),flush=True))
     elif name == 'development':
         from ranr.gama.development import development,verify_development
-        record = development(config,ROOT/'development',workers=1)
+        record = development(config,ROOT/'development',workers=2)
         require(record['passed'],'Development failed')
         verify_development(OUTPUT/'development_validation.json',config)
     elif name == 'design':
         from ranr.gama.design import validate_design
-        validate_design(config,ROOT/'design',workers=1)
+        validate_design(config,ROOT/'design',workers=2)
     elif name == 'freeze':
         from ranr.gama.design import DEFAULT_DESIGN,freeze_design,validate_freeze
         decision = dict(selected_config=DEFAULT_DESIGN,objective_config_hash=OBJECTIVE_CONFIG_HASH,
@@ -632,7 +634,7 @@ def official(reg, locks, resume=False):
 def register():
     require(not (ROOT/'registration.json').exists(),'Registration already exists')
     hold=load(BASE/'TRAINING_LAUNCH_HOLD.json')
-    paths=[ROOT/'authorization.json',ROOT/'engineering_acceptance.json',ROOT/'certificate.json',ROOT/'compatibility_acceptance.json',ROOT/'base_config.json',BASE/'R01_R03_PREREGISTRATION.json',BASE/'R01_EXECUTION_DESIGN.json',PARENT/'registration.json',BASE/'mc_parallel_prefetch_20261027/registration.json',ROOT/'native_producer/registration.json',BASE/'mc_gate_diagnosis_20261030/diagnosis.json']
+    paths=[ROOT/'recovery_authorization.json',ROOT/'authorization.json',ROOT/'engineering_acceptance.json',ROOT/'certificate.json',ROOT/'compatibility_acceptance.json',ROOT/'base_config.json',BASE/'R01_R03_PREREGISTRATION.json',BASE/'R01_EXECUTION_DESIGN.json',PARENT/'registration.json',BASE/'mc_parallel_prefetch_20261027/registration.json',ROOT/'native_producer/registration.json',BASE/'mc_gate_diagnosis_20261030/diagnosis.json']
     paths+=sorted(HERE.glob('*.py'))
     paths += [SOURCE/'tests/native_reviews/RanrPairedPhysicalReplay.gaml',ROOT/'service_unit.service',ROOT/'service_command.json']
     record=dict(kind='exclusive_approved_MC_v2_pipeline',source=provenance(),source_commit=subprocess.check_output(['git','-C',str(SOURCE),'rev-parse','HEAD'],text=True).strip(),service=UNIT,created_at=time.time(),heap_mib=8192,hours=72,worker_options=[1,2],hold_inode=Path(hold['guard_path']).stat().st_ino,automatic_retry=False,predecessor_observation_only=True,inherited_marker=reference(BASE/'official_training/optimizer/PR01_PR05_INTEGRATION_PENDING.json'),registered_boot_id=Path('/proc/sys/kernel/random/boot_id').read_text().strip(),dependencies=[reference(p) for p in paths])
@@ -697,7 +699,7 @@ def main():
                 stages += [(name,[sys.executable,'-B',str(Path(__file__)),'action',name]) for name in
                     ('predictive','model','smoke','development','design','freeze','performance')]
                 for name,command in stages:
-                    check(reg);wait_capacity(2 if name=='performance' else 1)
+                    check(reg);wait_capacity(2 if name in ('performance','development','design') else 1)
                     if name in completed:
                         for ref in completed[name]['evidence']:verify_reference(ref)
                         continue

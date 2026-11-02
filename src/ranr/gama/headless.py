@@ -194,7 +194,9 @@ def validate_calibration_binding(config):
 
 def provenance() -> dict[str, Any]:
     installation = Path(os.environ.get("GAMA_HOME", "/opt/gama-platform"))
+    from .native_kernel import registration as kernel_registration
     return {
+        "native_kernel": kernel_registration(),
         "gaml": {
             str(p.relative_to(ROOT)): digest(p)
             for p in sorted((ROOT / "models").rglob("*.gaml"))
@@ -390,11 +392,36 @@ def archive_failed_run(folder: Path) -> Path:
     return destination
 
 
+def native_progress(folder: Path) -> dict | None:
+    """Actual model counters; tolerate an unfinished GAMA JSON rewrite.
+
+    These counters are operational telemetry, never completion/acceptance proof.
+    A request completing at minute0 does not advance the simulated clock.
+    """
+    path = folder / 'native_progress.json'
+    try:
+        record = json.loads(path.read_text())
+    except (FileNotFoundError, json.JSONDecodeError):
+        return None
+    if not isinstance(record, dict) or record.get('schema') != 1:
+        return None
+    if record.get('phase') not in {'initializing','initialized','tick_begin','request_begin',
+                                   'request_complete','tick_complete','complete'}:
+        return None
+    for key in ('cycle','simulated_minutes','completed_requests','queue_calls','scenario_generations'):
+        value = record.get(key)
+        if isinstance(value, bool) or not isinstance(value, (int,float)) or not math.isfinite(value) or value < 0:
+            return None
+    return record
+
+
 def last_simulation_minute(folder: Path) -> float | None:
     """Read physical progress, independently of a possibly stale running marker."""
     path = folder / "population_population.csv"
+    native = native_progress(folder)
+    observed = native['simulated_minutes'] if native is not None else None
     if not path.is_file():
-        return None
+        return observed
     with path.open("rb") as stream:
         size = stream.seek(0, 2)
         stream.seek(max(0, size - 65536))
@@ -408,8 +435,8 @@ def last_simulation_minute(folder: Path) -> float | None:
         except ValueError:
             continue
         if math.isfinite(value) and value >= 0:
-            return value
-    return None
+            return max(value, observed) if observed is not None else value
+    return observed
 
 
 def run(
