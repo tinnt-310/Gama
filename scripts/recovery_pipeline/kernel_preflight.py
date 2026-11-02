@@ -49,8 +49,8 @@ def render(record):
            f"Stage: `{stage}`; status `{record['status']}`; updated epoch `{record['updated_at']}`; owner PID{record['owner']['pid']}.",
            'DATA v5 và MC32768 giữ nguyên. Accuracy tổng thể PENDING sau execution timeout.',
            'Official training BLOCKED; consumed0/72h; không có optimizer checkpoint.', '',
-           '[State](physical_kernel_memory_20261102/preflight_state.json), '
-           '[log](physical_kernel_memory_20261102/preflight_worker.log).']
+           '[State](physical_fifo_recovery_20261102/preflight_state.json), '
+           '[log](physical_fifo_recovery_20261102/preflight_worker.log).']
     if record.get('reason'):lines.extend(['',record['reason']])
     (BASE/'PHYSICAL_RECOVERY_STATUS_VI.md').write_text('\n'.join(lines)+'\n')
 
@@ -255,7 +255,7 @@ def main():
             raise
     # Producer is already complete; register one continuation without rerunning MC.
     subprocess.run([PYTHON,'-B',str(HERE/'controller.py'),'register'],cwd=SOURCE,env={**os.environ,'RANR_JAVA_HEAP_MIB':'8192'},check=True)
-    subprocess.run(['systemctl','--user','start','gama-ranr-physical-memory-20261102.service'],check=True)
+    subprocess.run(['systemctl','--user','start','gama-ranr-physical-fifo-20261102.service'],check=True)
     print('PHYSICAL_RECOVERY_CONTROLLER_STARTED_AFTER_ALL_PREFLIGHT_CHECKS',flush=True)
 
 

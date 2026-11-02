@@ -108,6 +108,14 @@ public final class RanrKernel {
             };
         }
     }
+    /** Input indices preserve the original FIFO scan priority, including ties. */
+    private static final class ReadyQueue {
+        final int[] heap;int size=0;
+        ReadyQueue(int capacity){heap=new int[capacity];}
+        void add(int job){int i=size++;while(i>0){int p=(i-1)/2;if(heap[p]<=job)break;heap[i]=heap[p];i=p;}heap[i]=job;}
+        int peek(){return heap[0];}
+        int poll(){int first=heap[0],last=heap[--size];if(size>0){int i=0;while(2*i+1<size){int c=2*i+1;if(c+1<size&&heap[c+1]<heap[c])c++;if(last<=heap[c])break;heap[i]=heap[c];i=c;}heap[i]=last;}return first;}
+    }
     private static final class Schedule {
         final double[] starts,finishes,received,remaining,services,waits;
         final double total,clock;final boolean cleared;final int iterations;
@@ -237,6 +245,27 @@ public final class RanrKernel {
     }
 
     private static double uniform(double master,int domain,int entity,int draw) {
+        // For integral registered seeds, every operation in the original double
+        // construction is an exact integer below2^53. The split-square is x*x
+        // modulo2^31-1; x*x fits signed long. Floor modulus preserves negative
+        // keyed integers. Nonintegral/large seeds retain the original path.
+        double absolute=Math.abs(master);
+        if(absolute<=2147483647.0 && absolute==Math.floor(absolute)) {
+            final long modulus=2147483647L;
+            long value=1L+(long)absolute%(modulus-1L);
+            for(int part:new int[]{domain,entity,draw}) {
+                value=Math.floorMod(value*48271L+(long)part+1L,modulus);
+                value=(value*16807L+1L)%modulus;
+            }
+            for(int mixing=0;mixing<3;mixing++) {
+                value=(value*value)%modulus;
+                value=(value*16807L+1L)%modulus;
+            }
+            return Math.max(1e-12,Math.min(1.0-1e-12,(double)value/(double)modulus));
+        }
+        return uniformReference(master,domain,entity,draw);
+    }
+    private static double uniformReference(double master,int domain,int entity,int draw) {
         double modulus=2147483647.0;
         double value=1.0+Math.abs(master)-Math.floor(Math.abs(master)/(modulus-1.0))*(modulus-1.0);
         for(int part:new int[]{domain,entity,draw}) {
@@ -418,23 +447,32 @@ public final class RanrKernel {
                 if(remaining[j]==0.0) finishes[j]=0.0; else owner[p]=j;
             }
         }
-        double clock=0; int iterations=0, nextArrival=0;
+        double clock=0; int iterations=0, nextArrival=0, unfinishedCount=0, energyCount=0;
+        for(int j=0;j<n;j++){if(finishes[j]<0.0)unfinishedCount++;if(remaining[j]>1e-9)energyCount++;}
+        ReadyQueue ready=new ReadyQueue(n);double[] rates=new double[ports];
         while(n>0 && clock<until-1e-10 && iterations<100000) {
             iterations++;
             for(int j:cancellable) if(finishes[j]<0.0 && clock>=stop[j]-1e-9) {
-                finishes[j]=clock;
+                finishes[j]=clock;unfinishedCount--;
                 for(int p=0;p<ports;p++) if(owner[p]==j) {owner[p]=-1;freeAfter[p]=clock;}
             }
-            for(int j=0;j<n;j++) {
-                if(starts[j]>=0.0 || finishes[j]>=0.0 || at[j]>clock+1e-9) continue;
+            while(nextArrival<n) {
+                int j=arrivalOrder[nextArrival];
+                if(starts[j]>=0.0 || finishes[j]>=0.0) {nextArrival++;continue;}
+                if(at[j]>clock+1e-9)break;
+                ready.add(j);nextArrival++;
+            }
+            while(ready.size>0) {
+                int j=ready.peek();
+                if(finishes[j]>=0.0) {ready.poll();continue;}
                 int selected=-1;
                 for(int p=0;p<ports;p++) if(owner[p]<0 && freeAfter[p]<=clock+1e-9 && powers[p]>0.0
                         && (selected<0 || powers[p]>powers[Math.max(0,selected)])) selected=p;
                 if(selected<0) break;
-                starts[j]=clock;
-                if(remaining[j]==0.0) finishes[j]=clock; else owner[selected]=j;
+                ready.poll();starts[j]=clock;
+                if(remaining[j]==0.0) {finishes[j]=clock;unfinishedCount--;} else owner[selected]=j;
             }
-            double[] rates=new double[ports]; double demand=0;
+            double demand=0;
             for(int p=0;p<ports;p++) {
                 int j=owner[p]; double limit=0;
                 if(j>=0) {
@@ -448,11 +486,6 @@ public final class RanrKernel {
             double interval=until-clock; boolean future=false;
             for(int j:cancellable) if(finishes[j]<0.0 && stop[j]>clock+1e-9 && stop[j]<until) {
                 interval=Math.min(interval,stop[j]-clock);future=true;
-            }
-            while(nextArrival<n) {
-                int j=arrivalOrder[nextArrival];
-                if(starts[j]>=0.0 || finishes[j]>=0.0 || at[j]<=clock+1e-9) nextArrival++;
-                else break;
             }
             if(nextArrival<n) {interval=Math.min(interval,at[arrivalOrder[nextArrival]]-clock);future=true;}
             for(int p=0;p<ports;p++) {
@@ -468,17 +501,17 @@ public final class RanrKernel {
             for(int p=0;p<ports;p++) {
                 int j=owner[p]; if(j<0) continue;
                 double delivered=Math.min(remaining[j],eta*rates[p]*interval/60.0);
-                remaining[j]-=delivered;received[j]+=delivered;soc[j]+=100.0*delivered/capacity;
+                double before=remaining[j];remaining[j]-=delivered;
+                if(before>1e-9 && remaining[j]<=1e-9)energyCount--;
+                received[j]+=delivered;soc[j]+=100.0*delivered/capacity;
                 if(remaining[j]==0.0 || (energy[j]>1e-9 && remaining[j]<=1e-9)) {
-                    finishes[j]=clock+interval;owner[p]=-1;
+                    finishes[j]=clock+interval;unfinishedCount--;owner[p]=-1;
                     freeAfter[p]=tick*Math.ceil((clock+interval)/tick-1e-10);
                     if(freeAfter[p]<=clock) freeAfter[p]=tick*(Math.floor(clock/tick)+1.0);
                 }
             }
             clock+=interval;
-            boolean energyRemaining=false, unfinished=false;
-            for(int j=0;j<n;j++) {energyRemaining|=remaining[j]>1e-9;unfinished|=finishes[j]<0.0;}
-            if(!energyRemaining && !unfinished) break;
+            if(energyCount==0 && unfinishedCount==0) break;
         }
         double[] waits=new double[n], services=new double[n]; boolean cleared=true;double total=0;
         for(int j=0;j<n;j++) {
