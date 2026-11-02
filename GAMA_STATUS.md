@@ -9,7 +9,7 @@ This page is refreshed when `pushgama` runs. It is a runtime snapshot, not a liv
 | DATA v5 | PASS — accepted data unchanged |
 | PR01–PR05 | PASS engineering (189 tests); native acceptance pending |
 | Calibration compatibility | PASS — scoped import only |
-| MC accuracy | RUNNING / accuracy |
+| MC accuracy | FAILED / fail_stop |
 | Predictive episodes | 0/36; PENDING |
 | MODEL VALIDATED | PENDING |
 | Native CMA-ES smoke | PENDING |
@@ -17,7 +17,7 @@ This page is refreshed when `pushgama` runs. It is a runtime snapshot, not a liv
 | Production performance / 72h feasibility | PENDING |
 | Official training | BLOCKED |
 
-Controller stage: `waiting_existing_workers`; heartbeat epoch: `1793117772.8358383`.
+Controller stage: `fail_stop`; heartbeat epoch: `1793302935.6935327`.
 
 Official training consumed: **0 / 259200 seconds**.
 
