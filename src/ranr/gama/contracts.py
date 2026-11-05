@@ -43,6 +43,54 @@ def _unique(rows, field):
     return result
 
 
+def validate_attempt_energy_accounting(child, intent, energy_tol):
+    """Distinguish an untravelled route reservation from realized battery demand.
+
+    A censored en-route request can reserve energy for a road it has not driven.
+    That reservation is not delivered energy and is not terminal intent demand.
+    New native records prove this distinction using physical SOC and odometers;
+    legacy records retain their original strict bound.
+    """
+    facts = child.get('energy_accounting')
+    if facts is None:
+        if child['requested_kwh'] > intent['requested_kwh'] + energy_tol:
+            raise ValueError('Attempt requested energy exceeds complete intent demand')
+        return
+    if not finite_tree(facts) or facts.get('basis') not in {'observed', 'route_forecast'}:
+        raise ValueError('Invalid attempt energy accounting basis')
+    capacity = facts['battery_capacity_kwh']
+    consumption = facts['consumption_kwh_km']
+    if capacity <= 0 or consumption < 0 or abs(capacity-intent['battery_capacity_kwh']) > energy_tol:
+        raise ValueError('Attempt battery capacity or consumption invalid')
+    if abs(facts['target_soc']-intent['target_soc']) > OBJECTIVE_SPEC['soc_tol_percent']:
+        raise ValueError('Attempt target differs from immutable intent')
+    travelled = facts['final_metres'] - facts['initial_metres']
+    consumed = travelled * consumption / 1000.
+    delivered = facts['final_charged_kwh'] - facts['initial_charged_kwh']
+    observed = max(0., facts['target_soc']*capacity/100.-facts['initial_battery_kwh']) + consumed
+    if travelled < -energy_tol or delivered < -energy_tol or abs(delivered-child['delivered_kwh']) > energy_tol:
+        raise ValueError('Attempt physical odometer/charging totals inconsistent')
+    if min(facts['initial_battery_kwh'], facts['final_battery_kwh']) < -energy_tol or max(facts['initial_battery_kwh'], facts['final_battery_kwh']) > capacity+energy_tol:
+        raise ValueError('Attempt SOC outside battery boundaries')
+    if abs(facts['final_battery_kwh']-(facts['initial_battery_kwh']-consumed+delivered)) > energy_tol + OBJECTIVE_SPEC['energy_rel_tol']*capacity:
+        raise ValueError('Attempt physical energy conservation violated')
+    if abs(facts['observed_required_kwh']-observed) > energy_tol or observed > intent['requested_kwh']+energy_tol:
+        raise ValueError('Attempt realized energy exceeds complete intent demand')
+    if delivered > observed+energy_tol:
+        raise ValueError('Attempt delivered energy exceeds physical demand')
+    if facts['basis'] == 'observed':
+        expected = observed
+    else:
+        if facts['arrived'] or child['status'] == 'completed':
+            raise ValueError('Arrived/completed attempt retains forecast energy')
+        if facts['route_start_metres'] < facts['initial_metres']-energy_tol or facts['route_start_metres'] > facts['final_metres']+energy_tol or facts['forecast_route_kwh'] < 0:
+            raise ValueError('Invalid route forecast origin')
+        untravelled = facts['forecast_route_kwh'] - (facts['final_metres']-facts['route_start_metres'])*consumption/1000.
+        expected = observed + untravelled
+    if abs(child['requested_kwh']-expected) > energy_tol:
+        raise ValueError('Attempt reservation differs from physical route accounting')
+
+
 def validate_charging_ledger(intents, attempts, outcomes, resolutions):
     needs = _unique(intents, "intent_id")
     requests = _unique(attempts, "request_id")
@@ -108,8 +156,8 @@ def validate_charging_ledger(intents, attempts, outcomes, resolutions):
             if field in intent and (field not in row or abs(row[field] - intent[field]) > (time_tol if field == 'at' else energy_tol)):
                 raise ValueError('Immutable intent field mismatch: ' + field)
         children = [results[r['request_id']] for r in group]
-        if any(child['requested_kwh'] > row['requested_kwh'] + energy_tol for child in children):
-            raise ValueError('Attempt requested energy exceeds complete intent demand')
+        for child in children:
+            validate_attempt_energy_accounting(child, row, energy_tol)
         for child in children:
             if 'energy_complete' in child and child['energy_complete'] is not (child['requested_kwh'] - child['delivered_kwh'] <= energy_tol):
                 raise ValueError('Attempt energy completion flag inconsistent')

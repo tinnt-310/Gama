@@ -1,7 +1,7 @@
 """GAMA-only calibration, paired experiments, performance gates and reporting."""
 
 from __future__ import annotations
-from concurrent.futures import ThreadPoolExecutor
+from .concurrency import ordered_map
 from dataclasses import replace
 from pathlib import Path
 import csv
@@ -54,8 +54,7 @@ def jobs(
             "seed": c.seed,
         }
 
-    with ThreadPoolExecutor(max_workers=workers) as pool:
-        result = list(pool.map(execute, work))
+    result = ordered_map(execute,work,workers)
     for case in cases:
         for seed in seeds:
             hashes = {

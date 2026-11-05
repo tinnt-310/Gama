@@ -1,3 +1,7 @@
+
+if __name__ == '__main__':
+    raise SystemExit('Historical recovery entry retired in this checkout. Use scripts/ranr_checked.py pipeline.')
+
 """One native strict-F04 entry for smoke and conditional official training."""
 from pathlib import Path
 import argparse

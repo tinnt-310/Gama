@@ -1,6 +1,6 @@
 """Checkpointed CMA-ES, ranked lexicographically from validated native GAMA results."""
 from __future__ import annotations
-from concurrent.futures import ThreadPoolExecutor
+from .concurrency import ordered_map
 from dataclasses import asdict, replace
 from pathlib import Path
 import fcntl
@@ -35,7 +35,7 @@ def generation_fitness(groups, design):
     return vectors,rank_fitness_vectors(vectors)
 
 
-def _evaluate(config,method,theta,folder,seed,workers,remaining=None):
+def _evaluate(config,method,theta,folder,seed,workers,remaining=None,native_runner=None):
     design=[(case,seed+i) for i,case in enumerate(CASES)]
     expires=time.monotonic()+remaining if remaining is not None else None
     def execute(item):
@@ -43,14 +43,14 @@ def _evaluate(config,method,theta,folder,seed,workers,remaining=None):
         check_training_cancelled()
         case,episode_seed=item
         target=folder/case
-        row=run(replace(config,method=method,case=case,seed=episode_seed),theta,target,
+        row=(native_runner or run)(replace(config,method=method,case=case,seed=episode_seed),theta,target,
                 resume=target.exists(),wall_limit=max(.001,expires-time.monotonic()) if expires else None)
         return {**row,'case':case,'seed':episode_seed}
-    with ThreadPoolExecutor(max_workers=workers) as pool: rows=list(pool.map(execute,design))
+    rows=ordered_map(execute,design,workers)
     return aggregate_fitness(rows,design),rows
 
 
-def train(config:RunConfig,folder:Path,budget_file:Path,*,resume=False,smoke=False,workers_override=None):
+def train(config:RunConfig,folder:Path,budget_file:Path,*,resume=False,smoke=False,workers_override=None,native_runner=None):
     from .execution import assert_checkout_modules
     assert_checkout_modules()
     specification=json.loads(budget_file.read_text())
@@ -152,7 +152,7 @@ def train(config:RunConfig,folder:Path,budget_file:Path,*,resume=False,smoke=Fal
                         root=folder/slot['method']/str(slot['seed'])
                         if slot['pending_validation'] is not None:
                             pending=slot['pending_validation'];theta=pending['parameters']
-                            vector,rows=_evaluate(config,slot['method'],theta,root/'validation'/str(slot['evaluations']),21001,workers,remaining())
+                            vector,rows=_evaluate(config,slot['method'],theta,root/'validation'/str(slot['evaluations']),21001,workers,remaining(),native_runner)
                             paired(rows,'validation')
                             improved=validation_improved(vector,slot['best_vector'])
                             slot['stale']=0 if improved else slot['stale']+1
@@ -173,9 +173,9 @@ def train(config:RunConfig,folder:Path,budget_file:Path,*,resume=False,smoke=Fal
                             from .monitoring import check_training_cancelled
                             check_training_cancelled()
                             setting,theta,target=job
-                            result=run(setting,theta,target,resume=target.exists(),wall_limit=max(.001,expires-time.monotonic()))
+                            result=(native_runner or run)(setting,theta,target,resume=target.exists(),wall_limit=max(.001,expires-time.monotonic()))
                             return {**result,'case':setting.case,'seed':setting.seed}
-                        with ThreadPoolExecutor(max_workers=workers) as pool: results=list(pool.map(execute,work))
+                        results=ordered_map(execute,work,workers)
                         groups=[results[i*len(CASES):(i+1)*len(CASES)] for i in range(population)]
                         vectors,ranks=generation_fitness(groups,identity['candidate_design'])
                         for rows in groups:paired(rows,'candidate')

@@ -63,10 +63,12 @@ global {
     }
     // Attempt facts remain distinct from terminal intent outcomes.
     map<string,unknown> ranr_outcome(map<string,unknown> demand,string rid,string status,float at,float energy,float travel,float waiting,float charging) {
-        return ranr_record(["schema"::"request-attempt-outcome-5","attempt_id"::rid,"request_id"::rid,"vehicle_id"::demand["vehicle_id"],
+        map<string,unknown> result <- ranr_record(["schema"::"request-attempt-outcome-5","attempt_id"::rid,"request_id"::rid,"vehicle_id"::demand["vehicle_id"],
             "intent_id"::("intent_id" in demand.keys ? demand["intent_id"] : "fixture"),"kind"::demand["kind"],"key"::demand["key"],"issued_min"::demand["at"],"finished_min"::at,
             "status"::status,"cause"::status,"failure_origin"::"observed_not_causal","replans"::("replans" in demand.keys ? demand["replans"] : 0),
             "requested_kwh"::demand["energy"],"delivered_kwh"::energy,"energy_complete"::(float(demand["energy"])-energy<=ranr_energy_tolerance),
             "travel_min"::travel,"waiting_min"::waiting,"charging_min"::charging,"service_time_min"::(travel+waiting+charging),"elapsed_min"::(at-float(demand["at"])),"measured"::demand["measured"]]);
+        if "energy_accounting" in demand.keys { result["energy_accounting"] <- ranr_record(demand["energy_accounting"]); }
+        return result;
     }
 }

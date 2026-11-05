@@ -59,7 +59,7 @@ def verify_training_acceptance(path):
             verify_native(item['path'])
         elif record.get('kind') != gate:
             raise ValueError('Wrong pre-training evidence kind: ' + gate)
-    from .recovery_transition import verify_blocker_acceptance
+    from .acceptance import verify_blocker_acceptance
     verify_blocker_acceptance()
     return proof
 
@@ -72,7 +72,7 @@ def validate_collection(folder, compatibility=None):
         if compatibility is None:
             raise ValueError(f"Historical calibration needs verified compatibility: {folder}")
         proof = read_evidence(compatibility)
-        if proof.get('kind') in {'physics_calibration_import','optimizer_recovery_calibration_import','bounded_mc_recovery_calibration_import', 'native_scheduler_acceleration_calibration_import','compiled_native_execution_calibration_import'}:
+        if proof.get('kind') in {'physics_calibration_import','optimizer_recovery_calibration_import','bounded_mc_recovery_calibration_import', 'native_scheduler_acceleration_calibration_import','compiled_native_execution_calibration_import','canonical_energy_contract_calibration_import'}:
             from .calibration_import import verify_calibration_import
             verified = verify_calibration_import(compatibility)
             if verified['runs'].get(str(folder)) != digest(folder / 'manifest.json'):

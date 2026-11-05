@@ -104,6 +104,9 @@ def verify_algorithm_scope(registration):
 
 
 def verify_record(proof, calibration_path=None):
+    if proof.get('kind') == 'canonical_energy_contract_calibration_import':
+        from .adoption import verify_certificate
+        return verify_certificate(proof,calibration_path)
     if proof.get('kind') == 'compiled_native_execution_calibration_import':
         from .kernel_transition import verify_certificate as verify_kernel
         return verify_kernel(proof,calibration_path)

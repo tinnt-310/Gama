@@ -1,3 +1,7 @@
+
+if __name__ == '__main__':
+    raise SystemExit('Historical recovery entry retired in this checkout. Use scripts/ranr_checked.py pipeline.')
+
 """Read-only runtime/input snapshot; writes only this preparation workspace."""
 import hashlib
 import json

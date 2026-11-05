@@ -22,3 +22,38 @@ def registration():
             raise ValueError('Native kernel source/build drift: ' + ref['path'])
     return dict(kind='native_GAMA_Java_operator', jar=str(path), sha256=digest(path),
                 build_sha256=digest(folder / 'build.json'), artifacts=refs)
+
+
+def build():
+    """Compile the authoritative Java source in this checkout into its own bundle."""
+    import subprocess
+    from ranr.paths import write_json
+    installation = Path(os.environ.get('GAMA_HOME', '/opt/gama-platform')).resolve()
+    folder = ROOT.parent / 'kernel'
+    classes = folder / 'classes'
+    classes.mkdir(parents=True, exist_ok=True)
+    api = ROOT / 'scripts/java/RanrGamlAdditions.java'
+    generated = folder / 'gaml/additions/ranrkernel/GamlAdditions.java'
+    generated.parent.mkdir(parents=True, exist_ok=True)
+    generated.write_text(api.read_text().replace('class RanrGamlAdditions ', 'class GamlAdditions '))
+    subprocess.run([str(installation/'jdk/bin/javac'), '-proc:none', '-cp', str(installation/'plugins/*'),
+        '-d', str(classes), str(ROOT/'scripts/java/RanrKernel.java'), str(generated)], check=True)
+    (classes/'plugin.xml').write_text('<plugin><extension point="gaml.extension"/></plugin>\n')
+    manifest = folder/'MANIFEST.MF'
+    manifest.write_text('Manifest-Version: 1.0\nBundle-ManifestVersion: 2\n'
+        'Bundle-SymbolicName: evstation.ranrkernel;singleton:=true\n'
+        'Bundle-Version: 1.0.0\nDynamicImport-Package: *\n\n')
+    jar = folder/'ranrkernel.jar'
+    subprocess.run([str(installation/'jdk/bin/jar'), 'cfm', str(jar), str(manifest), '-C', str(classes), '.'], check=True)
+    files = [ROOT/'scripts/java/RanrKernel.java', api, jar, manifest, classes/'plugin.xml']
+    write_json(folder/'build.json', dict(kind='canonical_native_GAMA_operator_build',
+        artifacts=[dict(path=str(p), sha256=digest(p)) for p in files]))
+    return registration()
+
+
+if __name__ == '__main__':
+    import argparse
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--build', action='store_true')
+    args = parser.parse_args()
+    print(json.dumps(build() if args.build else registration(), indent=2))

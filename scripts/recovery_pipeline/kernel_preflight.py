@@ -1,3 +1,7 @@
+
+if __name__ == '__main__':
+    raise SystemExit('Historical recovery entry retired in this checkout. Use scripts/ranr_checked.py pipeline.')
+
 """Fail-stop native recovery preflight, then one registered continuation owner.
 
 No Collect, optimizer or held-out command is issued here. The continuation keeps

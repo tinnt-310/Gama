@@ -1,3 +1,7 @@
+
+if __name__ == '__main__':
+    raise SystemExit('Historical recovery entry retired in this checkout. Use scripts/ranr_checked.py pipeline.')
+
 """Persistent MC v2 entry; official recovery never creates a fresh budget.
 
 The historical controller's fresh ownership boundary forbids existing official

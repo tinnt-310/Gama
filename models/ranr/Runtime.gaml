@@ -355,10 +355,7 @@ global {
         float at <- time/60.0;
         map<string,unknown> request <- ranr_request_context(ev);
         int issuer <- int(request["issuer"]); charging_station station <- ranr_stations[issuer];
-        if !((ranr_demands contains_key ev.request_id)) {
-            save ev.request_id+","+ev.request_time+","+request["origin"]+","+ev.requested_energy+","+ev.ranr_max_kw+","+ev.battery_level+","+ev.ranr_participating+","+ev.charging_intent_id+","+ev.soc_session_target+"\n" to:ranr_output+"/demand.csv" format:"text" rewrite:false;
-            ranr_demands[ev.request_id] <- ranr_record(["key"::ev.ranr_demand_key,"at"::ev.request_time,"energy"::ev.requested_energy,"vehicle_id"::ev.mobility_id,"kind"::ev.ranr_vehicle_kind,"ev"::ev,"measured"::ev.ranr_measured,"intent_id"::ev.charging_intent_id]);
-        }
+        do ranr_register_attempt(ev,request);
         map<string,unknown> result <- [];
         map<string,unknown> observation <- [];
         bool participate <- ev.ranr_participating;
@@ -428,6 +425,12 @@ global {
         }
 
     }
+    action ranr_register_attempt(elecar ev,map<string,unknown> request) {
+        if !((ranr_demands contains_key ev.request_id)) {
+            save ev.request_id+","+ev.request_time+","+request["origin"]+","+ev.requested_energy+","+ev.ranr_max_kw+","+ev.battery_level+","+ev.ranr_participating+","+ev.charging_intent_id+","+ev.soc_session_target+"\n" to:ranr_output+"/demand.csv" format:"text" rewrite:false;
+            ranr_demands[ev.request_id] <- ranr_record(["key"::ev.ranr_demand_key,"at"::ev.request_time,"energy"::ev.requested_energy,"vehicle_id"::ev.mobility_id,"kind"::ev.ranr_vehicle_kind,"ev"::ev,"measured"::ev.ranr_measured,"intent_id"::ev.charging_intent_id]);
+        }
+    }
     action ranr_session_energy_changed(elecar ev,string reason) {
         if (ranr_demands contains_key ev.request_id) {
             map<string,unknown> updated_demand <- ranr_demands[ev.request_id];
@@ -436,13 +439,42 @@ global {
         }
         save ev.request_id+","+time/60.0+","+reason+","+ev.requested_energy+","+ev.soc_session_target+","+ev.battery_level+"\n" to:ranr_output+"/demand_energy_updates.csv" format:"text" rewrite:false;
     }
+    // Capture native battery facts before closing an intent or censoring a request.
+    // Route reservations remain forecasts until physical arrival reconciles SOC.
+    action ranr_capture_attempt_energy(elecar ev) {
+        if !(ranr_demands contains_key ev.request_id) or ev.charging_intent_id="" { return nil; }
+        map<string,unknown> demand <- ranr_demands[ev.request_id];
+        float consumed <- (ev.ranr_lifetime_metres-ev.ranr_attempt_initial_metres)*consumption_kwh_km/1000.0;
+        demand["energy_accounting"] <- ranr_record([
+            "basis"::(ev.commit_time>=0.0 and ev.arrival_time<0.0 ? "route_forecast" : "observed"),
+            "arrived"::(ev.arrival_time>=0.0),"target_soc"::ev.soc_session_target,
+            "battery_capacity_kwh"::battery_capacity_kwh,"consumption_kwh_km"::consumption_kwh_km,
+            "initial_battery_kwh"::ev.ranr_attempt_initial_battery_kwh,
+            "final_battery_kwh"::(ev.battery_level*battery_capacity_kwh/100.0),
+            "initial_metres"::ev.ranr_attempt_initial_metres,"final_metres"::ev.ranr_lifetime_metres,
+            "initial_charged_kwh"::ev.ranr_attempt_initial_charged_kwh,"final_charged_kwh"::ev.ranr_lifetime_charged_kwh,
+            "observed_required_kwh"::(max(0.0,ev.soc_session_target*battery_capacity_kwh/100.0-ev.ranr_attempt_initial_battery_kwh)+consumed),
+            "forecast_route_kwh"::ev.assigned_travel_energy,"route_start_metres"::ev.ranr_route_initial_metres]);
+        ranr_demands[ev.request_id] <- demand;
+    }
     action ranr_finalize(elecar ev,string status,float at) {
         if (ranr_outcomes contains_key ev.request_id) { return nil; }
+        do ranr_capture_attempt_energy(ev);
         map<string,unknown> demand <- ranr_demands[ev.request_id];
         if demand=nil { return nil; }
         float waiting <- ev.waiting_time;
         if ev.session_state="waiting" and ev.arrival_time>=0.0 { waiting <- max(waiting,ev.ranr_previous_wait+at-ev.arrival_time); }
         ranr_outcomes[ev.request_id] <- ranr_outcome(demand,ev.request_id,status,at,ev.delivered_energy,ev.ranr_travel_min,waiting,ev.ranr_charge_elapsed);
+    }
+    action ranr_collect_terminal_events {
+        loop terminal_record over: ranr_terminal_events {
+            string rid <- string(terminal_record["request_id"]);
+            if !((ranr_outcomes contains_key rid)) and (ranr_demands contains_key rid) {
+                map<string,unknown> demand <- ranr_demands[rid];
+                ranr_outcomes[rid] <- ranr_outcome(demand,rid,string(terminal_record["status"]),float(terminal_record["at"]),float(terminal_record["energy"]),float(terminal_record["travel"]),float(terminal_record["waiting"]),float(terminal_record["charging"]));
+            }
+        }
+        ranr_terminal_events <- [];
     }
     action ranr_flush {
         do ranr_flush_fleet;
@@ -625,14 +657,7 @@ global {
         // Busy-port time is integrated from actual service duration, including boundary clipping.
         ranr_last_tick <- at;
         loop service_station over:ranr_stations { ask service_station { do ranr_advance_service(at); } }
-        loop terminal_record over: ranr_terminal_events {
-            string rid <- string(terminal_record["request_id"]);
-            if !((ranr_outcomes contains_key rid)) and (ranr_demands contains_key rid) {
-                map<string,unknown> demand <- ranr_demands[rid];
-                ranr_outcomes[rid] <- ranr_outcome(demand,rid,string(terminal_record["status"]),float(terminal_record["at"]),float(terminal_record["energy"]),float(terminal_record["travel"]),float(terminal_record["waiting"]),float(terminal_record["charging"]));
-            }
-        }
-        ranr_terminal_events <- [];
+        do ranr_collect_terminal_events;
         loop ev over: copy(ev_population) {
             if !((ranr_demands contains_key ev.request_id)) { continue; }
             if (ranr_outcomes contains_key ev.request_id) { continue; }

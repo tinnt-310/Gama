@@ -1,3 +1,7 @@
+
+if __name__ == '__main__':
+    raise SystemExit('Historical recovery entry retired in this checkout. Use scripts/ranr_checked.py pipeline.')
+
 """Issue only the scoped compatibility certificate after real guard checks."""
 from pathlib import Path
 import json

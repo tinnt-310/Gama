@@ -1,3 +1,7 @@
+
+if __name__ == '__main__':
+    raise SystemExit('Historical recovery entry retired in this checkout. Use scripts/ranr_checked.py pipeline.')
+
 """Exclusive new-source revalidation, then conditionally authorized training.
 
 No Collect or held-out command. Existing scientific workers retain ownership

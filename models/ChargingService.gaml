@@ -17,6 +17,7 @@ global {
     action ranr_finalize(elecar ev,string status,float at) {}
     action ranr_activity_event(elecar ev,string event_name) {}
     action ranr_session_energy_changed(elecar ev,string reason) {}
+    action ranr_capture_attempt_energy(elecar ev) {}
     action ranr_commit_replan(elecar ev,float at) {}
     intersection ranr_activity_destination(int node_id) { return list(intersection) first_with (each.index=node_id); }
     intersection ranr_vehicle_origin(vehicle v) { return intersection closest_to v; }
@@ -37,6 +38,7 @@ global {
         if terminal {
             if (terminal_session_ids contains_key ev.request_id) { return nil; }
             terminal_session_ids[ev.request_id] <- true;
+            do ranr_capture_attempt_energy(ev);
             do ranr_terminal_intent_event(ev,event_type="service_completed" ? "completed" : event_type,event_type="service_completed" ? ev.service_finish : time/60.0);
             ranr_terminal_events << ["request_id"::ev.request_id,"key"::ev.ranr_demand_key,"at"::(event_type="service_completed" ? ev.service_finish : time/60.0),
             "status"::(event_type="service_completed" ? "completed" : event_type),"energy"::ev.delivered_energy,"waiting"::ev.waiting_time,"travel"::ev.ranr_travel_min,"charging"::ev.ranr_charge_elapsed];
@@ -381,6 +383,10 @@ species elecar parent: vehicle {
     float commit_time <- -1.0;
     float assigned_eta <- -1.0;
     float assigned_travel_energy <- 0.0;
+    float ranr_attempt_initial_battery_kwh <- 0.0;
+    float ranr_attempt_initial_metres <- 0.0;
+    float ranr_attempt_initial_charged_kwh <- 0.0;
+    float ranr_route_initial_metres <- 0.0;
     float arrival_time <- -1.0;
     float station_arrival_due <- -1.0;
     float service_start <- -1.0;
@@ -390,6 +396,17 @@ species elecar parent: vehicle {
     charging_station recommended_station;
     charging_station actual_chosen_station;
     bool recommendation_followed <- false;
+    action reserve_route_energy(float predicted_energy) {
+        assert predicted_energy>=0.0;
+        assigned_travel_energy <- predicted_energy;
+        ranr_route_initial_metres <- ranr_lifetime_metres;
+        if charging_intent_id!="" {
+            // Total attempt demand includes energy delivered before a station replan.
+            requested_energy <- delivered_energy+max(0.0,(soc_session_target-battery_level)*battery_capacity_kwh/100.0+predicted_energy);
+            workload <- 60.0*requested_energy/(reference_efficiency*reference_power_kw);
+            ask world { do ranr_session_energy_changed(myself,"selected_route"); }
+        }
+    }
     action apply_station_choice(charging_station destination_station, float predicted_eta, float predicted_energy, float energy_to_receive, float predicted_workload) {
         if !(session_state in ["requested","deferred"]) or destination_station = nil { return nil; }
         current_station <- destination_station;
@@ -397,12 +414,7 @@ species elecar parent: vehicle {
         commit_time <- time/60.0;
         total_distance <- 0.0;
         assigned_eta <- predicted_eta;
-        assigned_travel_energy <- predicted_energy;
-        if charging_intent_id!="" {
-            requested_energy <- max(0.0,(soc_session_target-battery_level)*battery_capacity_kwh/100.0+predicted_energy);
-            workload <- 60.0*requested_energy/(reference_efficiency*reference_power_kw);
-            ask world { do ranr_session_energy_changed(myself,"selected_route"); }
-        }
+        do reserve_route_energy(predicted_energy);
         recommendation_followed <- destination_station = recommended_station;
         session_state <- "en_route";
         station_arrival_due <- -1.0;
@@ -420,6 +432,10 @@ species elecar parent: vehicle {
         session_state <- "requested";
         needs_charging <- true;
         request_time <- time / 60.0;
+        ranr_attempt_initial_battery_kwh <- battery_level*battery_capacity_kwh/100.0;
+        ranr_attempt_initial_metres <- ranr_lifetime_metres;
+        ranr_attempt_initial_charged_kwh <- ranr_lifetime_charged_kwh;
+        ranr_route_initial_metres <- ranr_lifetime_metres;
         if charging_intent_id="" { ranr_deadline_at <- request_time+ranr_deadline; }
         commit_time <- -1.0;
         assigned_eta <- -1.0;

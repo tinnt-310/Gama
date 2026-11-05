@@ -362,9 +362,11 @@ def _launch(
         raise RuntimeError(f"GAMA launcher exited {code}: {log}")
 
 
-def checked_result(folder: Path, expected: dict) -> dict:
+def checked_result(folder: Path, expected: dict, *, validate_raw=False) -> dict:
     manifest = json.loads((folder / "manifest.json").read_text())
     if manifest.get('kind') == 'scoped_native_result_review':
+        if validate_raw:
+            raise ValueError('Historical adopted simulation cannot provide canonical strict fitness; rerun natively')
         from .recovery_transition import checked_adopted_result
         return checked_adopted_result(folder, expected, manifest)
     if manifest.get("status") != "complete" or any(
@@ -378,7 +380,21 @@ def checked_result(folder: Path, expected: dict) -> dict:
         raise ValueError(f"Run artifact changed: {folder}")
     metrics = json.loads((folder / "metrics.json").read_text())
     validate_fitness(metrics)
+    if validate_raw:
+        physical = validate_native_result(folder, manifest['config'])
+        proof = json.loads((folder/'fitness_validation.json').read_text())
+        if (proof.get('kind') != 'native_fitness_validation' or proof.get('passed') is not True
+                or proof.get('before_fitness') is not True or proof.get('source') != manifest['source']
+                or proof.get('validator_sha256') != digest(ROOT/'src/ranr/gama/contracts.py')
+                or physical != json.loads((folder/'physical_validation.json').read_text())):
+            raise ValueError('Native F04 acceptance missing or changed: '+str(folder))
     return metrics
+
+
+def validate_native_result(folder, configuration):
+    """Single raw F04 path shared by fresh runs and sealed optimizer reuse."""
+    validate_charging_files(folder)
+    return validate_physical_records(folder, configuration)
 
 
 def archive_failed_run(folder: Path) -> Path:
@@ -447,317 +463,321 @@ def run(
     resume: bool = False,
     wall_limit: float | None = None,
 ) -> dict:
-    started = time.perf_counter()
-    from .execution import assert_checkout_modules
-    actual_python = assert_checkout_modules()
-    validate_calibration_binding(config)
-    if wall_limit is not None and time.perf_counter()-started >= wall_limit:
-        raise TimeoutError('Native allowance expired during execution/calibration preflight')
-    folder = folder.resolve()
-    record = parameter_record(config.method, parameters)
-    config_record = asdict(config)
-    if config.calibration:
-        config_record["calibration"] = str(Path(config.calibration).resolve())
-    inputs = {
-        "config": config_record,
-        "parameters": record,
-        "source": provenance(),
-        "calibration_import_sha256": (digest(Path(config.calibration_import_certificate))
-            if config.calibration_import_certificate else None),
-        "station_events_sha256": digest(Path(config.station_events)) if config.station_events else None,
-        "calibration_sha256": (
-            digest(Path(config.calibration)) if config.calibration else None
-        ),
-    }
-    run_id = hashlib.sha256(json.dumps(inputs, sort_keys=True).encode()).hexdigest()[
-        :20
-    ]
-    if folder.exists():
-        if not resume:
-            raise FileExistsError(f"Refusing to overwrite GAMA run: {folder}")
-        previous = json.loads((folder / "manifest.json").read_text())
-        if previous.get("status") == "complete":
-            return checked_result(folder, inputs)
-        if any(previous.get(k) != v for k, v in inputs.items()):
-            raise ValueError("Incomplete run inputs changed")
-        ownership = folder / 'owned_processes.json'
-        if ownership.exists():
-            from .training_time import still_alive, owner_token
-            from .monitoring import process_group
-            for owner in json.loads(ownership.read_text()):
-                if still_alive(owner):
-                    raise ValueError('Incomplete run still has a live owned process; refusing duplicate work')
-                try:
-                    reused = owner_token(owner['pid']) != owner
-                except OSError:
-                    reused = False
-                if not reused and process_group(owner['pid']):
-                    raise ValueError('Incomplete run has surviving process-group members; stop/reconcile before resume')
-        archive = folder.parent / "_incomplete" / f"{folder.name}_{time.time_ns()}"
-        archive.parent.mkdir(parents=True, exist_ok=True)
-        folder.rename(archive)
-    folder.mkdir(parents=True)
-    manifest = {
-        **inputs,
-        "python_execution": actual_python,
-        "run_id": run_id,
-        "backend": "GAMA",
-        "status": "running",
-        "started_at": time.time(),
-    }
-    write_json(folder / "manifest.json", manifest)
-    write_json(folder / "candidate.json", record)
-    if config.calibration:
-        shutil.copy2(config.calibration, folder / "calibration.json")
-    if config.station_events:
-        shutil.copy2(config.station_events,folder/"station_events.json")
-    env = os.environ.copy()
-    env.update(OPENBLAS_NUM_THREADS="1", OMP_NUM_THREADS="1")
-    try:
-        remaining = lambda: (
-            max(0.001, wall_limit - (time.perf_counter() - started))
-            if wall_limit is not None
-            else config.timeout_seconds
-        )
-        _launch(
-            [
-                "-xml",
-                "Run me",
-                str(ROOT / "models/main.gaml"),
-                str(folder / "plan.xml"),
-            ],
-            folder / "xml.log",
-            min(120, remaining()),
-            env,
-        )
-        tree = ET.parse(folder / "plan.xml")
-        simulations = tree.findall("Simulation")
-        if len(simulations) != 1:
-            raise ValueError("Expected one Run me simulation")
-        sim = simulations[0]
-        sim.set("id", run_id)
-        sim.set("seed", str(config.seed))
-        sim.set("sourcePath", str(ROOT / "models/main.gaml"))
-        sim.set(
-            "finalStep",
-            str(
-                math.ceil(
-                    (
-                        config.warmup_minutes
-                        + config.measure_minutes
-                        + config.deadline_minutes
+    from .concurrency import output_lock
+    with output_lock(folder):
+        started = time.perf_counter()
+        from .execution import assert_checkout_modules
+        actual_python = assert_checkout_modules()
+        validate_calibration_binding(config)
+        if wall_limit is not None and time.perf_counter()-started >= wall_limit:
+            raise TimeoutError('Native allowance expired during execution/calibration preflight')
+        folder = folder.resolve()
+        record = parameter_record(config.method, parameters)
+        config_record = asdict(config)
+        if config.calibration:
+            config_record["calibration"] = str(Path(config.calibration).resolve())
+        inputs = {
+            "config": config_record,
+            "parameters": record,
+            "source": provenance(),
+            "calibration_import_sha256": (digest(Path(config.calibration_import_certificate))
+                if config.calibration_import_certificate else None),
+            "station_events_sha256": digest(Path(config.station_events)) if config.station_events else None,
+            "calibration_sha256": (
+                digest(Path(config.calibration)) if config.calibration else None
+            ),
+        }
+        run_id = hashlib.sha256(json.dumps(inputs, sort_keys=True).encode()).hexdigest()[
+            :20
+        ]
+        if folder.exists():
+            if not resume:
+                raise FileExistsError(f"Refusing to overwrite GAMA run: {folder}")
+            previous = json.loads((folder / "manifest.json").read_text())
+            if previous.get("status") == "complete":
+                return checked_result(folder, inputs, validate_raw=True)
+            if any(previous.get(k) != v for k, v in inputs.items()):
+                raise ValueError("Incomplete run inputs changed")
+            ownership = folder / 'owned_processes.json'
+            if ownership.exists():
+                from .training_time import still_alive, owner_token
+                from .monitoring import process_group
+                for owner in json.loads(ownership.read_text()):
+                    if still_alive(owner):
+                        raise ValueError('Incomplete run still has a live owned process; refusing duplicate work')
+                    try:
+                        reused = owner_token(owner['pid']) != owner
+                    except OSError:
+                        reused = False
+                    if not reused and process_group(owner['pid']):
+                        raise ValueError('Incomplete run has surviving process-group members; stop/reconcile before resume')
+            archive = folder.parent / "_incomplete" / f"{folder.name}_{time.time_ns()}"
+            archive.parent.mkdir(parents=True, exist_ok=True)
+            folder.rename(archive)
+        folder.mkdir(parents=True)
+        manifest = {
+            **inputs,
+            "python_execution": actual_python,
+            "run_id": run_id,
+            "backend": "GAMA",
+            "status": "running",
+            "started_at": time.time(),
+        }
+        write_json(folder / "manifest.json", manifest)
+        write_json(folder / "candidate.json", record)
+        if config.calibration:
+            shutil.copy2(config.calibration, folder / "calibration.json")
+        if config.station_events:
+            shutil.copy2(config.station_events,folder/"station_events.json")
+        env = os.environ.copy()
+        env.update(OPENBLAS_NUM_THREADS="1", OMP_NUM_THREADS="1")
+        try:
+            remaining = lambda: (
+                max(0.001, wall_limit - (time.perf_counter() - started))
+                if wall_limit is not None
+                else config.timeout_seconds
+            )
+            _launch(
+                [
+                    "-xml",
+                    "Run me",
+                    str(ROOT / "models/main.gaml"),
+                    str(folder / "plan.xml"),
+                ],
+                folder / "xml.log",
+                min(120, remaining()),
+                env,
+            )
+            tree = ET.parse(folder / "plan.xml")
+            simulations = tree.findall("Simulation")
+            if len(simulations) != 1:
+                raise ValueError("Expected one Run me simulation")
+            sim = simulations[0]
+            sim.set("id", run_id)
+            sim.set("seed", str(config.seed))
+            sim.set("sourcePath", str(ROOT / "models/main.gaml"))
+            sim.set(
+                "finalStep",
+                str(
+                    math.ceil(
+                        (
+                            config.warmup_minutes
+                            + config.measure_minutes
+                            + config.deadline_minutes
+                        )
+                        * 60
+                        / config.step_seconds
                     )
-                    * 60
-                    / config.step_seconds
+                    + 3
+                ),
+            )
+            sim.set("until", "ranr_done")
+            sim.find("Outputs").clear()
+            p = sim.find("Parameters")
+            p.clear()
+            values = {
+                "ranr_gui_preview": False,
+                "ranr_temperature": config.temperature,
+                "ranr_broadcast_period": config.p2p_interval,
+                "ranr_min_send": config.min_send_seconds/60.0,
+                "ranr_delay": config.delay_minutes,
+                "ranr_loss": config.packet_loss,
+                "ranr_duplicate_probability": config.duplicate_probability,
+                "ranr_partition_begin": config.partition_begin,
+                "ranr_partition_end": config.partition_end,
+                "ranr_behavior_case": config.behavior_case,
+                "ranr_stabilization": config.stabilization,
+                "ranr_objective_config_hash": config.objective_config_hash,
+                "ranr_station_events_file": str(folder/"station_events.json") if config.station_events else "",
+                "ranr_method": config.method,
+                "ranr_case": config.case,
+                "ranr_run_id": run_id,
+                "ranr_output": str(folder),
+                "ranr_parameter_file": str(folder / "candidate.json"),
+                "ranr_calibration_file": (
+                    str(folder / "calibration.json") if config.calibration else ""
+                ),
+                "ranr_development": config.development,
+                "ranr_trace": config.trace,
+                "ranr_render": config.render,
+                "ranr_true_compliance": config.compliance,
+                "ranr_true_defer": config.defer_probability,
+                "ranr_true_decline": config.decline_probability,
+                "ranr_abandon_after": config.abandon_after_minutes,
+                "ranr_calibrating": config.calibrating,
+                "ranr_samples": config.samples,
+                "ranr_warmup": config.warmup_minutes,
+                "ranr_measure": config.measure_minutes,
+                "ranr_deadline": config.deadline_minutes,
+                "cars": config.background_cars,
+                "privates": config.private_evs,
+                "taxis": config.electric_taxis,
+                "consumption_kwh_km": config.consumption_kwh_km,
+                "charge_efficiency": config.charge_efficiency,
+                "have_rush": config.rush_enabled,
+                "rush_extra_percent": config.rush_extra_percent,
+                "step": config.step_seconds,
+                "initial_hour": config.initial_hour,
+                "ranr_ev_speed": config.ev_speed_kmh,
+                "ranr_car_speed": config.car_speed_kmh,
+            }
+            for name, value in values.items():
+                kind = (
+                    "BOOLEAN"
+                    if isinstance(value, bool)
+                    else (
+                        "INT"
+                        if isinstance(value, int)
+                        else "FLOAT" if isinstance(value, float) else "STRING"
+                    )
                 )
-                + 3
-            ),
-        )
-        sim.set("until", "ranr_done")
-        sim.find("Outputs").clear()
-        p = sim.find("Parameters")
-        p.clear()
-        values = {
-            "ranr_gui_preview": False,
-            "ranr_temperature": config.temperature,
-            "ranr_broadcast_period": config.p2p_interval,
-            "ranr_min_send": config.min_send_seconds/60.0,
-            "ranr_delay": config.delay_minutes,
-            "ranr_loss": config.packet_loss,
-            "ranr_duplicate_probability": config.duplicate_probability,
-            "ranr_partition_begin": config.partition_begin,
-            "ranr_partition_end": config.partition_end,
-            "ranr_behavior_case": config.behavior_case,
-            "ranr_stabilization": config.stabilization,
-            "ranr_objective_config_hash": config.objective_config_hash,
-            "ranr_station_events_file": str(folder/"station_events.json") if config.station_events else "",
-            "ranr_method": config.method,
-            "ranr_case": config.case,
-            "ranr_run_id": run_id,
-            "ranr_output": str(folder),
-            "ranr_parameter_file": str(folder / "candidate.json"),
-            "ranr_calibration_file": (
-                str(folder / "calibration.json") if config.calibration else ""
-            ),
-            "ranr_development": config.development,
-            "ranr_trace": config.trace,
-            "ranr_render": config.render,
-            "ranr_true_compliance": config.compliance,
-            "ranr_true_defer": config.defer_probability,
-            "ranr_true_decline": config.decline_probability,
-            "ranr_abandon_after": config.abandon_after_minutes,
-            "ranr_calibrating": config.calibrating,
-            "ranr_samples": config.samples,
-            "ranr_warmup": config.warmup_minutes,
-            "ranr_measure": config.measure_minutes,
-            "ranr_deadline": config.deadline_minutes,
-            "cars": config.background_cars,
-            "privates": config.private_evs,
-            "taxis": config.electric_taxis,
-            "consumption_kwh_km": config.consumption_kwh_km,
-            "charge_efficiency": config.charge_efficiency,
-            "have_rush": config.rush_enabled,
-            "rush_extra_percent": config.rush_extra_percent,
-            "step": config.step_seconds,
-            "initial_hour": config.initial_hour,
-            "ranr_ev_speed": config.ev_speed_kmh,
-            "ranr_car_speed": config.car_speed_kmh,
-        }
-        for name, value in values.items():
-            kind = (
-                "BOOLEAN"
-                if isinstance(value, bool)
-                else (
-                    "INT"
-                    if isinstance(value, int)
-                    else "FLOAT" if isinstance(value, float) else "STRING"
+                ET.SubElement(
+                    p,
+                    "Parameter",
+                    name=name,
+                    var=name,
+                    type=kind,
+                    value=str(value).lower() if isinstance(value, bool) else str(value),
                 )
+            tree.write(folder / "plan.xml", encoding="utf-8", xml_declaration=True)
+            _launch(
+                [str(folder / "plan.xml"), str(folder / "headless")],
+                folder / "launch.log",
+                min(config.timeout_seconds, remaining()),
+                env,
             )
-            ET.SubElement(
-                p,
-                "Parameter",
-                name=name,
-                var=name,
-                type=kind,
-                value=str(value).lower() if isinstance(value, bool) else str(value),
+            console = (
+                "\n".join(
+                    p.read_text(errors="replace")
+                    for p in (folder / "headless").glob("console*.txt")
+                )
+                + "\n"
+                + (folder / "launch.log").read_text(errors="replace")
             )
-        tree.write(folder / "plan.xml", encoding="utf-8", xml_declaration=True)
-        _launch(
-            [str(folder / "plan.xml"), str(folder / "headless")],
-            folder / "launch.log",
-            min(config.timeout_seconds, remaining()),
-            env,
-        )
-        console = (
-            "\n".join(
-                p.read_text(errors="replace")
-                for p in (folder / "headless").glob("console*.txt")
-            )
-            + "\n"
-            + (folder / "launch.log").read_text(errors="replace")
-        )
-        from .monitoring import classify_console
-        failures, warnings = classify_console(console)
-        write_json(folder / "runtime_warnings.json", warnings)
-        if (
-            failures
-            or f"RANR_COMPLETE {run_id}" not in console
-        ):
-            raise RuntimeError(
-                f"GAMA simulation failed/incomplete: {folder}; {console[-2500:]}"
-            )
-        completion = json.loads((folder / "completion.json").read_text())
-        validate_configuration(json.loads((folder/"configuration.json").read_text()),asdict(config))
-        metrics = json.loads((folder / "metrics.json").read_text())
-        outcomes = json.loads((folder / "outcomes.json").read_text())
-        if (
-            completion.get("run_id") != run_id
-            or completion.get("status") != "complete"
-            or metrics.get("run_id") != run_id
-            or completion.get("finished_min", -1) + 1e-8
-            < config.warmup_minutes + config.measure_minutes + config.deadline_minutes
-        ):
-            raise ValueError("Stale or invalid completion")
-        if (
-            metrics["all_outcome_count"] != metrics["all_demand_count"]
-            or len(outcomes) != metrics["all_demand_count"]
-        ):
-            raise ValueError("Missing demand outcomes")
-        import csv
-
-        with (folder / "demand.csv").open() as stream:
-            demand_ids = [row["request_id"] for row in csv.DictReader(stream)]
-        outcome_ids = [row["request_id"] for row in outcomes]
-        if len(set(outcome_ids)) != len(outcome_ids) or set(demand_ids) != set(
-            outcome_ids
-        ):
-            raise ValueError("Duplicate or mismatched demand outcomes")
-        terminal = TERMINAL
-        for outcome in outcomes:
-            if outcome["status"] not in terminal or not all(
-                math.isfinite(value)
-                for value in outcome.values()
-                if isinstance(value, (float, int))
+            from .monitoring import classify_console
+            failures, warnings = classify_console(console)
+            write_json(folder / "runtime_warnings.json", warnings)
+            if (
+                failures
+                or f"RANR_COMPLETE {run_id}" not in console
             ):
-                raise ValueError("Invalid terminal demand outcome")
-            if not 0 <= outcome["delivered_kwh"] <= outcome["requested_kwh"] + 1e-7:
-                raise ValueError("Invalid delivered energy")
-        if not finite_tree(metrics):
-            raise ValueError("Nonfinite GAMA metrics")
-        if config.method == "No-P2P" and metrics["messages"] != 0:
-            raise ValueError("No-P2P leaked communication")
-        if config.method == "No-Prediction" and metrics["future_calls"] != 0:
-            raise ValueError("No-Prediction called future predictor")
-        if json.loads((folder / "candidate.json").read_text()) != record:
-            raise ValueError("Candidate parameters changed during GAMA run")
-        if (
-            config.calibration
-            and digest(folder / "calibration.json") != inputs["calibration_sha256"]
-        ):
-            raise ValueError("Calibration changed during GAMA run")
-        if config.station_events and digest(Path(config.station_events))!=inputs["station_events_sha256"]:
-            raise ValueError("Station event scenario changed during execution")
-        if provenance() != inputs["source"]:
-            raise ValueError("Source changed during GAMA run")
-        validate_fitness(metrics)
-        validate_charging_files(folder)
-        write_json(folder / "physical_validation.json", validate_physical_records(folder, asdict(config)))
-        if abs(rescore_components(metrics["objective_components"]) - metrics["operational_objective"]) > 1e-6:
-            raise ValueError("Objective decomposition mismatch")
-        validate_fitness(metrics)
-        metrics.update(case=config.case, seed=config.seed)
-        metrics["wall_seconds"] = time.perf_counter() - started
-        resources = [json.loads(p.read_text()) for p in folder.glob("*.resources.json")]
-        metrics["cpu_seconds"] = sum(
-            x["user_seconds"] + x["system_seconds"] for x in resources
-        )
-        metrics["max_rss_kib"] = max(x["max_rss_kib"] for x in resources)
-        metrics["exogenous_hash"] = hashlib.sha256(
-            "".join(
-                digest(folder / name)
-                for name in (
-                    "activity_plan.json",
-                    "vehicle_traits.json",
-                    "traffic_plan.json",
-                    "initial_fleet.json",
+                raise RuntimeError(
+                    f"GAMA simulation failed/incomplete: {folder}; {console[-2500:]}"
                 )
-            ).encode()
-        ).hexdigest()
-        write_json(folder / "metrics.json", metrics)
-        manifest.update(status="complete", finished_at=time.time())
-        manifest["artifact_hashes"] = {
-            str(p.relative_to(folder)): digest(p)
-            for p in folder.rglob("*")
-            if p.is_file() and p.name != "manifest.json"
-        }
-        write_json(folder / "manifest.json", manifest)
-        return metrics
-    except BaseException as error:
-        manifest.update(fitness_valid=False,fitness_vector=None,failure_reason=str(error))
-        if isinstance(error, subprocess.TimeoutExpired):
-            last = last_simulation_minute(folder)
-            target = (
-                config.warmup_minutes + config.measure_minutes + config.deadline_minutes
+            completion = json.loads((folder / "completion.json").read_text())
+            validate_configuration(json.loads((folder/"configuration.json").read_text()),asdict(config))
+            metrics = json.loads((folder / "metrics.json").read_text())
+            outcomes = json.loads((folder / "outcomes.json").read_text())
+            if (
+                completion.get("run_id") != run_id
+                or completion.get("status") != "complete"
+                or metrics.get("run_id") != run_id
+                or completion.get("finished_min", -1) + 1e-8
+                < config.warmup_minutes + config.measure_minutes + config.deadline_minutes
+            ):
+                raise ValueError("Stale or invalid completion")
+            if (
+                metrics["all_outcome_count"] != metrics["all_demand_count"]
+                or len(outcomes) != metrics["all_demand_count"]
+            ):
+                raise ValueError("Missing demand outcomes")
+            import csv
+
+            with (folder / "demand.csv").open() as stream:
+                demand_ids = [row["request_id"] for row in csv.DictReader(stream)]
+            outcome_ids = [row["request_id"] for row in outcomes]
+            if len(set(outcome_ids)) != len(outcome_ids) or set(demand_ids) != set(
+                outcome_ids
+            ):
+                raise ValueError("Duplicate or mismatched demand outcomes")
+            terminal = TERMINAL
+            for outcome in outcomes:
+                if outcome["status"] not in terminal or not all(
+                    math.isfinite(value)
+                    for value in outcome.values()
+                    if isinstance(value, (float, int))
+                ):
+                    raise ValueError("Invalid terminal demand outcome")
+                if not 0 <= outcome["delivered_kwh"] <= outcome["requested_kwh"] + 1e-7:
+                    raise ValueError("Invalid delivered energy")
+            if not finite_tree(metrics):
+                raise ValueError("Nonfinite GAMA metrics")
+            if config.method == "No-P2P" and metrics["messages"] != 0:
+                raise ValueError("No-P2P leaked communication")
+            if config.method == "No-Prediction" and metrics["future_calls"] != 0:
+                raise ValueError("No-Prediction called future predictor")
+            if json.loads((folder / "candidate.json").read_text()) != record:
+                raise ValueError("Candidate parameters changed during GAMA run")
+            if (
+                config.calibration
+                and digest(folder / "calibration.json") != inputs["calibration_sha256"]
+            ):
+                raise ValueError("Calibration changed during GAMA run")
+            if config.station_events and digest(Path(config.station_events))!=inputs["station_events_sha256"]:
+                raise ValueError("Station event scenario changed during execution")
+            if provenance() != inputs["source"]:
+                raise ValueError("Source changed during GAMA run")
+            validate_fitness(metrics)
+            physical_validation = validate_native_result(folder, asdict(config))
+            write_json(folder / "physical_validation.json", physical_validation)
+            write_json(folder / "fitness_validation.json", dict(kind='native_fitness_validation',passed=True,
+                before_fitness=True,source=inputs['source'],validator_sha256=digest(ROOT/'src/ranr/gama/contracts.py')))
+            if abs(rescore_components(metrics["objective_components"]) - metrics["operational_objective"]) > 1e-6:
+                raise ValueError("Objective decomposition mismatch")
+            validate_fitness(metrics)
+            metrics.update(case=config.case, seed=config.seed)
+            metrics["wall_seconds"] = time.perf_counter() - started
+            resources = [json.loads(p.read_text()) for p in folder.glob("*.resources.json")]
+            metrics["cpu_seconds"] = sum(
+                x["user_seconds"] + x["system_seconds"] for x in resources
             )
-            progress = (
-                f" Last recorded progress: {last:g}/{target:g} simulated minutes."
-                if last is not None
-                else " No simulation progress recorded yet."
-            )
-            manifest["last_simulated_minutes"] = last
-            manifest["error_type"] = "timeout"
-            message = (
-                f"GAMA exceeded {error.timeout:g} seconds of wall time.{progress} "
-                f"Partial files are preserved in {folder}. "
-                "This episode has no simulation checkpoint; a retry starts from the beginning."
-            )
-            manifest.update(status="failed", error=message, finished_at=time.time())
+            metrics["max_rss_kib"] = max(x["max_rss_kib"] for x in resources)
+            metrics["exogenous_hash"] = hashlib.sha256(
+                "".join(
+                    digest(folder / name)
+                    for name in (
+                        "activity_plan.json",
+                        "vehicle_traits.json",
+                        "traffic_plan.json",
+                        "initial_fleet.json",
+                    )
+                ).encode()
+            ).hexdigest()
+            write_json(folder / "metrics.json", metrics)
+            manifest.update(status="complete", finished_at=time.time())
+            manifest["artifact_hashes"] = {
+                str(p.relative_to(folder)): digest(p)
+                for p in folder.rglob("*")
+                if p.is_file() and p.name != "manifest.json"
+            }
             write_json(folder / "manifest.json", manifest)
-            raise TimeoutError(message) from error
-        manifest.update(status="failed", error=str(error),
-                        error_type=("interrupted" if isinstance(error, (KeyboardInterrupt, SystemExit))
-                                    else getattr(error, "error_type", type(error).__name__)),
-                        last_simulated_minutes=last_simulation_minute(folder),
-                        finished_at=time.time())
-        write_json(folder / "manifest.json", manifest)
-        raise
+            return metrics
+        except BaseException as error:
+            manifest.update(fitness_valid=False,fitness_vector=None,failure_reason=str(error))
+            if isinstance(error, subprocess.TimeoutExpired):
+                last = last_simulation_minute(folder)
+                target = (
+                    config.warmup_minutes + config.measure_minutes + config.deadline_minutes
+                )
+                progress = (
+                    f" Last recorded progress: {last:g}/{target:g} simulated minutes."
+                    if last is not None
+                    else " No simulation progress recorded yet."
+                )
+                manifest["last_simulated_minutes"] = last
+                manifest["error_type"] = "timeout"
+                message = (
+                    f"GAMA exceeded {error.timeout:g} seconds of wall time.{progress} "
+                    f"Partial files are preserved in {folder}. "
+                    "This episode has no simulation checkpoint; a retry starts from the beginning."
+                )
+                manifest.update(status="failed", error=message, finished_at=time.time())
+                write_json(folder / "manifest.json", manifest)
+                raise TimeoutError(message) from error
+            manifest.update(status="failed", error=str(error),
+                            error_type=("interrupted" if isinstance(error, (KeyboardInterrupt, SystemExit))
+                                        else getattr(error, "error_type", type(error).__name__)),
+                            last_simulated_minutes=last_simulation_minute(folder),
+                            finished_at=time.time())
+            write_json(folder / "manifest.json", manifest)
+            raise

@@ -281,4 +281,5 @@ def main():
             execute(folder)
 
 
-if __name__=='__main__':main()
+if __name__=='__main__':
+    raise SystemExit('Historical release entry retired. Use scripts/ranr_checked.py pipeline.')

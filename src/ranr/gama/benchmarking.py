@@ -1,7 +1,7 @@
 """Actual GAMA performance/accuracy gates; no surrogate candidate evaluation."""
 
 from __future__ import annotations
-from concurrent.futures import ThreadPoolExecutor
+from .concurrency import ordered_map
 from dataclasses import replace
 from pathlib import Path
 import csv
@@ -120,32 +120,59 @@ def physical_comparison(result, ref):
     return {"passed": not reasons, "reasons": reasons}
 
 
-def physical_accuracy(config, folder):
-    # The default midnight clock ends Measurement before daily departures.
-    # Observe the real morning schedule; retain fleet, SOC and physical behavior.
-    probe = replace(config, development=True, initial_hour=6.0, warmup_minutes=10, measure_minutes=180, trace=False)
-    refs, physical = {}, {}
-    for method in METHODS:
-        target = folder / "physical_reference" / method
-        refs[method] = run(replace(probe, method=method, seed=900101, case="burst", step_seconds=1),
-            [0.]*(4 if method=="Fixed-Weights" else 20), target, resume=target.exists())
+def physical_accuracy(config, folder, workers=2, check=lambda:None):
+    from .concurrency import ordered_map
+    probe=replace(config,development=True,initial_hour=6.0,warmup_minutes=10,measure_minutes=180,trace=False)
+    def evaluate(task):
+        method,step=task
+        target=(folder/'physical_reference'/method if step==1 else folder/'physical_steps'/str(step)/method)
+        check()
+        return run(replace(probe,method=method,seed=900101,case='burst',step_seconds=step),
+            [0.]*(4 if method=='Fixed-Weights' else 20),target,resume=target.exists())
+    refs=dict(zip(METHODS,ordered_map(evaluate,[(m,1) for m in METHODS],workers,check)))
+    physical={}
     for step in (5,10,30,60):
-        details = {}
-        for method in METHODS:
-            target = folder / "physical_steps" / str(step) / method
-            result = run(replace(probe, method=method, seed=900101, case="burst", step_seconds=step),
-                [0.]*(4 if method=="Fixed-Weights" else 20), target, resume=target.exists())
-            details[method] = {**physical_comparison(result,refs[method]), "metrics": result}
-        physical[str(step)] = {"passed": all(x["passed"] for x in details.values()), "methods": details}
-        write_json(folder / "physical_steps.json", physical)
-    if not physical["60"]["passed"]:
-        raise ValueError("Registered 60-second physical step failed or probe lacks observations")
+        values=ordered_map(evaluate,[(m,step) for m in METHODS],workers,check)
+        details={m:{**physical_comparison(v,refs[m]),'metrics':v} for m,v in zip(METHODS,values)}
+        physical[str(step)]={'passed':all(x['passed'] for x in details.values()),'methods':details}
+        write_json(folder/'physical_steps.json',physical)
+    if not physical['60']['passed']:
+        raise ValueError('Registered 60-second physical step failed or probe lacks observations')
 
 
 def concurrency_config(locked, index):
     """Same complete calibrated workload, with all methods and scenarios covered."""
     return replace(locked, step_seconds=60, seed=900301+index//len(METHODS),
         method=METHODS[index%len(METHODS)], case=CASES[(index//len(METHODS))%len(CASES)])
+
+
+def timed_run(config, parameters, target, folder, source):
+    """Measure the complete production result boundary, including strict F04.
+
+    Cached results retain their original measured duration. Per-job records
+    remain outside sealed results and are also collected for throughput jobs.
+    """
+    from .evidence import reference
+    timing=folder.parent/'performance_timings'/target.relative_to(folder)/'timing.json'
+    previous=json.loads(timing.read_text()) if timing.exists() else None
+    if target.exists() and previous is None:
+        raise ValueError('Sealed benchmark result lacks original full native/F04 timing')
+    start=time.perf_counter()
+    metrics=run(config,parameters,target,resume=target.exists())
+    elapsed=time.perf_counter()-start
+    identity=dict(source=source,manifest=reference(target/'manifest.json'),
+        boundary=reference(ROOT/'src/ranr/gama/headless.py'),
+        reviewer=reference(target/'fitness_validation.json'))
+    if previous is not None:
+        if previous['identity']!=identity or previous.get('fresh_native_timing') is not True:
+            raise ValueError('Benchmark timing identity changed')
+        elapsed=previous['strict_total_wall_seconds']
+    else:
+        write_json(timing,dict(kind='strict_native_performance_timing',identity=identity,
+            fresh_native_timing=True,strict_total_wall_seconds=elapsed,
+            native_reported_wall_seconds=metrics['wall_seconds']))
+    if not math.isfinite(elapsed) or elapsed<=0:raise ValueError('Nonpositive native timing')
+    return {**metrics,'wall_seconds':elapsed}
 
 
 def benchmark(config: RunConfig, folder: Path, worker_options: list[int], hours: float, stage="all"):
@@ -215,7 +242,7 @@ def benchmark(config: RunConfig, folder: Path, worker_options: list[int], hours:
                         / case
                         / str(replicate)
                     )
-                    metrics = run(c, theta, target, resume=target.exists())
+                    metrics = timed_run(c, theta, target, folder, source)
                     repetitions.append(metrics["wall_seconds"])
                     performance.append(
                         {
@@ -238,7 +265,9 @@ def benchmark(config: RunConfig, folder: Path, worker_options: list[int], hours:
     peak = max(r["max_rss_kib"] for r in performance)
     concurrency = []
     grid_size = len(METHODS)*len(CASES)
-    batch_size = grid_size*math.ceil(max(grid_size,max(worker_options))/grid_size)
+    # Two complete method/scenario grids satisfy the registered >=24-job
+    # representativeness guard; neither scientific fidelity nor gates change.
+    batch_size = grid_size*math.ceil(max(24,grid_size,max(worker_options))/grid_size)
     for workers in sorted(set([1, *worker_options])):
         if workers < 1 or workers * peak > available_kib * 0.7:
             continue
@@ -253,12 +282,10 @@ def benchmark(config: RunConfig, folder: Path, worker_options: list[int], hours:
 
         def work(i):
             c = concurrency_config(locked,i)
-            return run(
-                c, [0.0] * (4 if c.method == "Fixed-Weights" else 20), attempt / str(i)
-            )
+            return timed_run(c, [0.0] * (4 if c.method == "Fixed-Weights" else 20),
+                attempt / str(i), folder, source)
 
-        with ThreadPoolExecutor(max_workers=workers) as pool:
-            rows = list(pool.map(work, range(batch_size)))
+        rows = ordered_map(work,range(batch_size),workers)
         elapsed = time.perf_counter() - start
         record = {
             "workers": workers,

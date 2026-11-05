@@ -1,4 +1,10 @@
-# Chỉ mục phương pháp hiện hành — 24/10/2026
+# Chỉ mục canonical — 05/11/2026
+
+Canonical implementation hiện hành: [kiến trúc, root cause và evidence scope](CANONICAL_REFACTOR_VI.md).
+Trạng thái thực thi duy nhất: `canonical/STATUS_VI.md`.
+CLI chính thức: `scripts/ranr_checked.py pipeline`; các entrypoint recovery/release cũ đã retired.
+
+## Bối cảnh phương pháp 24/10/2026 (lịch sử)
 
 Source đang kiểm thử trên branch `audit/end-to-end-20261024`. Môi trường
 `persistent-soc-activity-6`, objective `intent-service-5`, observation
