@@ -100,6 +100,9 @@ def verify_certificate(proof,calibration_path=None):
     binding=read_evidence(verify_reference(proof['binding']))
     require({r['method'] for r in binding['rows']}=={'RANR-AW','No-P2P','No-Prediction','Fixed-Weights'}
             and len(binding['rows'])==4,'Native original calibration binding incomplete')
+    for row in binding['rows']:
+        verify_native_calibration_binding(load(verify_reference(row['configuration'])),
+            load(verify_reference(row['resources'])),calibration,row['method'])
     energy_domain=read_evidence(verify_reference(proof['energy_domain']))
     require(len(energy_domain['rows'])==3 and all(row['partial_replans']==0 for row in energy_domain['rows']),
             'Historical calibration exercises changed partial-replan physics')
@@ -192,6 +195,26 @@ def prepare_mc_cache(history):
     return record
 
 
+def verify_native_calibration_binding(configuration,resources,calibration,method):
+    """The path is an executed input; native configuration reports load status.
+
+    configuration.json does not export calibration_file. The actual run_model
+    receipt records that parameter and model hash; the immutable native fixture
+    asserts successful loading and the original prior/station counts.
+    """
+    require(resources.get('model')=='tests/native_reviews/RanrCalibrationBinding.gaml'
+            and resources.get('model_sha256')==digest(ROOT/'tests/native_reviews/RanrCalibrationBinding.gaml')
+            and resources.get('experiment')=='calibration_binding'
+            and resources.get('marker')=='RANR_ORIGINAL_CALIBRATION_BINDING_PASS',
+            'Actual immutable native calibration-binding fixture required')
+    value=resources.get('parameters',{}).get('ranr_calibration_file')
+    require(isinstance(value,(tuple,list)) and len(value)==2 and value[0]=='STRING'
+            and Path(value[1]).resolve()==Path(calibration).resolve(),'Native binding received different calibration input')
+    require(configuration.get('calibration_source')=='GAMA_train'
+            and configuration.get('method')==method and configuration.get('calibrating') is False,
+            'Native binding did not load original train calibration for the expected method')
+
+
 def run_native_compatibility(history):
     """New-source finite equivalence and native binding of unchanged calibration."""
     from .validation import run_model
@@ -243,8 +266,7 @@ def run_native_compatibility(history):
                 'ranr_output':('STRING',str(records))},resource_output=folder/'resources.json')
         (folder/'console.log').write_text(console)
         configuration=records/'configuration.json'
-        require(Path(load(configuration)['calibration_file']).resolve()==calibration.resolve(),
-                'Native binding loaded different calibration')
+        verify_native_calibration_binding(load(configuration),load(folder/'resources.json'),calibration,method)
         return dict(method=method,configuration=reference(configuration),resources=reference(folder/'resources.json'),
                     console=reference(folder/'console.log'))
     bindings=ordered_map(binding_job,['RANR-AW','No-P2P','No-Prediction','Fixed-Weights'],2)

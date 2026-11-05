@@ -211,4 +211,40 @@ class NativeNegativeAndRevision(unittest.TestCase):
             with self.assertRaises(ValueError):c.verify_technical_revision(**data)
 
 
+class CalibrationBinding(unittest.TestCase):
+    def test_input_receipt_and_native_load_state_establish_binding_without_nonexported_field(self):
+        from ranr.gama.adoption import verify_native_calibration_binding
+        from ranr.paths import ROOT
+        configuration=dict(calibration_source='GAMA_train',method='RANR-AW',calibrating=False)
+        resources=dict(model='tests/native_reviews/RanrCalibrationBinding.gaml',
+            model_sha256=digest(ROOT/'tests/native_reviews/RanrCalibrationBinding.gaml'),experiment='calibration_binding',
+            marker='RANR_ORIGINAL_CALIBRATION_BINDING_PASS',parameters={'ranr_calibration_file':['STRING','/tmp/registered_calibration.json']})
+        verify_native_calibration_binding(configuration,resources,Path('/tmp/registered_calibration.json'),'RANR-AW')
+        for target in ('input','source','method','model'):
+            c=copy.deepcopy(configuration);record=copy.deepcopy(resources)
+            if target=='input':record['parameters']['ranr_calibration_file'][1]='/tmp/different.json'
+            elif target=='source':c['calibration_source']='development'
+            elif target=='method':c['method']='No-P2P'
+            else:record['model_sha256']='modified'
+            with self.assertRaises(ValueError):
+                verify_native_calibration_binding(c,record,Path('/tmp/registered_calibration.json'),'RANR-AW')
+
+
+class RevisionSnapshots(unittest.TestCase):
+    def test_native_and_compatibility_receipts_survive_current_pointer_replacement(self):
+        with tempfile.TemporaryDirectory() as td:
+            root=Path(td);output=root/'source/outputs/gama_ranr';archive=root/'history/attempt'
+            archive.mkdir(parents=True)
+            write_json(root/'registration.json',{'source':'prior'})
+            write_json(root/'domain_equivalence.json',{'source':'prior','passed':True})
+            write_json(output/'validation.json',{'source':'prior','native':True})
+            with patch.object(c,'ROOT',root),patch.object(c,'OUTPUT',output):c.snapshot_revision_receipts(archive)
+            before=digest(archive/'source/outputs/gama_ranr/validation.json')
+            write_json(output/'validation.json',{'source':'new'})
+            self.assertEqual(before,digest(archive/'source/outputs/gama_ranr/validation.json'))
+            index=json.loads((archive/'receipt_snapshots.json').read_text())
+            self.assertEqual(len(index['items']),3)
+            for row in index['items']:self.assertEqual(row['original']['sha256'],row['snapshot']['sha256'])
+
+
 if __name__=='__main__':unittest.main()

@@ -357,6 +357,23 @@ def verify_technical_revision(previous,state,diagnostic,review,current):
     require(production(current)==production(previous['source']),'Physical implementation changed; scoped re-registration review required')
 
 
+def snapshot_revision_receipts(archive):
+    """Keep published receipts and their original-path/hash mapping intact."""
+    import shutil
+    snapshots=[]
+    paths=[*ROOT.glob('*.json'),*[p for p in OUTPUT.glob('*.json') if p.is_file()]]
+    status_file=ROOT/'STATUS_VI.md'
+    if status_file.exists():paths.append(status_file)
+    for path in paths:
+        target=archive/path.relative_to(ROOT)
+        target.parent.mkdir(parents=True,exist_ok=True)
+        original=reference(path);shutil.copy2(path,target)
+        require(digest(target)==original['sha256'],'Revision snapshot copy changed')
+        snapshots.append(dict(original=original,snapshot=reference(target)))
+    durable_json(archive/'receipt_snapshots.json',dict(kind='immutable_failed_attempt_receipts',
+        scientific_acceptance=False,items=snapshots))
+
+
 def revise(review_path):
     """Preserve the failed attempt and register a tested technical revision."""
     import shutil
@@ -386,10 +403,7 @@ def revise(review_path):
         archive=ROOT/'history'/str(time.time_ns());archive.mkdir(parents=True)
         # Native raw data stays in its original immutable directory. Preserve
         # receipts/logs before replacing only current registration/state files.
-        for name in ('registration.json','state.json','diagnostic.json','service_receipt.json',
-                     'active_process.json','engineering_acceptance.json','STATUS_VI.md'):
-            path=ROOT/name
-            if path.exists():shutil.copy2(path,archive/name)
+        snapshot_revision_receipts(archive)
         for path in ROOT.glob('*.log'):path.rename(archive/path.name)
         reg={**previous,'source':current,'source_sha256':source_fingerprint(current),
             'source_commit':subprocess.check_output(['git','-C',str(SOURCE),'rev-parse','HEAD'],text=True).strip(),

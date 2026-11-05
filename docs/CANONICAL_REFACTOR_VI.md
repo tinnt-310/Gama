@@ -141,3 +141,11 @@ có review/hash/current engineering test. Cấm scientific failure, đổi physi
 protocol hoặc reset official lineage. Archive registration/state/log cũ,
 giữ raw native fixtures và chạy lại toàn bộ gate trên source mới. Không thêm
 controller hoặc wrapper runtime. Receipt final là nguồn xác định commit/tests.
+
+
+Compatibility receipt correction: configuration.json xuất calibration_source,
+không xuất calibration_file. Path được xác minh từ actual executed-parameter
+receipt có model hash, kết hợp native GAMA_train/method state và các assert
+6475 energy/arrival priors, 1408 snapshots, 11 stations/125 ports của fixture.
+Verifier áp dụng lại các ràng buộc này mỗi lần dùng certificate. Không đổi
+calibration, fixture, physics, seed, threshold hoặc nghiệm thu domain/MC.
