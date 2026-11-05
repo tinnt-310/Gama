@@ -81,7 +81,7 @@ def execute(config,folder,status,check,workers=2):
                 raise ValueError('Predictive methods do not share exogenous conditions')
             paired[key]=exog
             rows.extend(extracted);counts.append(count);dependencies.extend(episode_dependencies)
-        write_json(folder/'progress.json',dict(completed_episodes=len(counts),registered_episodes=36,
+        write_json(folder/'progress.json',dict(source=provenance(),completed_episodes=len(counts),registered_episodes=36,
             last=dict(case=setting.case,seed=setting.seed,method=setting.method),updated_at=time.time()))
     result=summarize(rows,counts)
     result.update(source=provenance(),protocol=reference(protocol_path),execution_design=reference(design_path),

@@ -178,4 +178,37 @@ class LaunchGuards(unittest.TestCase):
                 with self.assertRaisesRegex(ValueError,'no duplicate recovery'):c.assert_no_surviving_stage()
 
 
+class NativeNegativeAndRevision(unittest.TestCase):
+    def test_native_rejection_requires_caught_state_and_both_markers(self):
+        from ranr.gama.validation import validate_clock_rejection
+        good={'caught':True,'returned':False,'service_clock':1.0}
+        console='RANR_STATION_SERVICE_CLOCK_REVERSED\nRANR_CLOCK_GUARD_REJECTION_PASS\n'
+        validate_clock_rejection(good,console)
+        for row,text in [({**good,'caught':False},console),({**good,'returned':True},console),
+                         ({**good,'service_clock':.5},console),(good,console.splitlines()[0]),
+                         (good,console+'Runtime error: unrelated'),(good,console+'CLOCK_GUARD_DID_NOT_REJECT')]:
+            with self.assertRaisesRegex(ValueError,'exact caught'):validate_clock_rejection(row,text)
+
+    def revision(self,**overrides):
+        source=dict(gaml={'models/ChargingService.gaml':'physics','models/tests/fixture.gaml':'old'},
+                    orchestrator={'controller':'old'},configuration_fixtures={'objective':'fixed'})
+        current=copy.deepcopy(source);current['gaml']['models/tests/fixture.gaml']='new';current['orchestrator']['controller']='new'
+        previous=dict(source=source,source_sha256='failed_source')
+        state=dict(status='failed');diagnostic=dict(classification='technical_root_cause_repair_required')
+        review=dict(kind='canonical_technical_repair_review',passed=True,source=current,root_cause='negative evidence mismatch',
+                    scientific_protocol_changed=False,previous_source_sha256='failed_source')
+        return dict(previous=previous,state=state,diagnostic=diagnostic,review=review,current=current,**overrides)
+
+    def test_reviewed_test_repair_can_revalidate_all_gates(self):c.verify_technical_revision(**self.revision())
+
+    def test_scientific_failure_and_physics_or_protocol_changes_cannot_be_revised(self):
+        for kind in ('scientific','physics','protocol','identity'):
+            data=self.revision()
+            if kind=='scientific':data['state']['status']='scientific_blocked'
+            elif kind=='physics':data['current']['gaml']['models/ChargingService.gaml']='changed'
+            elif kind=='protocol':data['current']['configuration_fixtures']['objective']='changed'
+            else:data['review']['previous_source_sha256']='different'
+            with self.assertRaises(ValueError):c.verify_technical_revision(**data)
+
+
 if __name__=='__main__':unittest.main()

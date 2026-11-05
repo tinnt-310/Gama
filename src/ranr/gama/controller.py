@@ -211,7 +211,9 @@ def run_child(name,command,reg,*,timeout=7*86400,lock_files=(),hold=True):
                     reason='Native computation; scientific progress comes from completed artifacts')
                 if name=='accuracy':fields['physical_accuracy_progress']=physical_progress()
                 for path,key in [(ROOT/'predictive/progress.json','predictive_progress'),(OUTPUT/'validation_progress.json','native_validation_progress')]:
-                    if path.exists():fields[key]=load(path)
+                    if path.exists():
+                        progress=load(path)
+                        if progress.get('source')==reg['source']:fields[key]=progress
                 status(name,**fields);time.sleep(15)
             require(child.returncode==0,name+' failed; inspect '+str(ROOT/(name+'.log')))
         finally:
@@ -336,6 +338,73 @@ def initialize(authority):
            reason='Canonical source registered; current-source native/scientific gates must run')
 
 
+def verify_technical_revision(previous,state,diagnostic,review,current):
+    """Only reviewed engineering/test repairs can reopen a technical failure.
+
+    A scientific failure, official checkpoint or modified research inputs cannot
+    be reclassified by this operation. All dependent gates rerun on new source.
+    """
+    require(state.get('status')=='failed' and diagnostic.get('classification')=='technical_root_cause_repair_required',
+            'Only diagnosed technical failure can be revised; scientific failure requires protocol review')
+    require(review.get('kind')=='canonical_technical_repair_review' and review.get('passed') is True
+            and review.get('source')==current and bool(review.get('root_cause'))
+            and review.get('scientific_protocol_changed') is False,'Reviewed current-source technical repair required')
+    require(previous['source_sha256']==review.get('previous_source_sha256'), 'Repair does not identify failed source')
+    for key,value in previous['source'].items():
+        if key in ('gaml','orchestrator'):continue
+        require(current.get(key)==value,'Technical revision changed research/runtime inputs: '+key)
+    production=lambda source:{k:v for k,v in source['gaml'].items() if not k.startswith('models/tests/')}
+    require(production(current)==production(previous['source']),'Physical implementation changed; scoped re-registration review required')
+
+
+def revise(review_path):
+    """Preserve the failed attempt and register a tested technical revision."""
+    import shutil
+    with (ROOT/'.worker.lock').open('a') as own,legacy_locks():
+        fcntl.flock(own,fcntl.LOCK_EX|fcntl.LOCK_NB)
+        require(unit_properties()['MainPID']=='0','Stop the canonical service before source revision')
+        assert_no_surviving_stage()
+        require(not subprocess.check_output(['git','-C',str(SOURCE),'status','--porcelain'],text=True).strip(),
+                'Commit tested technical repair before revision')
+        require(not (BASE/'official_training/inputs_frozen.json').exists()
+                and not (BASE/'official_training/optimizer/checkpoint.pkl').exists(),
+                'Official training lineage cannot be reset by technical revision')
+        previous=load(ROOT/'registration.json');state=load(ROOT/'state.json');diagnostic=load(ROOT/'diagnostic.json')
+        review=read_evidence(review_path);current=provenance()
+        verify_technical_revision(previous,state,diagnostic,review,current)
+        require(review['failed_registration']['sha256']==digest(ROOT/'registration.json')
+                and review['diagnostic']['sha256']==digest(ROOT/'diagnostic.json'),'Repair failure boundary changed')
+        engineering=read_evidence(verify_reference(review['engineering']))
+        require(engineering.get('kind')=='canonical_engineering_regression' and engineering.get('native_gama_invoked') is False
+                and not any(engineering.get(k) for k in ('failures','errors','skipped','expected_failures')),
+                'Complete current engineering regression required before revision')
+        hold=load(BASE/'TRAINING_LAUNCH_HOLD.json')
+        require(hold['active'] is True and Path(hold['guard_path']).stat().st_ino==previous['hold_inode'],
+                'Training launch hold changed')
+        verify_reference(previous['inherited_marker'])
+        for ref in previous['dependencies']:verify_reference(ref)
+        archive=ROOT/'history'/str(time.time_ns());archive.mkdir(parents=True)
+        # Native raw data stays in its original immutable directory. Preserve
+        # receipts/logs before replacing only current registration/state files.
+        for name in ('registration.json','state.json','diagnostic.json','service_receipt.json',
+                     'active_process.json','engineering_acceptance.json','STATUS_VI.md'):
+            path=ROOT/name
+            if path.exists():shutil.copy2(path,archive/name)
+        for path in ROOT.glob('*.log'):path.rename(archive/path.name)
+        reg={**previous,'source':current,'source_sha256':source_fingerprint(current),
+            'source_commit':subprocess.check_output(['git','-C',str(SOURCE),'rev-parse','HEAD'],text=True).strip(),
+            'created_at':time.time(),'technical_revision':reference(Path(review_path)),
+            'prior_attempt':reference(archive/'registration.json'),
+            'dependencies':[*previous['dependencies'],reference(Path(review_path)),reference(archive/'registration.json')]}
+        durable_json(ROOT/'registration.json',reg)
+        durable_json(ROOT/'state.json',dict(stage='initialized',status='initialized',completed={},
+            updated_at=time.time(),official_training='BLOCKED',training_ready=False,
+            reason='Reviewed technical repair registered; all current-source gates must rerun',
+            prior_attempt=str(archive)))
+        render(load(ROOT/'state.json'))
+        print(json.dumps(dict(revision_registered=True,source_commit=reg['source_commit'],prior_attempt=str(archive))))
+
+
 def assert_no_surviving_stage():
     """A dead controller cannot authorize overlapping work after recovery."""
     active=ROOT/'active_process.json'
@@ -427,12 +496,15 @@ def install_service():
 
 def main(argv=None):
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('operation',choices=('initialize','install','run','resume','action','status'))
+    parser.add_argument('operation',choices=('initialize','revise','install','run','resume','action','status'))
     parser.add_argument('stage',nargs='?',choices=STAGES)
     parser.add_argument('--authority',type=Path)
+    parser.add_argument('--repair-review',type=Path)
     args=parser.parse_args(argv)
     if args.operation=='initialize':
         require(args.authority is not None,'Explicit user authority file required');initialize(args.authority)
+    elif args.operation=='revise':
+        require(args.repair_review is not None,'Hash-linked technical repair review required');revise(args.repair_review)
     elif args.operation=='status':print(json.dumps(load(ROOT/'state.json'),indent=2))
     elif args.operation=='install':install_service()
     elif args.operation=='action':

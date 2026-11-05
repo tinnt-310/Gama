@@ -17,8 +17,19 @@ global {
         if fixture_mode="tiny_partial" { charging_station[0].ranr_station_limit_kw <- 1e-11; }
         ranr_stations <- list(charging_station);
         if fixture_mode="clock_guard" {
-            ask charging_station[0] { do ranr_advance_service(1.0); do ranr_advance_service(0.5); }
-            write "CLOCK_GUARD_DID_NOT_REJECT"; assert false;
+            // Catch inside the model: headless can exit0 after an init assertion.
+            // A marker before the assertion alone does not prove rejection.
+            bool caught <- false; bool returned <- false;
+            ask charging_station[0] { do ranr_advance_service(1.0); }
+            try {
+                ask charging_station[0] { do ranr_advance_service(0.5); }
+                returned <- true;
+            } catch { caught <- true; }
+            assert caught and !returned;
+            assert charging_station[0].ranr_service_clock=1.0;
+            save ["caught"::caught,"returned"::returned,"service_clock"::charging_station[0].ranr_service_clock]
+                to:fixture_output format:"json";
+            write "RANR_CLOCK_GUARD_REJECTION_PASS";
         }
         if fixture_mode in ["outage_sorted","outage_unsorted","tied_restore","tied_shutdown"] {
             ranr_station_events_file <- fixture_events;
@@ -77,7 +88,7 @@ global {
             }
         }
     }
-    reflex check {
+    reflex check when:fixture_mode!="clock_guard" {
         float at <- time/60.0;
         do ranr_apply_outages(at);
         ask charging_station { do ranr_advance_service(at); do process_queue; }

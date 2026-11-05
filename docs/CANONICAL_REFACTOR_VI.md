@@ -125,3 +125,19 @@ chỉ hoàn tất khi có current-source hash-linked evidence, không theo exit0
 Recovery từ dead parent phải xác minh không còn child/stage sở hữu work.
 Không giả định Codex còn chạy khi phiên đóng: chỉ service đã có receipt mới
 được tiếp tục. Xem `STATUS_VI.md`, `state.json`, `diagnostic.json` và stage logs.
+
+
+## Technical revision: negative clock evidence
+
+90/90 native positive fixtures đã hoàn tất trên commit56273b7. Final gate dừng
+vì harness kỳ vọng Python exception ở negative clock test, trong khi GAMA1.9.3
+có thể kết thúc init sau assert mà vẫn exit0 và chỉ in guard marker.
+Fixture sửa dùng native try/catch, kiểm caught=true, returned=false, clock=1.0
+và ghi raw JSON; Python yêu cầu cả guard marker lẫn post-catch PASS và không
+có unknown error. Production ChargingService/physics không đổi.
+
+Canonical `pipeline revise --repair-review PATH` chỉ mở lại technical failure
+có review/hash/current engineering test. Cấm scientific failure, đổi physics,
+protocol hoặc reset official lineage. Archive registration/state/log cũ,
+giữ raw native fixtures và chạy lại toàn bộ gate trên source mới. Không thêm
+controller hoặc wrapper runtime. Receipt final là nguồn xác định commit/tests.

@@ -102,6 +102,18 @@ def run_model(model, experiment, steps, marker=None, parameters=None, seed=42, r
         return console
 
 
+def validate_clock_rejection(record,console):
+    """A native clock guard must throw at the expected action and retain state."""
+    from .monitoring import classify_console
+    lines={line.strip() for line in console.splitlines()}
+    if (record!={'caught':True,'returned':False,'service_clock':1.0}
+            or record.get('caught') is not True or record.get('returned') is not False
+            or 'RANR_STATION_SERVICE_CLOCK_REVERSED' not in lines
+            or 'RANR_CLOCK_GUARD_REJECTION_PASS' not in lines
+            or 'CLOCK_GUARD_DID_NOT_REJECT' in console or classify_console(console)[0]):
+        raise ValueError('Native clock rejection lacks exact caught/state/console evidence')
+
+
 def validate_suite(compile_models=True,workers=2):
     from .headless import OUTPUT,provenance,METHODS
     from .contracts import OBJECTIVE_VERSION,OBJECTIVE_CONFIG_HASH
@@ -131,11 +143,13 @@ def validate_suite(compile_models=True,workers=2):
         write_json(path,content)
         with progress_lock:
             finished[0]+=1
-            write_json(OUTPUT/'validation_progress.json',dict(completed_fixtures=finished[0],registered_fixtures=len(requests),
+            write_json(OUTPUT/'validation_progress.json',dict(source=provenance(),completed_fixtures=finished[0],registered_fixtures=len(requests),
                 current_model=arguments[0],updated_at=time.time()))
         return reference(path)
 
     frozen = provenance()
+    write_json(OUTPUT/'validation_progress.json',dict(source=frozen,completed_fixtures=0,registered_fixtures=0,
+        phase='compiling' if compile_models else 'registering',updated_at=time.time()))
     if compile_models:
         check_models()
     run_model(
@@ -264,24 +278,26 @@ def validate_suite(compile_models=True,workers=2):
         parameters={'fixture_mode':('STRING',mode),'fixture_output':('STRING',str(folder/'observations.json'))}
         if mode in modes[:4]:parameters['fixture_events']=('STRING',str(ROOT/'tests/fixtures'/('chronology_'+mode+'.json')))
         run_model('models/tests/RanrChronologyZeroTests.gaml','ranr_chronology_zero',6,'RANR_CHRONOLOGY_ZERO_PASS',parameters=parameters)
+    write_json(OUTPUT/'validation_progress.json',dict(source=frozen,completed_fixtures=0,
+        registered_fixtures=len(requests),phase='native_fixtures',updated_at=time.time()))
     resources=ordered_map(execute_fixture,list(enumerate(requests)),workers)
     paired_hashes=None
     for fleet_output in fleet_outputs:
         current_hashes={name:digest(fleet_output/name) for name in ('initial_fleet.json','vehicle_traits.json','activity_plan.json','traffic_plan.json')}
         if paired_hashes is None:paired_hashes=current_hashes
         elif current_hashes!=paired_hashes:raise ValueError('Paired fleet/traits/activities changed across methods')
-    # Explicitly negative native guard: an unknown error cannot count as a pass.
-    try:
-        native_run_model('models/tests/RanrChronologyZeroTests.gaml','ranr_chronology_zero',1,
-            'RANR_STATION_SERVICE_CLOCK_REVERSED',parameters={'fixture_mode':('STRING','clock_guard')})
-    except RuntimeError as error:
-        console=str(error)
-        if 'RANR_STATION_SERVICE_CLOCK_REVERSED' not in console or 'CLOCK_GUARD_DID_NOT_REJECT' in console:
-            raise
-        negative=evidence/'negative_clock_guard.json'
-        write_json(negative,dict(passed=True,source=provenance(),kind='expected_native_guard_rejection',
-            expected_marker='RANR_STATION_SERVICE_CLOCK_REVERSED',console=console))
-    else:raise ValueError('Native reversed service clock was accepted')
+    # Explicit native catch proves the guard threw, did not return and retained
+    # its previous physical clock. Launcher exit status is not a negative proof.
+    negative=evidence/'negative_clock_guard.json'
+    negative_resources=evidence/'negative_clock_guard.resources.json'
+    negative_raw=evidence/'negative_clock_guard.native.json'
+    console=native_run_model('models/tests/RanrChronologyZeroTests.gaml','ranr_chronology_zero',1,
+        'RANR_CLOCK_GUARD_REJECTION_PASS',parameters={'fixture_mode':('STRING','clock_guard'),
+            'fixture_output':('STRING',str(negative_raw))},resource_output=negative_resources)
+    validate_clock_rejection(json.loads(negative_raw.read_text()),console)
+    write_json(negative,dict(passed=True,source=provenance(),kind='expected_native_guard_rejection',
+        expected_marker='RANR_STATION_SERVICE_CLOCK_REVERSED',console=console,
+        dependencies=[reference(negative_resources),reference(negative_raw)]))
     write_json(ROOT.parent/'energy_regression.json',dict(passed=True,source=provenance(),
         kind='finite_native_energy_regression',registered_timesteps=[1,5,10,30,60],cases=25,
         scope='Finite native conservation/censoring/retry/transfer and chronology tests; not accuracy/model acceptance',
