@@ -278,6 +278,13 @@ def validate_suite(compile_models=True,workers=2):
         parameters={'fixture_mode':('STRING',mode),'fixture_output':('STRING',str(folder/'observations.json'))}
         if mode in modes[:4]:parameters['fixture_events']=('STRING',str(ROOT/'tests/fixtures'/('chronology_'+mode+'.json')))
         run_model('models/tests/RanrChronologyZeroTests.gaml','ranr_chronology_zero',6,'RANR_CHRONOLOGY_ZERO_PASS',parameters=parameters)
+    # Equal physical route, with and without an internal polyline vertex.
+    # The 25s case crosses the road boundary and exposed discarded segment time.
+    for dt in (1,5,10,25,30,60):
+        for split in (False,True):
+            run_model('models/tests/RanrDrivingTimeTests.gaml','polyline_time_audit',2,
+                'RANR_DRIVING_TIME_CONSERVATION_PASS',parameters={
+                    'step':('FLOAT',dt),'split_road':('BOOL',str(split).lower())})
     write_json(OUTPUT/'validation_progress.json',dict(source=frozen,completed_fixtures=0,
         registered_fixtures=len(requests),phase='native_fixtures',updated_at=time.time()))
     resources=ordered_map(execute_fixture,list(enumerate(requests)),workers)

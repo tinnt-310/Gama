@@ -9,6 +9,37 @@ import msi.gaml.operators.Containers;
 
 /** Experimental GAMA operator. It is not an independent simulator or fitness evaluator. */
 public final class RanrKernel {
+    /** Correct road-boundary time accounting in the installed GAMA 1.9.3 driver.
+     * Geometry, lane selection and IDM acceleration remain native. The installed
+     * segment walker subtracts only its final segment from the road time budget,
+     * and updates speed using the whole world step instead of the remaining time.
+     */
+    private static final class PhysicalDriving extends simtools.gaml.extensions.traffic.driving.DrivingSkill {
+        @Override public double moveAcrossSegments(IScope scope, double acceleration, double seconds, int lane) {
+            var vehicle=scope.getAgent();
+            double before=getDistanceToCurrentTarget(vehicle);
+            double initialSpeed=getSpeed(vehicle);
+            super.moveAcrossSegments(scope,acceleration,seconds,lane);
+            double after=getDistanceToCurrentTarget(vehicle);
+            double distance=Math.max(0.0,before-after);
+            boolean reached=after<=0.0;
+            double elapsed=seconds;
+            if(reached) {
+                double discriminant=Math.max(0.0,initialSpeed*initialSpeed+2.0*acceleration*distance);
+                double denominator=initialSpeed+Math.sqrt(discriminant);
+                elapsed=distance==0.0 ? 0.0 : (denominator>0.0 ? 2.0*distance/denominator : seconds);
+                elapsed=Math.min(seconds,Math.max(0.0,elapsed));
+            }
+            setSpeed(vehicle,Math.max(0.0,initialSpeed+acceleration*elapsed));
+            return reached ? Math.max(0.0,seconds-elapsed) : 0.0;
+        }
+    }
+
+    public static Boolean drive(IScope scope, msi.gama.metamodel.agent.IAgent vehicle) {
+        if(vehicle!=scope.getAgent()) throw new IllegalArgumentException("Native driving must execute in the vehicle scope");
+        return new PhysicalDriving().primDrive(scope);
+    }
+
     private static IMap<String,Object> record(Map<?,?> source) {
         IMap<String,Object> result=GamaMapFactory.create(Types.STRING,Types.NO_TYPE);
         for(var entry:source.entrySet())result.put(String.valueOf(entry.getKey()),entry.getValue());

@@ -513,7 +513,7 @@ species elecar parent: vehicle {
         // A nearly empty battery cannot fund more distance than one native step.
         max_speed <- min(max_speed,battery_level*battery_capacity_kwh*10.0/(max(1e-12,consumption_kwh_km)*step));
         speed <- min(speed,max_speed);
-        do drive;
+        bool ranr_drive_completed <- ranr_kernel_drive(self);
         float travelled <- max(0.0,previous_remaining - remaining_trip_metres());
         ranr_lifetime_metres <- ranr_lifetime_metres+travelled;
         battery_level <- max(0.0,battery_level - 100.0 * consumption_kwh_km * travelled / (1000.0 * battery_capacity_kwh));

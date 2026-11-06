@@ -284,7 +284,7 @@ species vehicle skills: [driving] parallel:false {
     reflex move when: final_target != nil and !ranr_stranded {
         float prior_metres <- remaining_trip_metres();
         max_speed <- (mobility_nominal_speed #km / #h) * world.road_speed_factor(road(current_road));
-        do drive;
+        bool ranr_drive_completed <- ranr_kernel_drive(self);
         ranr_lifetime_metres <- ranr_lifetime_metres+max(0.0,prior_metres-remaining_trip_metres());
         if (final_target = nil) {
             do unregister;
