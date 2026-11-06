@@ -148,14 +148,14 @@ species vehicle skills: [driving] parallel:false {
     }
 
     bool mobility_flip(float probability,int draw) {
-        return keyed_driving ? world.keyed_uniform(mobility_seed,701,mobility_id,cycle*31+draw)<probability : flip(probability);
+        return keyed_driving ? world.keyed_uniform(mobility_seed,701,mobility_id,int(round(time))*31+draw)<probability : flip(probability);
     }
     float mobility_range(float low,float high,int draw) {
-        return keyed_driving ? low+(high-low)*world.keyed_uniform(mobility_seed,702,mobility_id,cycle*31+draw) : rnd(low,high);
+        return keyed_driving ? low+(high-low)*world.keyed_uniform(mobility_seed,702,mobility_id,int(round(time))*31+draw) : rnd(low,high);
     }
     building mobility_building(list<building> candidates,int draw) {
         if empty(candidates) { return nil; }
-        return keyed_driving ? candidates[min(length(candidates)-1,int(world.keyed_uniform(mobility_seed,703,mobility_id,cycle*31+draw)*length(candidates)))] : one_of(candidates);
+        return keyed_driving ? candidates[min(length(candidates)-1,int(world.keyed_uniform(mobility_seed,703,mobility_id,int(round(time))*31+draw)*length(candidates)))] : one_of(candidates);
     }
     reflex work_vehicle_behavior when: is_work_car and !ranr_inbound and !ranr_stranded {
 

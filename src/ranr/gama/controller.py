@@ -215,6 +215,11 @@ def run_child(name,command,reg,*,timeout=7*86400,lock_files=(),hold=True):
                         progress=load(path)
                         if progress.get('source')==reg['source']:fields[key]=progress
                 status(name,**fields);time.sleep(15)
+            # Read terminal manifests after child exit, including failed accuracy.
+            # The last polling snapshot can still say 19/20 or running.
+            terminal=dict(active_child_pid=None,active_stage_wall_seconds=time.monotonic()-started)
+            if name=='accuracy':terminal['physical_accuracy_progress']=physical_progress()
+            status(name,**terminal)
             require(child.returncode==0,name+' failed; inspect '+str(ROOT/(name+'.log')))
         finally:
             if child.poll() is None:
