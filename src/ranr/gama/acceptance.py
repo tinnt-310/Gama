@@ -60,7 +60,10 @@ def gui_scope():
         totals.add(row['total'])
         paths.extend(verify_reference(row[k]) for k in ('configuration','initial_fleet'))
     require(totals == {4700,2523}, 'GUI default/reload coverage incomplete')
-    unchanged = ['models/main.gaml','models/Mobility.gaml','models/ranr/Fleet.gaml']
+    from .adoption import driving_profile,gui_driving_scope
+    driving=driving_profile()
+    unchanged = ['models/main.gaml','models/ranr/Fleet.gaml'] if driving else ['models/main.gaml','models/Mobility.gaml','models/ranr/Fleet.gaml']
+    if driving:paths.extend(verify_reference(ref) for ref in gui_driving_scope(BASE/'source'))
     for name in unchanged:
         require(digest(SOURCE/name) == digest(BASE/'source'/name), 'GUI/fleet implementation changed: '+name)
         paths.extend([SOURCE/name,BASE/'source'/name])

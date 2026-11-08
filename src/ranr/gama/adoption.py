@@ -6,6 +6,13 @@ from .headless import provenance,checked_result
 from .evidence import reference,verify_reference,read_evidence,verify_native
 
 KIND='canonical_energy_contract_calibration_import'
+DRIVING_KIND='scoped_native_driving_calibration_import'
+DRIVING_COMMIT='3bfc4c6d8a05c43aeabc5de73ed7b7135ecb7719'
+DRIVING_SCOPE=dict(calibration_values_unchanged=True,historical_bytes_unchanged=True,
+    global_source_equivalence=False,scientific_gate_transfer=False,optimizer_checkpoint_transfer=False,
+    requires_new_dependent_native_gates=True,reference_max_samples=32768,candidate_max_samples=8192,
+    mobility_rng_clock='physical_seconds',native_road_integrator='IDM_reevaluated_at_most_1s',
+    production_step_seconds=60,empirical_distribution_equivalence_claimed=False)
 SCOPE=dict(calibration_values_unchanged=True,historical_bytes_unchanged=True,
     global_source_equivalence=False,scientific_gate_transfer=False,optimizer_checkpoint_transfer=False,
     requires_new_dependent_native_gates=True,reference_max_samples=32768,candidate_max_samples=8192)
@@ -69,15 +76,18 @@ def review_source(parent):
 
 
 def verify_certificate(proof,calibration_path=None):
-    require(proof.get('kind')==KIND and proof.get('passed') is True
-            and proof.get('source')==provenance() and proof.get('scope')==SCOPE,
+    driving=proof.get('kind')==DRIVING_KIND
+    require(proof.get('kind') in (KIND,DRIVING_KIND) and proof.get('passed') is True
+            and proof.get('source')==provenance() and proof.get('scope')==(DRIVING_SCOPE if driving else SCOPE),
             'Current-source scoped canonical calibration certificate required')
     for ref in proof['dependencies']:verify_reference(ref)
     calibration=verify_reference(proof['calibration'])
     if calibration_path is not None:
         require(calibration.resolve()==Path(calibration_path).resolve(),'Calibration path changed')
     parent=Path(proof['parent_checkout'])
-    require(review_source(parent)==proof['source_review'],'Canonical reviewed source scope changed')
+    review=review_driving_source(parent) if driving else review_source(parent)
+    require(review==proof['source_review'],'Canonical reviewed source scope changed')
+    if driving:verify_driving_repair(verify_reference(proof['driving_repair']))
     historical=load(verify_reference(proof['historical_verification']))
     require(historical.get('passed') is True and historical['certificate']==proof['parent_certificate'],
             'Frozen parent certificate was not independently verified')
@@ -142,9 +152,10 @@ def certify(history):
     destination=ROOT.parent
     parent=Path(history)/'physical_fifo_recovery_20261102'
     prior=load(parent/'certificate.json')
-    proof=dict(kind=KIND,passed=True,source=provenance(),scope=SCOPE,
+    driving=driving_profile()
+    proof=dict(kind=DRIVING_KIND if driving else KIND,passed=True,source=provenance(),scope=DRIVING_SCOPE if driving else SCOPE,
         parent_checkout=str(parent/'source'),parent_certificate=reference(parent/'certificate.json'),
-        source_review=review_source(parent/'source'),calibration=prior['calibration'],runs=prior['runs'],
+        source_review=review_driving_source(parent/'source') if driving else review_source(parent/'source'),calibration=prior['calibration'],runs=prior['runs'],
         historical_verification=reference(destination/'historical_verification.json'),
         native_validation=reference(ROOT/'outputs/gama_ranr/validation.json'),
         energy_regression=reference(destination/'energy_regression.json'),
@@ -153,6 +164,9 @@ def certify(history):
         energy_domain=reference(destination/'historical_energy_domain.json'))
     proof['dependencies']=[proof[key] for key in ['parent_certificate','calibration','historical_verification',
         'native_validation','energy_regression','domain_equivalence','mc_equivalence','binding','energy_domain']]
+    if driving:
+        proof['driving_repair']=reference(ROOT.parent/'driving_repair.json')
+        proof['dependencies'].append(proof['driving_repair'])
     verify_certificate(proof,Path(proof['calibration']['path']))
     write_json(destination/'certificate.json',proof)
     write_json(destination/'compatibility_acceptance.json',dict(kind='scoped_canonical_data_compatibility',
@@ -224,7 +238,8 @@ def run_native_compatibility(history):
     parent=history/'physical_fifo_recovery_20261102'
     prior=load(parent/'certificate.json')
     calibration=verify_reference(prior['calibration'])
-    review_source(parent/'source')
+    if driving_profile():review_driving_source(parent/'source')
+    else:review_source(parent/'source')
     verify_native(ROOT/'outputs/gama_ranr/validation.json')
     target=destination/'compatibility'/str(time.time_ns());target.mkdir(parents=True)
     def domain_job(step):
@@ -285,3 +300,258 @@ def run_native_compatibility(history):
         scope='The repaired delivered-prefix case is absent from immutable historical calibration events',
         dependencies=[r['events'] for r in counts]))
     return target
+
+# The driving repair keeps its native execution checkout immutable. These
+# functions review that execution only for explicit orchestration changes;
+# predictive, physical-accuracy, optimizer and performance gates never transfer.
+DRIVING_REVIEW_FILES={f'src/ranr/gama/{name}.py' for name in
+    ('adoption','controller','calibration_import','evidence','acceptance')}
+
+
+def driving_profile():
+    path=ROOT.parent/'registration.json'
+    return path.exists() and load(path).get('recovery_profile')=='native_driving_integration'
+
+
+def driving_execution():
+    return ROOT.parent.parent/'traffic_recovery_20261106/integration'
+
+
+def review_native_orchestration(parent):
+    """Exact simulation/inputs and native class bytes; named Python changes only."""
+    import zipfile
+    parent=Path(parent).resolve()
+    registration=load(parent/'native_registration.json')
+    require(registration['source_commit']==DRIVING_COMMIT,'Unexpected driving execution commit')
+    for ref in registration['dependencies']:verify_reference(ref)
+    old=registration['source'];current=provenance();changed=[]
+    require(set(old)==set(current),'Native review source categories changed')
+    for category in old:
+        if category in ('orchestrator','native_kernel'):continue
+        require(old[category]==current[category],'Native execution dependency changed: '+category)
+    require(set(old['orchestrator'])==set(current['orchestrator']),'Python source inventory changed')
+    for name in old['orchestrator']:
+        if old['orchestrator'][name]!=current['orchestrator'][name]:
+            require(name in DRIVING_REVIEW_FILES,'Native review exceeded orchestration scope: '+name)
+            changed.append(name)
+        require(digest(parent/'source'/name)==old['orchestrator'][name],
+                'Frozen native Python execution changed: '+name)
+    require(set(changed)==DRIVING_REVIEW_FILES,'Incomplete/unexpected driving integration source delta')
+    limited={'acceptance.py':{'gui_scope'},'evidence.py':{'verify_native','validate_collection'},
+        'calibration_import.py':{'verify_record'},'controller.py':{'check','action','initialize_driving','install_service','main'}}
+    def functions(path):
+        return {n.name:ast.dump(n,include_attributes=False) for n in ast.parse(path.read_text()).body
+                if isinstance(n,(ast.FunctionDef,ast.AsyncFunctionDef,ast.ClassDef))}
+    for name,allowed in limited.items():
+        a=functions(parent/'source/src/ranr/gama'/name);b=functions(ROOT/'src/ranr/gama'/name)
+        require(all(a.get(k)==b.get(k) or k in allowed for k in a.keys()|b.keys()),
+            'Orchestration repair exceeded reviewed function scope: '+name)
+    for ref in old['native_kernel']['artifacts']:verify_reference(ref)
+    with zipfile.ZipFile(old['native_kernel']['jar']) as a,zipfile.ZipFile(current['native_kernel']['jar']) as b:
+        left={n:a.read(n) for n in a.namelist() if not n.endswith('/')}
+        right={n:b.read(n) for n in b.namelist() if not n.endswith('/')}
+    require(left==right,'Native operator class contents changed after tested execution')
+    for name in ('scripts/java/RanrKernel.java','scripts/java/RanrGamlAdditions.java'):
+        require(digest(ROOT/name)==digest(parent/'source'/name),'Native Java implementation changed')
+    return dict(execution_registration=reference(parent/'native_registration.json'),
+        source_commit=DRIVING_COMMIT,changed_python=sorted(changed),native_classes_equal=True,
+        global_source_equivalence=False,scientific_gate_transfer=False)
+
+
+def verify_frozen_native(parent):
+    """Use the immutable execution checkout's own strict native verifier."""
+    parent=Path(parent).resolve();source=parent/'source'
+    environment={**os.environ,'RANR_WORKSPACE':str(source),'PYTHONPATH':str(source/'src'),
+                 'PYTHONDONTWRITEBYTECODE':'1'}
+    program=('import json; from pathlib import Path; from ranr.gama.evidence import verify_native; '
+        'from ranr.gama.headless import provenance; '
+        'p=Path('+repr(str(source/'outputs/gama_ranr/validation.json'))+'); '
+        'r=verify_native(p); assert r["source"]==provenance(); '
+        'assert r["compile_checked"] and len(r["dependencies"])==107; '
+        'f=[json.loads(Path(x["path"]).read_text()) for x in r["dependencies"]]; '
+        'q=[x for x in f if x["model"]=="models/tests/RanrFollowingTimeTests.gaml"]; '
+        'assert len(q)==5 and {x["parameters"]["step"][1] for x in q}=={1,5,10,30,60}; '
+        'assert all(x["marker"]=="RANR_FOLLOWING_TIME_CONSERVATION_PASS" for x in q); '
+        'print("FROZEN_NATIVE107_VERIFIED")')
+    result=subprocess.run([sys.executable,'-B','-c',program],cwd=source,env=environment,
+        text=True,capture_output=True,timeout=120)
+    require(result.returncode==0 and 'FROZEN_NATIVE107_VERIFIED' in result.stdout,
+            'Immutable native execution failed verification: '+result.stdout+result.stderr)
+    return load(source/'outputs/gama_ranr/validation.json')
+
+
+def publish_native_review():
+    parent=driving_execution();review=review_native_orchestration(parent)
+    original=verify_frozen_native(parent)
+    proof=dict(kind='native_driving_orchestration_review',passed=True,source=provenance(),
+        execution_source=original['source'],review=review,
+        original_native_validation=reference(parent/'source/outputs/gama_ranr/validation.json'),
+        original_energy_regression=reference(parent/'energy_regression.json'),
+        dependencies=[reference(parent/'native_registration.json'),
+            reference(parent/'source/outputs/gama_ranr/validation.json'),reference(parent/'energy_regression.json')])
+    transition=ROOT.parent/'native_orchestration_review.json';write_json(transition,proof)
+    record={**original,'kind':'scoped_native_orchestration_review','source':provenance(),
+        'execution_source':original['source'],'source_transition':reference(transition),
+        'original_native_validation':proof['original_native_validation']}
+    verify_native_orchestration_review(record)
+    write_json(ROOT/'outputs/gama_ranr/validation.json',record)
+    energy=load(parent/'energy_regression.json')
+    write_json(ROOT.parent/'energy_regression.json',{**energy,'source':provenance(),
+        'execution_source':energy['source'],'source_transition':reference(transition),
+        'dependencies':[*energy['dependencies'],reference(transition)]})
+    return record
+
+
+def verify_native_orchestration_review(record):
+    proof=load(verify_reference(record['source_transition']))
+    require(proof.get('kind')=='native_driving_orchestration_review' and proof.get('passed') is True
+        and proof.get('source')==provenance(),'Current native orchestration review required')
+    for ref in proof['dependencies']:verify_reference(ref)
+    parent=Path(proof['review']['execution_registration']['path']).parent
+    require(review_native_orchestration(parent)==proof['review'],'Native orchestration review drift')
+    original=verify_frozen_native(parent)
+    expected={**original,'kind':'scoped_native_orchestration_review','source':provenance(),
+        'execution_source':original['source'],'source_transition':record['source_transition'],
+        'original_native_validation':proof['original_native_validation']}
+    require(record==expected and record['execution_source']==proof['execution_source'],
+        'Native review changed observed results, flags or execution identity')
+    return record
+
+
+def review_driving_source(parent):
+    """Limited, authorized prior import; explicitly no distribution equivalence."""
+    parent=Path(parent)
+    execution=review_native_orchestration(driving_execution())
+    protected=['models/main.gaml','models/ranr/Fleet.gaml','models/ranr/Math.gaml',
+        'models/ranr/Prediction.gaml','models/ranr/Policy.gaml','models/ranr/Evaluation.gaml',
+        'configs/gama/environment.json','configs/gama/objective.json','configs/gama/research.json',
+        'configs/gama/calibration.json','src/ranr/gama/training.py',
+        'src/ranr/gama/predictive_validation.py','src/ranr/gama/training_time.py',
+        'src/ranr/gama/contracts.py']
+    # Canonical energy-accounting source is the baseline for this import; older
+    # FIFO sources predate the accepted energy ledger fix.
+    canonical=ROOT.parent.parent/'canonical/source'
+    gui_driving_scope(canonical)
+    charging=(ROOT/'models/ChargingService.gaml').read_text()
+    call='bool ranr_drive_completed <- ranr_kernel_drive(self);'
+    require(charging.count(call)==1 and charging.replace(call,'do drive;')==
+        (canonical/'models/ChargingService.gaml').read_text(),'Charging/queue/SOC semantics changed outside native driving call')
+    prefix='    private static IMap<String,Object> record('
+    current_java=(ROOT/'scripts/java/RanrKernel.java').read_text()
+    old_java=(canonical/'scripts/java/RanrKernel.java').read_text()
+    require(current_java[current_java.index(prefix):]==old_java[old_java.index(prefix):],
+        'Native MC/scheduler implementation changed outside driving integrator')
+    operator='''        _operator(S("ranr_kernel_drive"), evstation.ranrkernel.RanrKernel.class.getMethod("drive",SC,msi.gama.metamodel.agent.IAgent.class),
+                  null,AI,Boolean.class,F,3,0,0,-13,
+                  (scope,args)->evstation.ranrkernel.RanrKernel.drive(scope,(msi.gama.metamodel.agent.IAgent)args[0]),F);
+
+'''
+    additions=(ROOT/'scripts/java/RanrGamlAdditions.java').read_text()
+    require(additions.count(operator)==1 and additions.replace(operator,'')==
+        (canonical/'scripts/java/RanrGamlAdditions.java').read_text(),'Native operator registration changed beyond driving')
+    for relative in protected:
+        require(digest(ROOT/relative)==digest(canonical/relative),
+                'Registered scientific/optimizer semantics changed: '+relative)
+    for name,names in {'benchmarking.py':{'_probes','probe_errors','estimator_accuracy','physical_comparison','concurrency_config'},
+                       'headless.py':{'parameter_record','load_model'},
+                       'pipeline.py':{'benchmark_budget'}}.items():
+        rel='src/ranr/gama/'+name
+        require(function_ast(ROOT/rel,names)==function_ast(canonical/rel,names),
+                'Scientific protocol algorithm changed: '+name)
+    return dict(native_execution=execution,protected=[reference(ROOT/p) for p in protected],
+        calibration_parent=reference(parent.parent/'certificate.json'),
+        mobility_rng='physical_seconds',integrator='native_geometry_with_IDM_reevaluation_at_most_1s',
+        empirical_distribution_equivalence=False,requires_new_accuracy_predictive_model_smoke=True)
+
+
+def verify_driving_repair(path):
+    """Supporting repair evidence never substitutes for an accuracy gate."""
+    proof=load(path)
+    require(proof.get('kind')=='bounded_native_driving_repair_review' and proof.get('source')==provenance()
+        and proof.get('passed') is True,'Complete driving repair review required')
+    for ref in proof['dependencies']:verify_reference(ref)
+    execution=driving_execution();review_native_orchestration(execution)
+    required={execution/'native_registration.json',execution/'checks_state.json',
+        execution/'diagnostics/following_comparison.json'}
+    for dt in (10,60):
+        folder=execution/f'diagnostics/fleet_{dt}_No-Prediction'
+        required.update({folder/'completion.json',folder/'movement_analysis.json',folder/'resources.json',
+                         folder/'metrics.json',folder/'registration.json'})
+        required.update(p for p in folder.iterdir() if p.is_file())
+    require(required<={Path(ref['path']) for ref in proof['dependencies']},
+        'Driving repair dependency inventory incomplete')
+    checked=load(execution/'checks_state.json')
+    require(checked.get('status')=='completed' and checked.get('source_commit')==DRIVING_COMMIT,
+        'Native/fleet repair verification is incomplete')
+    require({r.get('step_seconds') for r in checked['completed'] if r['stage']=='full_fleet_diagnostic'}=={10,60},
+        'Both registered full fleet diagnostic resolutions required')
+    finite=load(execution/'diagnostics/following_comparison.json')
+    require(finite.get('passed') is True and finite.get('original_1s_bytes_equal_current') is True
+        and {r['step_seconds'] for r in finite['rows']}=={1,5,10,30,60}
+        and all(r['minimum_gap_m']>0 and r['max_x_delta_to_original_1s']<1e-7
+                and r['max_speed_delta_to_original_1s']<1e-7 for r in finite['rows']),
+        'Native counterexample repair/equation comparison incomplete')
+    for row in finite['rows']:
+        verify_reference(row['observations']);verify_reference(row['resources'])
+    for dt in (10,60):
+        folder=execution/f'diagnostics/fleet_{dt}_No-Prediction'
+        from .contracts import validate_configuration,validate_charging_files,validate_physical_records
+        baseline=ROOT.parent.parent/f'canonical/benchmark/physical_steps/{dt}/No-Prediction'
+        configuration=load(baseline/'manifest.json')['config']
+        validate_configuration(load(folder/'configuration.json'),configuration)
+        validate_charging_files(folder);validate_physical_records(folder,configuration)
+        completion=load(folder/'completion.json')
+        require(completion.get('status')=='complete' and completion['finished_min']>=550,
+            'Native fleet diagnostic did not finish its physical horizon')
+        analysis=load(folder/'movement_analysis.json')
+        require(_stationary_motion_review(folder)==analysis['stationary_en_route_at_least_30min'],
+            'Fleet motion analysis differs from native observations')
+        require(analysis['completion_present'] and analysis['last_simulated_seconds']>=33000
+            and not analysis['stationary_en_route_at_least_30min'],
+            'Stationary full-fleet counterexample requires further technical investigation')
+    expected_authority=ROOT.parent.parent/'timestep_recovery_20261105/authorization_20261106.json'
+    require(proof['limited_authorization']==reference(expected_authority),'Calibration authority lineage changed')
+    authorization=load(verify_reference(proof['limited_authorization']))
+    require(authorization.get('kind')=='limited_calibration_rng_evaluation_authorization'
+        and authorization.get('raw_data_change') is False and authorization.get('calibration_values_change') is False,
+        'Limited calibration evaluation authority required')
+    return proof
+
+
+def gui_driving_scope(original):
+    """Exact unchanged rendering/population text around the two reviewed deltas."""
+    original=Path(original)
+    current=(ROOT/'models/Mobility.gaml').read_text()
+    old=(original/'models/Mobility.gaml').read_text()
+    require(current.count('int(round(time))*31+draw')==3 and
+        current.count('bool ranr_drive_completed <- ranr_kernel_drive(self);')==1,
+        'Unexpected Mobility integration delta')
+    restored=current.replace('int(round(time))*31+draw','cycle*31+draw').replace(
+        'bool ranr_drive_completed <- ranr_kernel_drive(self);','do drive;')
+    require(restored==old,'GUI/population scope changed outside reviewed RNG/driving calls')
+    return [reference(ROOT/'models/Mobility.gaml'),reference(original/'models/Mobility.gaml')]
+
+
+def _stationary_motion_review(folder):
+    """Recompute the diagnostic screen; never trust a cleared blocker boolean."""
+    import math
+    folder=Path(folder);history={};maxima={}
+    snapshots=sorted(folder.glob('movement_*.json'),key=lambda p:int(p.stem.split('_')[-1]))
+    require([int(p.stem.split('_')[-1]) for p in snapshots]==list(range(0,33001,600)),
+        'Full native trajectory snapshot horizon/inventory required')
+    for path in snapshots:
+        snapshot=load(path);at=snapshot['time_seconds']
+        require(at==int(path.stem.split('_')[-1]) and len(snapshot['rows'])==snapshot['ev_count'],
+            'Native motion snapshot count/time mismatch')
+        identities=[str(row['id']) for row in snapshot['rows']]
+        require(len(identities)==len(set(identities)),'Duplicate vehicle identity in motion snapshot')
+        for row in snapshot['rows']:
+            require(all(math.isfinite(row[k]) for k in ('x','y','metres','soc')),'Nonfinite native vehicle state')
+            key=str(row['id']);prior=history.get(key);start=at
+            if prior and row['active'] and prior['row']['active'] and row['session']==prior['row']['session']=='en_route' and row['request']==prior['row']['request'] and math.hypot(row['x']-prior['row']['x'],row['y']-prior['row']['y'])<0.01 and abs(row['metres']-prior['row']['metres'])<0.01:
+                start=prior['start']
+            duration=at-start
+            if duration>maxima.get(key,{}).get('seconds',0):
+                maxima[key]=dict(seconds=duration,first_seconds=start,last_seconds=at,row=row)
+            history[key]=dict(start=start,row=row)
+    return sorted([v for v in maxima.values() if v['seconds']>=1800],key=lambda x:-x['seconds'])

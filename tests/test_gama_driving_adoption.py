@@ -1,0 +1,96 @@
+"""Synthetic engineering guards; these tests grant no native/scientific acceptance."""
+import copy,json,tempfile,unittest
+from pathlib import Path
+from unittest.mock import patch
+from ranr.gama import adoption as a,controller as c,validation
+
+
+class DrivingReviewGuards(unittest.TestCase):
+    def test_binary_review_keeps_only_explicit_python_scope(self):
+        review=a.review_native_orchestration(a.driving_execution())
+        self.assertEqual(set(review['changed_python']),a.DRIVING_REVIEW_FILES)
+        self.assertTrue(review['native_classes_equal'])
+        self.assertFalse(review['scientific_gate_transfer'])
+
+    def test_native_review_rejects_physical_and_optimizer_drift(self):
+        actual=a.provenance()
+        for category,name in [('gaml','models/ChargingService.gaml'),
+                              ('orchestrator','src/ranr/gama/training.py')]:
+            changed=copy.deepcopy(actual);changed[category][name]='0'*64
+            with self.subTest(category=category),patch.object(a,'provenance',return_value=changed):
+                with self.assertRaises(ValueError):a.review_native_orchestration(a.driving_execution())
+
+    def test_whitelisted_file_does_not_allow_accuracy_guard_changes(self):
+        path=a.ROOT/'src/ranr/gama/acceptance.py';original=Path.read_text
+        modified=original(path).replace('def verify_accuracy(config):','def verify_accuracy(config):\n    return True')
+        def read(target,*args,**kwargs):
+            return modified if target==path else original(target,*args,**kwargs)
+        with patch.object(Path,'read_text',read):
+            with self.assertRaisesRegex(ValueError,'function scope: acceptance.py'):
+                a.review_native_orchestration(a.driving_execution())
+
+    def test_scope_is_not_a_calibration_acceptance_boolean(self):
+        record=dict(kind=a.DRIVING_KIND,passed=True,source=a.provenance(),scope={})
+        with self.assertRaisesRegex(ValueError,'scoped canonical calibration'):
+            a.verify_certificate(record)
+
+    def test_native_stage_reuses_only_the_explicit_review_path(self):
+        with patch.object(c,'load',return_value={'recovery_profile':'native_driving_integration'}),\
+             patch.object(c,'check'),patch.object(c,'verify_action_ownership'),\
+             patch.object(a,'publish_native_review') as review,\
+             patch.object(validation,'validate_suite') as suite:
+            c.action('native_validation')
+        review.assert_called_once();suite.assert_not_called()
+
+    def test_python_stage_reuses_only_current_complete_engineering_evidence(self):
+        from ranr.gama import testing
+        proof=dict(kind='canonical_engineering_regression',tests=222,native_gama_invoked=False,
+            failures=[],errors=[],skipped=[],expected_failures=[])
+        with patch.object(c,'load',return_value={'recovery_profile':'native_driving_integration'}),\
+             patch.object(c,'check'),patch.object(c,'verify_action_ownership'),\
+             patch.object(Path,'exists',return_value=True),patch.object(c,'read_evidence',return_value=proof),\
+             patch.object(testing,'execute') as execute:
+            c.action('python_tests');execute.assert_not_called()
+            proof['failures']=['synthetic failure']
+            with self.assertRaisesRegex(ValueError,'Complete current-source engineering'):
+                c.action('python_tests')
+            execute.assert_not_called()
+
+    def test_incomplete_driving_review_is_rejected(self):
+        with tempfile.TemporaryDirectory() as td:
+            p=Path(td)/'review.json'
+            p.write_text(json.dumps(dict(kind='bounded_native_driving_repair_review',
+                passed=False,source=a.provenance())))
+            with self.assertRaisesRegex(ValueError,'Complete driving repair review'):
+                a.verify_driving_repair(p)
+
+    def write_motion(self,folder,*,moving=False,session='en_route'):
+        for at in range(0,33001,600):
+            row=dict(id=1,x=float(at) if moving else 1.0,y=1.0,metres=float(at) if moving else 1.0,
+                soc=50.0,active=True,session=session,request='synthetic_1')
+            (folder/f'movement_{at}.json').write_text(json.dumps(dict(time_seconds=at,ev_count=1,rows=[row])))
+
+    def test_motion_screen_recomputes_stationary_identity(self):
+        with tempfile.TemporaryDirectory() as td:
+            folder=Path(td);self.write_motion(folder)
+            flags=a._stationary_motion_review(folder)
+            self.assertEqual(len(flags),1);self.assertEqual(flags[0]['seconds'],33000)
+            self.write_motion(folder,moving=True)
+            self.assertEqual(a._stationary_motion_review(folder),[])
+            self.write_motion(folder,session='charging')
+            self.assertEqual(a._stationary_motion_review(folder),[])
+
+    def test_motion_screen_rejects_missing_horizon_and_duplicate_ids(self):
+        with tempfile.TemporaryDirectory() as td:
+            folder=Path(td);self.write_motion(folder)
+            path=folder/'movement_33000.json';path.unlink()
+            with self.assertRaisesRegex(ValueError,'horizon/inventory'):
+                a._stationary_motion_review(folder)
+            self.write_motion(folder)
+            record=json.loads(path.read_text());record['rows']*=2;record['ev_count']=2
+            path.write_text(json.dumps(record))
+            with self.assertRaisesRegex(ValueError,'Duplicate vehicle identity'):
+                a._stationary_motion_review(folder)
+
+
+if __name__=='__main__':unittest.main()

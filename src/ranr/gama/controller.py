@@ -61,6 +61,10 @@ def check(reg,require_hold=True):
         BASE/'R01_EXECUTION_DESIGN.json',BASE/'accepted_data_v5/calibration.json',BASE/'accepted_data_v5/acceptance.json'}
     require(required<={Path(ref['path']) for ref in reg['dependencies']},'Canonical dependency inventory incomplete')
     for ref in reg['dependencies']:verify_reference(ref)
+    if reg.get('recovery_profile')=='native_driving_integration':
+        from .adoption import verify_driving_repair
+        require(reg.get('automatic_scientific_retry') is False,'Scientific retry is forbidden')
+        verify_driving_repair(verify_reference(reg['driving_repair']))
     if require_hold:
         hold=load(BASE/'TRAINING_LAUNCH_HOLD.json');guard=Path(hold['guard_path'])
         require(hold.get('active') is True and guard.is_dir() and guard.stat().st_ino==reg['hold_inode'],
@@ -245,10 +249,21 @@ def action(name):
     reg=load(ROOT/'registration.json');check(reg)
     verify_action_ownership(name)
     if name=='python_tests':
+        existing=ROOT/'engineering_tests/results/canonical_regression.json'
+        if reg.get('recovery_profile')=='native_driving_integration' and existing.exists():
+            proof=read_evidence(existing)
+            require(proof.get('kind')=='canonical_engineering_regression' and proof.get('tests',0)>0
+                and proof.get('native_gama_invoked') is False
+                and not any(proof.get(k) for k in ('failures','errors','skipped','expected_failures')),
+                'Complete current-source engineering regression required for reuse')
+            return
         from .testing import execute
         execute()
         return
     if name=='native_validation':
+        if reg.get('recovery_profile')=='native_driving_integration':
+            from .adoption import publish_native_review
+            publish_native_review();return
         from .validation import validate_suite
         validate_suite(True,2);return
     if name=='compatibility':
@@ -341,6 +356,34 @@ def initialize(authority):
     durable_json(ROOT/'registration.json',reg)
     status('initialized',status='initialized',completed={},official_training='BLOCKED',training_ready=False,
            reason='Canonical source registered; current-source native/scientific gates must run')
+
+
+def initialize_driving(authority,repair):
+    """Register one replacement canonical owner after bounded native repair review."""
+    import shutil
+    from .adoption import verify_driving_repair
+    require(unit_properties(missing=True)['MainPID']=='0','Canonical service is still running')
+    prior=BASE/'canonical'
+    old_state=load(prior/'state.json')
+    require(old_state.get('status')=='scientific_blocked' and old_state.get('failed_stage')=='accuracy',
+        'Only the preserved pre-training canonical accuracy failure is covered')
+    require(not (BASE/'official_training/inputs_frozen.json').exists(),
+        'Existing official training lineage needs compatible resume, never replacement')
+    verified=verify_driving_repair(repair)
+    require(verified['source']==provenance(),'Repair source changed')
+    target=ROOT/'driving_repair.json'
+    require(not target.exists(),'Driving repair registration already exists')
+    shutil.copy2(repair,target)
+    require(digest(target)==digest(Path(repair)),'Repair review copy changed')
+    initialize(authority)
+    reg=load(ROOT/'registration.json')
+    reg.update(recovery_profile='native_driving_integration',driving_repair=reference(target),
+        preserved_canonical_registration=reference(prior/'registration.json'),
+        preserved_canonical_failure=reference(prior/'state.json'))
+    reg['dependencies'].extend([reference(target),reference(prior/'registration.json'),reference(prior/'state.json')])
+    durable_json(ROOT/'registration.json',reg)
+    status('initialized',status='initialized',official_training='BLOCKED',training_ready=False,
+        reason='Reviewed native driving repair registered; no scientific gate transferred; native suite is explicitly reviewed')
 
 
 def verify_technical_revision(previous,state,diagnostic,review,current):
@@ -503,7 +546,7 @@ def install_service():
     require(unit_properties('gama-ranr-physical-fifo-20261102.service')['MainPID']=='0',
             'Historical GAMA service still owns work')
     require(unit_properties(missing=True)['MainPID']=='0','Canonical service already running')
-    for args in [('disable','gama-ranr-physical-fifo-20261102.service'),('link',str(ROOT/UNIT)),
+    for args in [('disable','gama-ranr-physical-fifo-20261102.service'),('link','--force',str(ROOT/UNIT)),
                  ('daemon-reload',),('enable',UNIT),('start',UNIT)]:
         subprocess.run(['systemctl','--user',*args],check=True,text=True,capture_output=True,timeout=60)
     time.sleep(3)
@@ -511,17 +554,26 @@ def install_service():
     require(props['ActiveState']=='active' and int(props['MainPID'])>0,'Canonical service did not stay active')
     durable_json(ROOT/'service_receipt.json',dict(at=time.time(),properties=props,registration=reference(ROOT/'registration.json'),
         unit=reference(ROOT/UNIT),source=provenance(),scope='Durable controller active; scientific gates remain pending'))
+    if reg.get('recovery_profile')=='native_driving_integration':
+        durable_json(BASE/'ACTIVE_CANONICAL_PIPELINE.json',dict(root=str(ROOT),service=UNIT,
+            state=str(ROOT/'state.json'),source_commit=reg['source_commit'],
+            registration=reference(ROOT/'registration.json'),receipt=reference(ROOT/'service_receipt.json'),
+            prior_canonical=str(BASE/'canonical'),scientific_acceptance_transferred=False))
 
 
 def main(argv=None):
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('operation',choices=('initialize','revise','install','run','resume','action','status'))
+    parser.add_argument('operation',choices=('initialize','initialize-driving','revise','install','run','resume','action','status'))
     parser.add_argument('stage',nargs='?',choices=STAGES)
     parser.add_argument('--authority',type=Path)
     parser.add_argument('--repair-review',type=Path)
     args=parser.parse_args(argv)
     if args.operation=='initialize':
         require(args.authority is not None,'Explicit user authority file required');initialize(args.authority)
+    elif args.operation=='initialize-driving':
+        require(args.authority is not None and args.repair_review is not None,
+            'Explicit authority and verified native driving repair review required')
+        initialize_driving(args.authority,args.repair_review)
     elif args.operation=='revise':
         require(args.repair_review is not None,'Hash-linked technical repair review required');revise(args.repair_review)
     elif args.operation=='status':print(json.dumps(load(ROOT/'state.json'),indent=2))
