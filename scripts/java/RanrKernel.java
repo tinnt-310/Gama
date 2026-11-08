@@ -15,23 +15,62 @@ public final class RanrKernel {
      * and updates speed using the whole world step instead of the remaining time.
      */
     private static final class PhysicalDriving extends simtools.gaml.extensions.traffic.driving.DrivingSkill {
+        // Re-evaluate the same native IDM equation during a long road interval.
+        // Ballistic integration across an entire coarse tick can pass the leader
+        // before IDM has another opportunity to brake. Geometry, road occupancy,
+        // lane choice, and crossing actions remain native GAMA operations.
         @Override public double moveAcrossSegments(IScope scope, double acceleration, double seconds, int lane) {
             var vehicle=scope.getAgent();
-            double before=getDistanceToCurrentTarget(vehicle);
-            double initialSpeed=getSpeed(vehicle);
-            super.moveAcrossSegments(scope,acceleration,seconds,lane);
-            double after=getDistanceToCurrentTarget(vehicle);
-            double distance=Math.max(0.0,before-after);
-            boolean reached=after<=0.0;
-            double elapsed=seconds;
-            if(reached) {
-                double discriminant=Math.max(0.0,initialSpeed*initialSpeed+2.0*acceleration*distance);
-                double denominator=initialSpeed+Math.sqrt(discriminant);
-                elapsed=distance==0.0 ? 0.0 : (denominator>0.0 ? 2.0*distance/denominator : seconds);
-                elapsed=Math.min(seconds,Math.max(0.0,elapsed));
+            double remaining=seconds;
+            double initialRemaining=getDistanceToCurrentTarget(vehicle);
+            double initialGap=getLeadingDistance(vehicle);
+            double leaderSpeed=getLeadingSpeed(vehicle);
+            boolean first=true;
+            // MOBIL uses this sentinel for an already overlapping lane. Preserve
+            // its stop, rather than inventing a way to move an invalid state.
+            if(acceleration==-Double.MAX_VALUE) {
+                super.moveAcrossSegments(scope,acceleration,seconds,lane);
+                setSpeed(vehicle,0.0);
+                return 0.0;
             }
-            setSpeed(vehicle,Math.max(0.0,initialSpeed+acceleration*elapsed));
-            return reached ? Math.max(0.0,seconds-elapsed) : 0.0;
+            while(remaining>1e-12) {
+                if(!first) {
+                    double gap=initialGap-(initialRemaining-getDistanceToCurrentTarget(vehicle));
+                    // This is the IDM equation in the registered GAMA 1.9.3
+                    // traffic bundle, in the same evaluation order. The native
+                    // leader remains stationary in agent scheduling during this
+                    // call; its recorded speed enters the relative-speed term.
+                    double speed=getSpeed(vehicle);
+                    double maximumAcceleration=getMaxAcceleration(vehicle);
+                    double desiredSpeed=Math.min(getMaxSpeed(vehicle),getSpeedCoeff(vehicle)*
+                        simtools.gaml.extensions.traffic.driving.RoadSkill.getMaxSpeed(getCurrentRoad(vehicle)));
+                    double desiredGap=getMinSafetyDistance(vehicle)+Math.max(0.0,
+                        speed*getTimeHeadway(vehicle)+speed*(speed-leaderSpeed)/2.0/
+                        Math.sqrt(maximumAcceleration*getMaxDeceleration(vehicle)));
+                    acceleration=maximumAcceleration*(1.0-Math.pow(speed/desiredSpeed,getDeltaIDM(vehicle))-
+                        Math.pow(desiredGap/gap,2.0));
+                    setLeadingDistance(vehicle,gap);
+                }
+                first=false;
+                double interval=Math.min(1.0,remaining);
+                double before=getDistanceToCurrentTarget(vehicle);
+                double initialSpeed=getSpeed(vehicle);
+                super.moveAcrossSegments(scope,acceleration,interval,lane);
+                double after=getDistanceToCurrentTarget(vehicle);
+                double distance=Math.max(0.0,before-after);
+                boolean reached=after<=0.0;
+                double elapsed=interval;
+                if(reached) {
+                    double discriminant=Math.max(0.0,initialSpeed*initialSpeed+2.0*acceleration*distance);
+                    double denominator=initialSpeed+Math.sqrt(discriminant);
+                    elapsed=distance==0.0 ? 0.0 : (denominator>0.0 ? 2.0*distance/denominator : interval);
+                    elapsed=Math.min(interval,Math.max(0.0,elapsed));
+                }
+                setSpeed(vehicle,Math.max(0.0,initialSpeed+acceleration*elapsed));
+                remaining=Math.max(0.0,remaining-elapsed);
+                if(reached) return remaining;
+            }
+            return 0.0;
         }
     }
 
