@@ -56,6 +56,28 @@ class DrivingReviewGuards(unittest.TestCase):
                 c.action('python_tests')
             execute.assert_not_called()
 
+    def test_service_migration_reuses_canonical_unit_and_retargets_boot_link(self):
+        from unittest.mock import Mock
+        reg=dict(recovery_profile='native_driving_integration',source_commit='synthetic')
+        with patch.object(c,'load',return_value=reg),patch.object(c,'check'),\
+             patch.object(c,'unit_properties',side_effect=[{'MainPID':'0'},{'MainPID':'0'},
+                 {'MainPID':'99','ActiveState':'active'}]),\
+             patch.object(c.subprocess,'run') as run,patch.object(c.time,'sleep'),\
+             patch.object(c,'durable_json'),patch.object(c,'reference',side_effect=lambda p:{'path':str(p),'sha256':'synthetic'}),\
+             patch.object(c,'provenance',return_value={'synthetic':True}):
+            c.install_service()
+        commands=[call.args[0] for call in run.call_args_list]
+        self.assertIn(['systemctl','--user','link','--force',str(c.ROOT/c.UNIT)],commands)
+        self.assertIn(['systemctl','--user','enable','--force',c.UNIT],commands)
+        self.assertEqual(commands[-1],['systemctl','--user','start',c.UNIT])
+
+    def test_service_migration_refuses_a_live_canonical_owner(self):
+        with patch.object(c,'load',return_value={}),patch.object(c,'check'),\
+             patch.object(c,'unit_properties',side_effect=[{'MainPID':'0'},{'MainPID':'77'}]),\
+             patch.object(c.subprocess,'run') as run:
+            with self.assertRaisesRegex(ValueError,'already running'):c.install_service()
+        run.assert_not_called()
+
     def test_incomplete_driving_review_is_rejected(self):
         with tempfile.TemporaryDirectory() as td:
             p=Path(td)/'review.json'

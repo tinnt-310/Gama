@@ -547,7 +547,7 @@ def install_service():
             'Historical GAMA service still owns work')
     require(unit_properties(missing=True)['MainPID']=='0','Canonical service already running')
     for args in [('disable','gama-ranr-physical-fifo-20261102.service'),('link','--force',str(ROOT/UNIT)),
-                 ('daemon-reload',),('enable',UNIT),('start',UNIT)]:
+                 ('daemon-reload',),('enable','--force',UNIT),('start',UNIT)]:
         subprocess.run(['systemctl','--user',*args],check=True,text=True,capture_output=True,timeout=60)
     time.sleep(3)
     props=unit_properties()
