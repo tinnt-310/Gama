@@ -389,16 +389,24 @@ def publish_native_review():
         original_energy_regression=reference(parent/'energy_regression.json'),
         dependencies=[reference(parent/'native_registration.json'),
             reference(parent/'source/outputs/gama_ranr/validation.json'),reference(parent/'energy_regression.json')])
-    transition=ROOT.parent/'native_orchestration_review.json';write_json(transition,proof)
+    import hashlib
+    identity=hashlib.sha256(json.dumps(provenance(),sort_keys=True,separators=(',',':')).encode()).hexdigest()
+    archive=ROOT.parent/'native_reviews'/identity
+    transition=archive/'source_review.json'
+    if transition.exists():require(load(transition)==proof,'Immutable native source review changed')
+    else:write_json(transition,proof)
     record={**original,'kind':'scoped_native_orchestration_review','source':provenance(),
         'execution_source':original['source'],'source_transition':reference(transition),
         'original_native_validation':proof['original_native_validation']}
     verify_native_orchestration_review(record)
+    write_json(archive/'native_review.json',record)
     write_json(ROOT/'outputs/gama_ranr/validation.json',record)
     energy=load(parent/'energy_regression.json')
-    write_json(ROOT.parent/'energy_regression.json',{**energy,'source':provenance(),
+    reviewed_energy={**energy,'source':provenance(),
         'execution_source':energy['source'],'source_transition':reference(transition),
-        'dependencies':[*energy['dependencies'],reference(transition)]})
+        'dependencies':[*energy['dependencies'],reference(transition)]}
+    write_json(archive/'energy_review.json',reviewed_energy)
+    write_json(ROOT.parent/'energy_regression.json',reviewed_energy)
     return record
 
 
@@ -536,7 +544,7 @@ def _stationary_motion_review(folder):
     """Recompute the diagnostic screen; never trust a cleared blocker boolean."""
     import math
     folder=Path(folder);history={};maxima={}
-    snapshots=sorted(folder.glob('movement_*.json'),key=lambda p:int(p.stem.split('_')[-1]))
+    snapshots=sorted((p for p in folder.glob('movement_*.json') if p.stem.split('_')[-1].isdigit()),key=lambda p:int(p.stem.split('_')[-1]))
     require([int(p.stem.split('_')[-1]) for p in snapshots]==list(range(0,33001,600)),
         'Full native trajectory snapshot horizon/inventory required')
     for path in snapshots:

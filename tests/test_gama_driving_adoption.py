@@ -73,6 +73,7 @@ class DrivingReviewGuards(unittest.TestCase):
     def test_motion_screen_recomputes_stationary_identity(self):
         with tempfile.TemporaryDirectory() as td:
             folder=Path(td);self.write_motion(folder)
+            (folder/'movement_analysis.json').write_text('{"synthetic_summary":true}')
             flags=a._stationary_motion_review(folder)
             self.assertEqual(len(flags),1);self.assertEqual(flags[0]['seconds'],33000)
             self.write_motion(folder,moving=True)
