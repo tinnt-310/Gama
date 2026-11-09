@@ -14,7 +14,7 @@ public final class RanrKernel {
      * segment walker subtracts only its final segment from the road time budget,
      * and updates speed using the whole world step instead of the remaining time.
      */
-    private static final class PhysicalDriving extends simtools.gaml.extensions.traffic.driving.DrivingSkill {
+    private static final class PhysicalDriving extends NativeRoadDriving {
         // Re-evaluate the same native IDM equation during a long road interval.
         // Ballistic integration across an entire coarse tick can pass the leader
         // before IDM has another opportunity to brake. Geometry, road occupancy,
