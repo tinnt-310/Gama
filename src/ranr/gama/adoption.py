@@ -7,12 +7,13 @@ from .evidence import reference,verify_reference,read_evidence,verify_native
 
 KIND='canonical_energy_contract_calibration_import'
 DRIVING_KIND='scoped_native_driving_calibration_import'
-DRIVING_COMMIT='3bfc4c6d8a05c43aeabc5de73ed7b7135ecb7719'
+DRIVING_COMMIT='366c130e5dcc4be94efedbcb392304a6c6e7dd50'
 DRIVING_SCOPE=dict(calibration_values_unchanged=True,historical_bytes_unchanged=True,
     global_source_equivalence=False,scientific_gate_transfer=False,optimizer_checkpoint_transfer=False,
     requires_new_dependent_native_gates=True,reference_max_samples=32768,candidate_max_samples=8192,
     mobility_rng_clock='physical_seconds',native_road_integrator='IDM_reevaluated_at_most_1s',
-    production_step_seconds=60,empirical_distribution_equivalence_claimed=False)
+    production_step_seconds=60,native_road_admission='positive_displacement_in_remaining_interval',
+    empirical_distribution_equivalence_claimed=False)
 SCOPE=dict(calibration_values_unchanged=True,historical_bytes_unchanged=True,
     global_source_equivalence=False,scientific_gate_transfer=False,optimizer_checkpoint_transfer=False,
     requires_new_dependent_native_gates=True,reference_max_samples=32768,candidate_max_samples=8192)
@@ -305,7 +306,7 @@ def run_native_compatibility(history):
 # functions review that execution only for explicit orchestration changes;
 # predictive, physical-accuracy, optimizer and performance gates never transfer.
 DRIVING_REVIEW_FILES={f'src/ranr/gama/{name}.py' for name in
-    ('adoption','controller','calibration_import','evidence','acceptance')}
+    ('adoption','controller')}
 
 
 def driving_profile():
@@ -314,7 +315,7 @@ def driving_profile():
 
 
 def driving_execution():
-    return ROOT.parent.parent/'traffic_recovery_20261106/integration'
+    return ROOT.parent.parent/'road_entry_recovery_20261109'
 
 
 def review_native_orchestration(parent):
@@ -351,7 +352,9 @@ def review_native_orchestration(parent):
         left={n:a.read(n) for n in a.namelist() if not n.endswith('/')}
         right={n:b.read(n) for n in b.namelist() if not n.endswith('/')}
     require(left==right,'Native operator class contents changed after tested execution')
-    for name in ('scripts/java/RanrKernel.java','scripts/java/RanrGamlAdditions.java'):
+    for name in ('scripts/java/RanrKernel.java','scripts/java/RanrGamlAdditions.java',
+                 'scripts/java/NativeRoadDriving.java','scripts/java/GAMA_TRAFFIC_LICENSE.txt',
+                 'scripts/java/GAMA_TRAFFIC_SOURCE.md'):
         require(digest(ROOT/name)==digest(parent/'source'/name),'Native Java implementation changed')
     return dict(execution_registration=reference(parent/'native_registration.json'),
         source_commit=DRIVING_COMMIT,changed_python=sorted(changed),native_classes_equal=True,
@@ -367,15 +370,18 @@ def verify_frozen_native(parent):
         'from ranr.gama.headless import provenance; '
         'p=Path('+repr(str(source/'outputs/gama_ranr/validation.json'))+'); '
         'r=verify_native(p); assert r["source"]==provenance(); '
-        'assert r["compile_checked"] and len(r["dependencies"])==107; '
+        'assert r["compile_checked"] and len(r["dependencies"])==112; '
         'f=[json.loads(Path(x["path"]).read_text()) for x in r["dependencies"]]; '
         'q=[x for x in f if x["model"]=="models/tests/RanrFollowingTimeTests.gaml"]; '
         'assert len(q)==5 and {x["parameters"]["step"][1] for x in q}=={1,5,10,30,60}; '
         'assert all(x["marker"]=="RANR_FOLLOWING_TIME_CONSERVATION_PASS" for x in q); '
-        'print("FROZEN_NATIVE107_VERIFIED")')
+        'q=[x for x in f if x["model"]=="models/tests/RanrRoadEntryTests.gaml"]; '
+        'assert len(q)==5 and {x["parameters"]["step"][1] for x in q}=={1,5,10,30,60}; '
+        'assert all(x["marker"]=="RANR_ROAD_ENTRY_TIME_PASS" for x in q); '
+        'print("FROZEN_NATIVE112_VERIFIED")')
     result=subprocess.run([sys.executable,'-B','-c',program],cwd=source,env=environment,
         text=True,capture_output=True,timeout=120)
-    require(result.returncode==0 and 'FROZEN_NATIVE107_VERIFIED' in result.stdout,
+    require(result.returncode==0 and 'FROZEN_NATIVE112_VERIFIED' in result.stdout,
             'Immutable native execution failed verification: '+result.stdout+result.stderr)
     return load(source/'outputs/gama_ranr/validation.json')
 
@@ -480,7 +486,8 @@ def verify_driving_repair(path):
     for ref in proof['dependencies']:verify_reference(ref)
     execution=driving_execution();review_native_orchestration(execution)
     required={execution/'native_registration.json',execution/'checks_state.json',
-        execution/'diagnostics/following_comparison.json'}
+        execution/'diagnostics/following_comparison.json',execution/'road_entry_comparison.json',
+        execution/'runtime_traffic_receipt.json'}
     for dt in (10,60):
         folder=execution/f'diagnostics/fleet_{dt}_No-Prediction'
         required.update({folder/'completion.json',folder/'movement_analysis.json',folder/'resources.json',
@@ -519,6 +526,19 @@ def verify_driving_repair(path):
             'Stationary full-fleet counterexample requires further technical investigation')
     expected_authority=ROOT.parent.parent/'timestep_recovery_20261105/authorization_20261106.json'
     require(proof['limited_authorization']==reference(expected_authority),'Calibration authority lineage changed')
+    road=load(execution/'road_entry_comparison.json')
+    require(road.get('kind')=='finite_native_road_entry_repair_comparison'
+        and road.get('passed') is True and {x['step_seconds'] for x in road['rows']}=={1,5,10,30,60},
+        'Complete native road-entry counterexample repair required')
+    for row in road['rows']:
+        observed=load(verify_reference(row['current']))
+        verify_reference(row['resources'])
+        require(observed['seconds']==60.0 and observed['index']==1
+            and abs(observed['x']-527.85423875)<3.0 and 7.0<observed['speed']<9.0,
+            'Road-entry physical counterexample persists')
+    traffic=load(execution/'runtime_traffic_receipt.json')
+    verify_reference(traffic['traffic_jar'])
+    require(traffic['traffic_jar'] in proof['dependencies'],'Native traffic bundle identity missing')
     authorization=load(verify_reference(proof['limited_authorization']))
     require(authorization.get('kind')=='limited_calibration_rng_evaluation_authorization'
         and authorization.get('raw_data_change') is False and authorization.get('calibration_values_change') is False,

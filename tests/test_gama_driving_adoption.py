@@ -12,6 +12,18 @@ class DrivingReviewGuards(unittest.TestCase):
         self.assertTrue(review['native_classes_equal'])
         self.assertFalse(review['scientific_gate_transfer'])
 
+    def test_prior_107_fixture_execution_cannot_be_inherited_as_the_road_fix(self):
+        prior=a.ROOT.parent.parent/'traffic_recovery_20261106/integration'
+        with self.assertRaisesRegex(ValueError,'Unexpected driving execution commit'):
+            a.review_native_orchestration(prior)
+
+    def test_frozen_verifier_refuses_a_prior_suite_marker(self):
+        from types import SimpleNamespace
+        stale=SimpleNamespace(returncode=0,stdout='FROZEN_NATIVE107_VERIFIED',stderr='')
+        with patch.object(a.subprocess,'run',return_value=stale):
+            with self.assertRaisesRegex(ValueError,'Immutable native execution failed verification'):
+                a.verify_frozen_native(a.driving_execution())
+
     def test_native_review_rejects_physical_and_optimizer_drift(self):
         actual=a.provenance()
         for category,name in [('gaml','models/ChargingService.gaml'),

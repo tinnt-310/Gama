@@ -363,7 +363,7 @@ def initialize_driving(authority,repair):
     import shutil
     from .adoption import verify_driving_repair
     require(unit_properties(missing=True)['MainPID']=='0','Canonical service is still running')
-    prior=BASE/'canonical'
+    prior=BASE/'canonical_idm_20261108'
     old_state=load(prior/'state.json')
     require(old_state.get('status')=='scientific_blocked' and old_state.get('failed_stage')=='accuracy',
         'Only the preserved pre-training canonical accuracy failure is covered')
