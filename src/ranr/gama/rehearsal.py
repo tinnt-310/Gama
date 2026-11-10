@@ -42,7 +42,7 @@ def status(phase, **fields):
 def inputs():
     # A small integration fixture, not a production performance experiment.
     return RunConfig(development=True, background_cars=0, private_evs=2,
-        electric_taxis=2, initial_hour=6., warmup_minutes=10,
+        electric_taxis=2, initial_hour=6., warmup_minutes=0,
         measure_minutes=180, deadline_minutes=360, samples=1,
         step_seconds=60, rush_enabled=False, trace=True, timeout_seconds=300)
 
@@ -50,8 +50,8 @@ def inputs():
 def registration():
     return dict(kind='isolated_engineering_rehearsal', source=provenance(),
         config=asdict(inputs()), methods=list(METHODS), population=4, generations=1,
-        optimizer_seed=49011, candidate_design=[['burst', 49021]],
-        validation_design=[['burst', 49031]], allowance_seconds=LIMIT,
+        optimizer_seed=49011, candidate_design=[['burst', 49033]],
+        validation_design=[['burst', 49042]], allowance_seconds=LIMIT,
         native_result_boundary=reference(ROOT/'src/ranr/gama/headless.py'),
         F04=reference(ROOT/'src/ranr/gama/contracts.py'),
         official_training=False, official_budget_debit=False,
@@ -102,6 +102,8 @@ def worker(resume):
                 row = run(replace(inputs(), method=slot['method'], case='burst', seed=seed),
                     list(theta), target, resume=target.exists(),
                     wall_limit=min(300., LIMIT-clock.consumed()))
+                if row['measurement_intent_count']<=0 or row['delivered_kwh']<=0:
+                    raise ValueError('Rehearsal fixture must exercise real charging, not empty fitness')
                 # Native run already validates raw physical output before return.
                 # Verify the sealed result again before aggregation/tell.
                 checked_result(target, {'source':reg['source']}, validate_raw=True)
@@ -128,7 +130,7 @@ def worker(resume):
                             status('candidate_native', method=slot['method'], candidate=i,
                                    completed_native=sum(len(s['results'])+len(s['history']) for s in state['slots']))
                             target = FOLDER/'native'/slot['method']/'candidates'/str(i)
-                            row = evaluate(slot, theta, target, 49021)
+                            row = evaluate(slot, theta, target, 49033)
                             slot['results'].append(row)
                             save()
                             # A bounded observation window for the SIGTERM rehearsal.
@@ -136,7 +138,7 @@ def worker(resume):
                             if slot is state['slots'][0] and i==0 and not resume:
                                 time.sleep(3)
                                 check_training_cancelled()
-                        vectors, ranks = generation_fitness([[r] for r in slot['results']], [('burst',49021)])
+                        vectors, ranks = generation_fitness([[r] for r in slot['results']], [('burst',49033)])
                         winner = min(range(4), key=lambda i:tuple(vectors[i]))
                         slot['selected'] = list(slot['pending'][winner])
                         slot['vectors'] = vectors
@@ -148,7 +150,7 @@ def worker(resume):
                         save()
                     target = FOLDER/'native'/slot['method']/'validation'
                     status('validation_native', method=slot['method'])
-                    row = evaluate(slot, slot['selected'], target, 49031)
+                    row = evaluate(slot, slot['selected'], target, 49042)
                     slot['history'] = [dict(parameters=slot['selected'], fitness=row['fitness_vector'],
                                            manifest=reference(target/'manifest.json'))]
                     slot['done'] = True
