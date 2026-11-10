@@ -362,6 +362,10 @@ species elecar parent: vehicle {
     bool activity_in_progress <- false;
     string current_activity <- "parked";
     float activity_hold_until <- -1.0;
+    // Movement advances over [time,time+step]. Reconcile the resulting arrival
+    // only when the global clock reaches that interval's end, just as charging
+    // arrivals use station_arrival_due. Never publish a future position at time.
+    float activity_arrival_due <- -1.0;
     bool taxi_has_passenger -> ranr_vehicle_kind="taxi" and activity_in_progress and current_activity="passenger";
     float external_factor_impact(agent new_road,float remaining_time) {
         if ranr_replan_pending or ranr_road_clear_pending { ranr_at_replan_node <- true; return 0.0; }
@@ -529,6 +533,9 @@ species elecar parent: vehicle {
         if needs_charging and current_station != nil and final_target = nil and travelled > 0.0 {
             station_arrival_due <- (time + step) / 60.0;
         }
+        if activity_in_progress and final_target=nil and travelled>0.0 {
+            activity_arrival_due <- (time+step)/60.0;
+        }
         if final_target = nil { do unregister; }
         shift_pt <- compute_position();
     }
@@ -548,6 +555,8 @@ species elecar parent: vehicle {
         float at <- time/60.0;
         if activity_in_progress {
             if final_target=nil {
+                if at+1e-10<activity_arrival_due { return nil; }
+                activity_arrival_due <- -1.0;
                 intersection activity_node <- world.ranr_activity_destination(int(activity_schedule[activity_cursor]["node"]));
                 if location distance_to activity_node.location<2.0 {
                     ask world { do ranr_activity_event(myself,"arrived"); }
@@ -568,6 +577,7 @@ species elecar parent: vehicle {
             activity_cursor <- activity_cursor+1; activity_prepared <- false; return nil;
         }
         if !activity_prepared {
+            activity_arrival_due <- -1.0;
             current_activity <- string(activity["kind"]);
             intersection activity_node <- world.ranr_activity_destination(int(activity["node"]));
             do compute_path graph:road_network source:world.ranr_vehicle_origin(self) target:activity_node;

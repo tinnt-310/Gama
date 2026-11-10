@@ -293,6 +293,12 @@ def validate_suite(compile_models=True,workers=2):
     for dt in (1,5,10,30,60):
         run_model('models/tests/RanrRoadEntryTests.gaml','road_entry_audit',
             int(60/dt)+1,'RANR_ROAD_ENTRY_TIME_PASS',parameters={'step':('FLOAT',dt)})
+    # Movement uses [time,time+step]; activity completion may not be timestamped
+    # at its beginning. Keep a full hold duration after the observed arrival.
+    for dt in (1,5,10,30,60):
+        run_model('models/tests/RanrActivityChronologyTests.gaml','activity_chronology',
+            int(120/dt)+1,'RANR_ACTIVITY_CHRONOLOGY_PASS',parameters={
+                'step':('FLOAT',dt),'fixture_output':('STRING',str(evidence/f'activity_chronology_{dt}.json'))})
     write_json(OUTPUT/'validation_progress.json',dict(source=frozen,completed_fixtures=0,
         registered_fixtures=len(requests),phase='native_fixtures',updated_at=time.time()))
     resources=ordered_map(execute_fixture,list(enumerate(requests)),workers)
