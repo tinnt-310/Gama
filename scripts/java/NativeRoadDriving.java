@@ -23,6 +23,14 @@ import simtools.gaml.extensions.traffic.driving.RoadSkill;
 
 /** Native GAMA road traversal with a time-consistent admission condition. */
 public class NativeRoadDriving extends DrivingSkill {
+    private final double explicitInterval;
+    public NativeRoadDriving() { explicitInterval=Double.NaN; }
+    public NativeRoadDriving(double seconds) {
+        if(!Double.isFinite(seconds)||seconds<=0.0)
+            throw new IllegalArgumentException("Finite positive driving interval required");
+        explicitInterval=seconds;
+    }
+
     // The public native MOBIL API resides in a non-exported OSGi package. Resolve
     // it through its own registered bundle loader; no class/runtime is patched.
     private static final Method CHOOSE_LANE;
@@ -69,6 +77,11 @@ public class NativeRoadDriving extends DrivingSkill {
         Arguments impactArguments=new Arguments();
         IAgent finalTarget=getFinalTarget(vehicle);
         double remaining=scope.getSimulation().getClock().getStepInSeconds();
+        if(!Double.isNaN(explicitInterval)) {
+            if(explicitInterval>remaining+1e-12)
+                throw new IllegalArgumentException("Physical interval exceeds the registered world tick");
+            remaining=explicitInterval;
+        }
         int transitions=0;
         while(remaining>0.0) {
             transitions++;

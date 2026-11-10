@@ -10,6 +10,10 @@ public class RanrGamlAdditions extends AbstractGamlAdditions {
                   null,AI,Boolean.class,F,3,0,0,-13,
                   (scope,args)->evstation.ranrkernel.RanrKernel.drive(scope,(msi.gama.metamodel.agent.IAgent)args[0]),F);
 
+        _operator(S("ranr_kernel_drive_for"), evstation.ranrkernel.RanrKernel.class.getMethod("driveFor",SC,GM),
+                  null,AI,Boolean.class,F,3,0,0,-13,
+                  (scope,args)->evstation.ranrkernel.RanrKernel.driveFor(scope,(IMap)args[0]),F);
+
         _operator(S("ranr_kernel_schedule"), evstation.ranrkernel.RanrKernel.class.getMethod("schedule",SC,GM),
                   null,AI,GM,F,10,0,4,-13,
                   (scope,args)->evstation.ranrkernel.RanrKernel.schedule(scope,(IMap)args[0]),F);

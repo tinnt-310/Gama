@@ -15,6 +15,8 @@ public final class RanrKernel {
      * and updates speed using the whole world step instead of the remaining time.
      */
     private static final class PhysicalDriving extends NativeRoadDriving {
+        PhysicalDriving() { super(); }
+        PhysicalDriving(double seconds) { super(seconds); }
         // Re-evaluate the same native IDM equation during a long road interval.
         // Ballistic integration across an entire coarse tick can pass the leader
         // before IDM has another opportunity to brake. Geometry, road occupancy,
@@ -77,6 +79,14 @@ public final class RanrKernel {
     public static Boolean drive(IScope scope, msi.gama.metamodel.agent.IAgent vehicle) {
         if(vehicle!=scope.getAgent()) throw new IllegalArgumentException("Native driving must execute in the vehicle scope");
         return new PhysicalDriving().primDrive(scope);
+    }
+
+    /** Research API: an explicit physical interval, without changing the world clock. */
+    public static Boolean driveFor(IScope scope,IMap<String,Object> payload) {
+        var vehicle=(msi.gama.metamodel.agent.IAgent)payload.get("vehicle");
+        if(vehicle!=scope.getAgent()) throw new IllegalArgumentException("Vehicle scope required");
+        double seconds=((Number)payload.get("seconds")).doubleValue();
+        return new PhysicalDriving(seconds).primDrive(scope);
     }
 
     private static IMap<String,Object> record(Map<?,?> source) {
