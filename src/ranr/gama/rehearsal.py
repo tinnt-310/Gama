@@ -33,6 +33,14 @@ def fingerprint(value):
     return hashlib.sha256(pickle.dumps(value, protocol=5)).hexdigest()
 
 
+def population_fingerprint(values):
+    """Hash numeric population content, independent of pickle alias layout."""
+    array=np.ascontiguousarray(values,dtype='<f8')
+    if array.ndim!=2 or not np.isfinite(array).all():
+        raise ValueError('Finite two-dimensional population required')
+    return hashlib.sha256(json.dumps(list(array.shape)).encode()+array.tobytes()).hexdigest()
+
+
 def status(phase, **fields):
     write_json(FOLDER / 'state.json', dict(kind='isolated_engineering_rehearsal',
         phase=phase, owner=owner_token(), updated_at=time.time(),
@@ -142,7 +150,7 @@ def worker(resume):
                         winner = min(range(4), key=lambda i:tuple(vectors[i]))
                         slot['selected'] = list(slot['pending'][winner])
                         slot['vectors'] = vectors
-                        slot['pending_identity'] = fingerprint(slot['pending'])
+                        slot['pending_identity'] = population_fingerprint(slot['pending'])
                         np.random.set_state(slot['rng'])
                         slot['optimizer'].tell(slot['pending'], ranks)
                         slot['rng'] = np.random.get_state()
@@ -251,7 +259,7 @@ def execute():
         original=cma.CMAEvolutionStrategy(np.zeros(4 if slot['method']=='Fixed-Weights' else 20),1.,
             dict(seed=49011,popsize=4,verbose=-9,CMA_elitist=False))
         population=original.ask()
-        assert fingerprint(population)==slot['pending_identity']
+        assert population_fingerprint(population)==slot['pending_identity']
         from .contracts import rank_fitness_vectors
         original.tell(population,rank_fitness_vectors(slot['vectors']))
         expected_rng=np.random.get_state()
@@ -280,12 +288,128 @@ def execute():
     print(json.dumps({k:v for k,v in result.items() if k not in ['source','dependencies']}),flush=True)
 
 
+def verify_execution(execution):
+    """Review completed native work after the pickle-layout verifier defect.
+
+    Frozen execution source remains immutable. Compare real numeric candidates,
+    actual native fitness, optimizer state and the next population independently.
+    No simulation, optimizer evaluation or scientific acceptance is transferred.
+    """
+    import ast
+    execution=Path(execution).resolve()
+    folder=execution/'engineering_rehearsal'
+    reg=json.loads((folder/'registration.json').read_text())
+    old=execution/'source'
+    # Only the rehearsal verifier differs; every native/scientific dependency
+    # used by the result boundary must remain exactly the frozen implementation.
+    for directory in ('models','configs','scripts/java','src/ranr'):
+        left={str(p.relative_to(old)):p for p in (old/directory).rglob('*')
+              if p.is_file() and '__pycache__' not in p.parts}
+        right={str(p.relative_to(ROOT)):p for p in (ROOT/directory).rglob('*')
+               if p.is_file() and '__pycache__' not in p.parts}
+        assert left.keys()==right.keys()
+        for relative,path in left.items():
+            if relative!='src/ranr/gama/rehearsal.py':
+                assert digest(path)==digest(right[relative]),relative
+    def function(source,name):
+        return ast.dump(next(x for x in ast.parse(source).body
+                            if isinstance(x,ast.FunctionDef) and x.name==name),include_attributes=False)
+    before=(old/'src/ranr/gama/rehearsal.py').read_text()
+    after=Path(__file__).read_text().replace('population_fingerprint','fingerprint')
+    for name in ('worker','inputs','registration','restore'):
+        assert function(before,name)==function(after,name),name
+    env={**os.environ,'RANR_WORKSPACE':str(old),'PYTHONPATH':str(old/'src')}
+    code=('import json;from pathlib import Path;from ranr.gama.headless import provenance;'
+          'r=json.loads(Path('+repr(str(folder/'registration.json'))+').read_text());'
+          'assert r["source"]==provenance();print("FROZEN_REHEARSAL_SOURCE_VERIFIED")')
+    p=subprocess.run([sys.executable,'-B','-c',code],env=env,capture_output=True,text=True,check=True)
+    assert 'FROZEN_REHEARSAL_SOURCE_VERIFIED' in p.stdout
+    final=pickle.loads((folder/'checkpoint.pkl').read_bytes())
+    interrupted=pickle.loads((folder/'interrupted_checkpoint.pkl').read_bytes())
+    interruption=json.loads((folder/'interruption.json').read_text())
+    assert final['registration']==reg and final['status']=='complete'
+    assert 0<interrupted['active_seconds']<=final['active_seconds']<=LIMIT
+    journal=json.loads((folder/'training_time.json').read_text())
+    assert not journal['active'] and journal['consumed_seconds']>=final['active_seconds']
+    verify_reference(interruption['completed_manifest'])
+    assert fingerprint(interrupted['slots'][0]['pending'])==interruption['pending']
+    assert fingerprint(interrupted['slots'][0]['rng'])==interruption['rng']
+    assert interrupted['slots'][0]['generation']==0 and interrupted['slots'][0]['evaluations']==0
+    rows=[];dependencies=[]
+    for slot in final['slots']:
+        assert slot['generation']==1 and slot['evaluations']==4 and slot['optimizer'].countiter==1
+        assert slot['pending'] is None and slot['done'] and len(slot['history'])==1
+        population=[];metrics=[]
+        for i in range(4):
+            target=folder/'native'/slot['method']/'candidates'/str(i)
+            manifest=json.loads((target/'manifest.json').read_text())
+            theta=json.loads((target/'candidate.json').read_text())['parameters']
+            population.append(theta)
+            row=checked_result(target,{'source':reg['source'],'parameters':manifest['parameters']},validate_raw=True)
+            assert row['measurement_intent_count']>0 and row['delivered_kwh']>0
+            metrics.append(row)
+            dependencies.extend([reference(target/'manifest.json'),reference(target/'fitness_validation.json')])
+        vectors,ranks=generation_fitness([[row] for row in metrics],[('burst',49033)])
+        assert vectors==slot['vectors']
+        original=cma.CMAEvolutionStrategy(np.zeros(4 if slot['method']=='Fixed-Weights' else 20),1.,
+            dict(seed=49011,popsize=4,verbose=-9,CMA_elitist=False))
+        initial=original.ask()
+        assert np.array_equal(np.array(initial),np.array(population))
+        if slot['method']==METHODS[0]:
+            assert np.array_equal(np.array(population),np.array(interrupted['slots'][0]['pending']))
+        original.tell(initial,ranks)
+        assert np.array_equal(original.mean,slot['optimizer'].mean)
+        expected=original.ask()
+        restored=pickle.loads(pickle.dumps(slot['optimizer']))
+        restored.opts['randn']=np.random.randn;restored.sm.randn=np.random.randn
+        np.random.set_state(slot['rng']);actual=restored.ask()
+        assert np.array_equal(np.array(expected),np.array(actual))
+        target=folder/'native'/slot['method']/'validation'
+        row=checked_result(target,{'source':reg['source']},validate_raw=True)
+        assert row['measurement_intent_count']>0 and row['delivered_kwh']>0
+        assert row['fitness_vector']==slot['history'][0]['fitness']
+        dependencies.extend([reference(target/'manifest.json'),reference(target/'fitness_validation.json')])
+        rows.append(dict(method=slot['method'],candidate_evaluations=4,fixed_validation=1,
+            optimizer_iterations=1,numeric_population_identity=True,next_population_exactly_equal=True,
+            optimizer_mean_changed=not np.array_equal(slot['optimizer'].mean,np.zeros(len(slot['optimizer'].mean))),
+            candidate_objectives=[v['operational_objective'] for v in metrics],
+            validation_fitness=row['fitness_vector']))
+    assert len(rows)==4 and len(dependencies)==40
+    # Numeric identity ignores only object/storage layout. Any changed value or
+    # candidate order remains a rejection; no statistical tolerance is relaxed.
+    first=np.array(interrupted['slots'][0]['pending'])
+    copied=pickle.loads(pickle.dumps(first))
+    assert population_fingerprint(first)==population_fingerprint(copied)
+    changed=first.copy();changed[0,0]=np.nextafter(changed[0,0],np.inf)
+    assert population_fingerprint(first)!=population_fingerprint(changed)
+    assert population_fingerprint(first)!=population_fingerprint(first[::-1])
+    result=dict(kind='scoped_engineering_rehearsal_verifier_repair',
+        status='ENGINEERING REHEARSAL PASS',passed=True,execution_source=reg['source'],
+        execution_commit=subprocess.check_output(['git','-C',str(old),'rev-parse','HEAD'],text=True).strip(),
+        reviewer=reference(Path(__file__)),rows=rows,native_evaluations=20,
+        active_seconds=final['active_seconds'],F04_before_fitness=True,
+        pending_rng_preserved=True,completed_results_reused=True,
+        original_verifier_failure='Pickle object/storage alias layout differed; numeric population was identical',
+        fix='Content hash of finite float64 population with shape; exact array equality independently verified',
+        scientific_acceptance=False,official_training=False,official_budget_debit=False,
+        dependencies=[reference(folder/'registration.json'),reference(folder/'checkpoint.pkl'),
+            reference(folder/'interrupted_checkpoint.pkl'),reference(folder/'interruption.json'),
+            reference(folder/'training_time.json'),reference(old/'src/ranr/gama/rehearsal.py'),*dependencies])
+    write_json(folder/'acceptance.json',result)
+    print(json.dumps({k:v for k,v in result.items() if k not in ('execution_source','dependencies')},indent=2))
+    return result
+
+
 if __name__=='__main__':
     p=argparse.ArgumentParser(description=__doc__)
-    p.add_argument('operation',choices=['execute','worker'])
+    p.add_argument('operation',choices=['execute','worker','verify-execution'])
     p.add_argument('--resume',action='store_true')
+    p.add_argument('--execution',type=Path)
     args=p.parse_args()
-    if args.operation=='worker':
+    if args.operation=='verify-execution':
+        assert args.execution is not None
+        verify_execution(args.execution)
+    elif args.operation=='worker':
         worker(args.resume)
     else:
         try:
