@@ -15,8 +15,9 @@ public final class RanrKernel {
      * and updates speed using the whole world step instead of the remaining time.
      */
     private static final class PhysicalDriving extends NativeRoadDriving {
+        private double distanceBudget=Double.POSITIVE_INFINITY;
         PhysicalDriving() { super(); }
-        PhysicalDriving(double seconds) { super(seconds); }
+        PhysicalDriving(double seconds,double metres) { super(seconds); distanceBudget=metres; }
         // Re-evaluate the same native IDM equation during a long road interval.
         // Ballistic integration across an entire coarse tick can pass the leader
         // before IDM has another opportunity to brake. Geometry, road occupancy,
@@ -54,12 +55,25 @@ public final class RanrKernel {
                     setLeadingDistance(vehicle,gap);
                 }
                 first=false;
+                if(distanceBudget<=1e-10) { setSpeed(vehicle,0.0); return 0.0; }
                 double interval=Math.min(1.0,remaining);
+                // Desired speed is not a hard displacement cap under IDM.
+                // Limit elapsed native motion to the distance the battery funds.
+                double v=getSpeed(vehicle);
+                double used=acceleration<0.0 ? Math.min(interval,v/(-acceleration)) : interval;
+                double proposed=Math.max(0.0,v*used+0.5*acceleration*used*used);
+                if(proposed>distanceBudget) {
+                    double root=Math.sqrt(Math.max(0.0,v*v+2.0*acceleration*distanceBudget));
+                    double denom=v+root;
+                    interval=denom>0.0 ? Math.min(interval,2.0*distanceBudget/denom) : 0.0;
+                }
+                if(interval<=0.0) { setSpeed(vehicle,0.0); return 0.0; }
                 double before=getDistanceToCurrentTarget(vehicle);
                 double initialSpeed=getSpeed(vehicle);
                 super.moveAcrossSegments(scope,acceleration,interval,lane);
                 double after=getDistanceToCurrentTarget(vehicle);
                 double distance=Math.max(0.0,before-after);
+                if(Double.isFinite(distanceBudget)) distanceBudget=Math.max(0.0,distanceBudget-distance);
                 boolean reached=after<=0.0;
                 double elapsed=interval;
                 if(reached) {
@@ -70,6 +84,7 @@ public final class RanrKernel {
                 }
                 setSpeed(vehicle,Math.max(0.0,initialSpeed+acceleration*elapsed));
                 remaining=Math.max(0.0,remaining-elapsed);
+                if(distanceBudget<=1e-10) { setSpeed(vehicle,0.0); return 0.0; }
                 if(reached) return remaining;
             }
             return 0.0;
@@ -86,7 +101,10 @@ public final class RanrKernel {
         var vehicle=(msi.gama.metamodel.agent.IAgent)payload.get("vehicle");
         if(vehicle!=scope.getAgent()) throw new IllegalArgumentException("Vehicle scope required");
         double seconds=((Number)payload.get("seconds")).doubleValue();
-        return new PhysicalDriving(seconds).primDrive(scope);
+        double metres=payload.containsKey("distance_budget_metres")
+            ? ((Number)payload.get("distance_budget_metres")).doubleValue() : Double.POSITIVE_INFINITY;
+        if(Double.isNaN(metres)||metres<0.0) throw new IllegalArgumentException("Invalid native distance budget");
+        return new PhysicalDriving(seconds,metres).primDrive(scope);
     }
 
     private static IMap<String,Object> record(Map<?,?> source) {

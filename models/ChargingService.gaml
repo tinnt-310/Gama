@@ -31,7 +31,7 @@ global {
         if ev.request_id="" { return nil; }
         string recorded_intent <- ev.charging_intent_id;
         bool terminal <- event_type in ["completed","service_completed","no_feasible_station","voluntary_deferred","declined","abandoned","deadline_missed","stranded","unresolved"];
-        float event_at <- event_type="service_completed" ? ev.service_finish : time/60.0;
+        float event_at <- event_type="service_completed" ? ev.service_finish : ranr_event_minutes;
         if event_type="choice" { do ranr_intent_transition(ev,"travel",event_at); }
         if event_type="arrival" { do ranr_intent_transition(ev,"waiting",event_at); do ranr_queue_arrived(ev); }
         if event_type="service_started" { do ranr_intent_transition(ev,"charging",event_at); }
@@ -39,11 +39,11 @@ global {
             if (terminal_session_ids contains_key ev.request_id) { return nil; }
             terminal_session_ids[ev.request_id] <- true;
             do ranr_capture_attempt_energy(ev);
-            do ranr_terminal_intent_event(ev,event_type="service_completed" ? "completed" : event_type,event_type="service_completed" ? ev.service_finish : time/60.0);
-            ranr_terminal_events << ["request_id"::ev.request_id,"key"::ev.ranr_demand_key,"at"::(event_type="service_completed" ? ev.service_finish : time/60.0),
+            do ranr_terminal_intent_event(ev,event_type="service_completed" ? "completed" : event_type,event_type="service_completed" ? ev.service_finish : ranr_event_minutes);
+            ranr_terminal_events << ["request_id"::ev.request_id,"key"::ev.ranr_demand_key,"at"::(event_type="service_completed" ? ev.service_finish : ranr_event_minutes),
             "status"::(event_type="service_completed" ? "completed" : event_type),"energy"::ev.delivered_energy,"waiting"::ev.waiting_time,"travel"::ev.ranr_travel_min,"charging"::ev.ranr_charge_elapsed];
         }
-        session_events << ["request_id"::ev.request_id,"token"::ev.ranr_token,"leg"::ev.ranr_leg,"event"::event_type,"time_min"::(event_type="service_completed" ? ev.service_finish : time/60.0),"energy_kwh"::ev.delivered_energy,"waiting_min"::ev.waiting_time,"travel_m"::ev.total_distance,
+        session_events << ["request_id"::ev.request_id,"token"::ev.ranr_token,"leg"::ev.ranr_leg,"event"::event_type,"time_min"::(event_type="service_completed" ? ev.service_finish : ranr_event_minutes),"energy_kwh"::ev.delivered_energy,"waiting_min"::ev.waiting_time,"travel_m"::ev.total_distance,
             "station_sid"::(ev.current_station=nil ? -1 : ev.current_station.ranr_sid),"port_id"::ev.ranr_port_id,"vehicle_id"::ev.mobility_id,"soc"::ev.battery_level,"target_soc"::ev.soc_session_target,"intent_id"::recorded_intent,"port_kw"::float(ev.charge_port_rate),"ev_limit_kw"::ev.ranr_max_kw];
     }
 }
@@ -139,18 +139,18 @@ species charging_station parent:ranr_station_agent {
         if ev = nil or dead(ev) or ev.current_station != self or !(ev.session_state in ["requested","assigned","en_route"]) { return nil; }
         if ev.arrival_time >= 0.0 { return nil; }
         if closest_intersection != nil and ev.location distance_to closest_intersection.location >= 2.0 { return nil; }
-        if ev.station_arrival_due > time / 60.0 + 1e-10 { return nil; }
+        if ev.station_arrival_due > ranr_event_minutes + 1e-10 { return nil; }
         if ev.charging_intent_id!="" {
             ev.requested_energy <- ev.delivered_energy+max(0.0,ev.soc_session_target-ev.battery_level)*battery_capacity_kwh/100.0;
             ask world { do ranr_session_energy_changed(ev,"arrival_soc"); }
         }
         // Reconcile forecast energy with actual arrival SOC only after removing inbound.
         // Frozen optimization coefficients remain in the exported batch snapshot.
-        if ranr_calibrating and time/60.0>=ranr_warmup and ranr_energy_width>0.0 {
+        if ranr_calibrating and ranr_event_minutes>=ranr_warmup and ranr_energy_width>0.0 {
             float fraction <- ev.requested_energy/ranr_energy_width-floor(ev.requested_energy/ranr_energy_width);
             ranr_energy_observed_fractions << fraction;
         }
-        ev.arrival_time <- time / 60.0;
+        ev.arrival_time <- ranr_event_minutes;
         ranr_arrival_times << ev.arrival_time;
         // The EV deliberately presents its protocol token on physical arrival.
         if ev.ranr_token!="" {
@@ -194,7 +194,7 @@ species charging_station parent:ranr_station_agent {
             ev.charge_rate <- min(rate*ranr_capacity_factor,ev.ranr_max_kw);
             ev.is_charging <- true;
             ev.session_state <- "charging";
-            ev.service_start <- time / 60.0;
+            ev.service_start <- ranr_event_minutes;
             ev.ranr_last_integrated <- ev.service_start;
             ev.waiting_time <- ev.ranr_previous_wait+ev.service_start-ev.arrival_time;
             total_waiting_time <- total_waiting_time + ev.waiting_time;
@@ -415,7 +415,7 @@ species elecar parent: vehicle {
         if !(session_state in ["requested","deferred"]) or destination_station = nil { return nil; }
         current_station <- destination_station;
         actual_chosen_station <- destination_station;
-        commit_time <- time/60.0;
+        commit_time <- ranr_event_minutes;
         total_distance <- 0.0;
         assigned_eta <- predicted_eta;
         do reserve_route_energy(predicted_energy);
@@ -435,7 +435,7 @@ species elecar parent: vehicle {
         ranr_issuer <- -1; ranr_leg <- 0; ranr_unavailable_sids <- []; ranr_token <- ""; ranr_charge_elapsed <- 0.0; ranr_previous_wait <- 0.0; ranr_travel_min <- 0.0;
         session_state <- "requested";
         needs_charging <- true;
-        request_time <- time / 60.0;
+        request_time <- ranr_event_minutes;
         ranr_attempt_initial_battery_kwh <- battery_level*battery_capacity_kwh/100.0;
         ranr_attempt_initial_metres <- ranr_lifetime_metres;
         ranr_attempt_initial_charged_kwh <- ranr_lifetime_charged_kwh;
@@ -467,7 +467,7 @@ species elecar parent: vehicle {
         ask current_station { do enqueue_arrival(myself); }
     }
     action stop_charging {
-        if session_state != "charging" or !completion_pending or time/60.0 + 1e-10 < service_finish { return nil; }
+        if session_state != "charging" or !completion_pending or ranr_event_minutes + 1e-10 < service_finish { return nil; }
         session_state <- "completed";
         ask world { do record_event(myself, "service_completed"); }
         ask current_station {
@@ -503,38 +503,53 @@ species elecar parent: vehicle {
         current_station <- nil;
         charge_rate <- 0.0;
     }
-    reflex cease when: battery_level <= 0 and !is_charging and !ranr_stranded {
+    reflex cease when: battery_level <= 0 and !is_charging and !ranr_stranded { do ranr_cease; }
+    action ranr_cease {
+        if battery_level>0.0 or is_charging or ranr_stranded { return nil; }
         do cancel_request("stranded");
         lost_car_location << location;
         batter_insufficient <- batter_insufficient + 1;
         do unregister; final_target <- nil; ranr_stranded <- true;
     }
-    reflex move when: final_target != nil and battery_level > 0 and !is_charging {
+    reflex move {
+        ranr_motion_armed <- final_target!=nil and battery_level>0.0 and !is_charging and !ranr_stranded;
+        if !ranr_coupled_physics and ranr_motion_armed { do ranr_move_interval(step,time); }
+    }
+    action ranr_move_interval(float seconds,float physical_begin) {
+        if final_target=nil or battery_level<=0.0 or is_charging or ranr_stranded { return nil; }
         if !world.ranr_allow_mobility(self) { speed <- 0.0; return nil; }
+        if ranr_coupled_physics and ranr_replan_pending and ranr_at_replan_node { return nil; }
         float movement_started <- machine_time;
         float previous_remaining <- remaining_trip_metres();
         max_speed <- (ele_car_speed #km / #h) * world.road_speed_factor(road(current_road));
         // A nearly empty battery cannot fund more distance than one native step.
-        max_speed <- min(max_speed,battery_level*battery_capacity_kwh*10.0/(max(1e-12,consumption_kwh_km)*step));
+        max_speed <- min(max_speed,battery_level*battery_capacity_kwh*10.0/(max(1e-12,consumption_kwh_km)*seconds));
         speed <- min(speed,max_speed);
-        bool ranr_drive_completed <- ranr_kernel_drive(self);
+        bool ranr_drive_completed <- false;
+        if ranr_coupled_physics {
+            map<string,unknown> input <- []; input["vehicle"] <- self; input["seconds"] <- seconds;
+            input["distance_budget_metres"] <- consumption_kwh_km>0.0 ? battery_level*battery_capacity_kwh*10.0/consumption_kwh_km : 1e100;
+            ranr_drive_completed <- ranr_kernel_drive_for(input);
+            ranr_physical_drive_calls <- ranr_physical_drive_calls+1;
+        } else { ranr_drive_completed <- ranr_kernel_drive(self); }
         float travelled <- max(0.0,previous_remaining - remaining_trip_metres());
         ranr_lifetime_metres <- ranr_lifetime_metres+travelled;
         battery_level <- max(0.0,battery_level - 100.0 * consumption_kwh_km * travelled / (1000.0 * battery_capacity_kwh));
-        if needs_charging { total_distance <- total_distance + travelled; if ranr_enabled { ranr_travel_min <- ranr_travel_min+step/60.0; } }
+        if needs_charging { total_distance <- total_distance + travelled; if ranr_enabled { ranr_travel_min <- ranr_travel_min+seconds/60.0; } }
+        if ranr_coupled_physics and battery_level<1e-10 { battery_level <- 0.0; }
         if ranr_enabled { ranr_movement_ms <- ranr_movement_ms+machine_time-movement_started; }
-        if ranr_replan_pending and ranr_at_replan_node {
-            ask world { do ranr_commit_replan(myself,(time+step)/60.0); }
+        if !ranr_coupled_physics and ranr_replan_pending and ranr_at_replan_node {
+            ask world { do ranr_commit_replan(myself,(physical_begin+seconds)/60.0); }
         }
         if ranr_road_clear_pending and ranr_at_replan_node {
             do unregister; final_target <- nil;
             ranr_road_clear_pending <- false; ranr_at_replan_node <- false; activity_prepared <- false;
         }
         if needs_charging and current_station != nil and final_target = nil and travelled > 0.0 {
-            station_arrival_due <- (time + step) / 60.0;
+            station_arrival_due <- (physical_begin+seconds)/60.0;
         }
         if activity_in_progress and final_target=nil and travelled>0.0 {
-            activity_arrival_due <- (time+step)/60.0;
+            activity_arrival_due <- (physical_begin+seconds)/60.0;
         }
         if final_target = nil { do unregister; }
         shift_pt <- compute_position();
@@ -547,12 +562,8 @@ species elecar parent: vehicle {
     reflex personal_activity when:!ranr_stranded and !empty(activity_schedule) {
         do advance_personal_activity;
     }
-    action advance_personal_activity {
-        // A cancelled charging trip can still own a road segment. Native
-        // compute_path projects location onto its source vertex; wait for the
-        // driving callback to reach that vertex and clear the pending route.
-        if ranr_road_clear_pending or ranr_replan_pending { return nil; }
-        float at <- time/60.0;
+    action ranr_reconcile_activity_arrival {
+        float at <- ranr_event_minutes;
         if activity_in_progress {
             if final_target=nil {
                 if at+1e-10<activity_arrival_due { return nil; }
@@ -568,6 +579,14 @@ species elecar parent: vehicle {
             }
             return nil;
         }
+    }
+    action advance_personal_activity {
+        // A cancelled charging trip can still own a road segment. Native
+        // compute_path projects location onto its source vertex; wait for the
+        // driving callback to reach that vertex and clear the pending route.
+        if ranr_road_clear_pending or ranr_replan_pending { return nil; }
+        float at <- ranr_event_minutes;
+        if activity_in_progress { do ranr_reconcile_activity_arrival; return nil; }
         if needs_charging or is_charging or at<activity_hold_until or activity_cursor>=length(activity_schedule) { return nil; }
         map<string,unknown> activity <- activity_schedule[activity_cursor];
         if at<float(activity["at"]) { return nil; }

@@ -37,6 +37,8 @@ class RunConfig:
     initial_hour: float = 0
     ev_speed_kmh: float = 30
     car_speed_kmh: float = 50
+    coupled_physics: bool = False
+    physical_substep_seconds: float = 1.0
     step_seconds: float = 60
     samples: int = 32
     background_cars: int = ENVIRONMENT["cars"]
@@ -74,6 +76,10 @@ class RunConfig:
     timeout_seconds: float = 21600
 
     def __post_init__(self):
+        if type(self.coupled_physics) is not bool or not math.isfinite(self.physical_substep_seconds) or not 0 < self.physical_substep_seconds <= 1:
+            raise ValueError("Invalid physical clock")
+        if self.coupled_physics and not self.development:
+            raise ValueError("Experimental physical clock has no canonical acceptance")
         if self.calibration_import_certificate and not self.calibration:
             raise ValueError('A calibration import certificate requires its original calibration')
         if self.objective_config_hash != OBJECTIVE_CONFIG_HASH or ENVIRONMENT["objective_config_hash"] != OBJECTIVE_CONFIG_HASH:
@@ -616,6 +622,8 @@ def run(
                 "charge_efficiency": config.charge_efficiency,
                 "have_rush": config.rush_enabled,
                 "rush_extra_percent": config.rush_extra_percent,
+                "ranr_coupled_physics": config.coupled_physics,
+                "ranr_physical_substep": config.physical_substep_seconds,
                 "step": config.step_seconds,
                 "initial_hour": config.initial_hour,
                 "ranr_ev_speed": config.ev_speed_kmh,

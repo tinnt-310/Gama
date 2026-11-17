@@ -17,7 +17,8 @@ global {
     action ranr_report_progress(string phase) {
         // Observability only: actual native counters, never a simulation checkpoint.
         save ["schema"::1,"phase"::phase,"cycle"::cycle,"simulated_minutes"::(time/60.0),
-            "step_seconds"::step,"request_id"::ranr_progress_request_id,
+            "step_seconds"::step,"coupled_physics"::ranr_coupled_physics,"physical_substep_seconds"::ranr_physical_substep,
+            "decision_clock"::"world_tick","p2p_clock"::"world_tick_epoch","event_clock"::(ranr_coupled_physics ? "physical_boundary" : "world_tick"),"request_id"::ranr_progress_request_id,
             "completed_requests"::ranr_progress_requests,"queue_calls"::ranr_queue_calls,
             "scenario_generations"::ranr_scenario_generations]
             to:ranr_output+"/native_progress.json" format:"json";
@@ -58,7 +59,8 @@ global {
         // Rendering and icon size are intentionally adjustable while running.
         return ranr_record(["enabled"::ranr_enabled,"method"::ranr_method,"case"::ranr_case,
             "seed"::float(seed),"rng"::rng,"master_seed"::ranr_master_seed,"mobility_seed"::mobility_master_seed,
-            "step_seconds"::step,"warmup_minutes"::ranr_warmup,"measure_minutes"::ranr_measure,"deadline_minutes"::ranr_deadline,
+            "step_seconds"::step,"coupled_physics"::ranr_coupled_physics,"physical_substep_seconds"::ranr_physical_substep,
+            "decision_clock"::"world_tick","p2p_clock"::"world_tick_epoch","event_clock"::(ranr_coupled_physics ? "physical_boundary" : "world_tick"),"warmup_minutes"::ranr_warmup,"measure_minutes"::ranr_measure,"deadline_minutes"::ranr_deadline,
             "initial_hour"::initial_hour,"schedule_start_hour"::schedule_start_hour,
             "ev_speed_kmh"::ranr_ev_speed,"car_speed_kmh"::ranr_car_speed,"live_ev_speed"::ele_car_speed,"live_car_speed"::car_speed,
             "cars"::cars,"private_evs"::privates,"electric_taxis"::taxis,"rush_enabled"::have_rush,"rush_extra_percent"::rush_extra_percent,
@@ -75,6 +77,56 @@ global {
             "parameters"::copy(ranr_parameters),"development"::ranr_development,"gui_preview"::ranr_gui_preview,"trace"::ranr_trace,
             "calibrating"::ranr_calibrating,"collect_gui"::ranr_collect_gui,"collection_seed"::ranr_collection_seed,
             "environment_version"::ranr_environment_version,"objective_version"::ranr_objective_version,"observation_version"::ranr_observation_version]);
+    }
+    action ranr_reconcile_physical_events {
+        float at <- ranr_event_minutes;
+        do ranr_apply_outages(at);
+        loop station over:ranr_stations { ask station { do ranr_advance_service(at); do process_queue; } }
+        do ranr_collect_terminal_events;
+        loop ev over:copy(ev_population) {
+            ask ev { do ranr_cease; do ranr_reconcile_activity_arrival; }
+            if ranr_demands contains_key ev.request_id and !(ranr_outcomes contains_key ev.request_id) {
+                if ev.session_state="completed" { do ranr_finalize(ev,"completed",ev.service_finish); }
+                else if ev.session_state="stranded" { do ranr_finalize(ev,"stranded",at); }
+            }
+        }
+        loop ev over:(ev_population where (each.session_state="en_route" and each.current_station!=nil and each.final_target=nil and each.station_arrival_due<=at+1e-10)) sort_by each.ranr_demand_key {
+            ask ev { do start_charging; }
+        }
+    }
+    action ranr_advance_physics(float until_seconds) {
+        assert ranr_physical_substep>0.0 and ranr_physical_substep<=1.0;
+        assert until_seconds>=ranr_physics_until-1e-8;
+        // Fixed, stable fleet order within the world interval; all actors advance
+        // by one shared <=1 s interval before any actor gets a second interval.
+        list<vehicle> actors <- (agents of_generic_species vehicle) where each.ranr_motion_armed;
+        loop while:ranr_physics_until<until_seconds-1e-8 {
+            float begin <- ranr_physics_until;
+            ranr_physical_event_at <- begin/60.0;
+            do ranr_reconcile_physical_events;
+            float grid_end <- (floor((begin+1e-8)/ranr_physical_substep)+1.0)*ranr_physical_substep;
+            float seconds <- min(grid_end-begin,until_seconds-begin);
+            // Split at exact exogenous outage/service boundaries, including port
+            // release, so queued jobs may start before the next whole second.
+            loop outage over:ranr_outage_schedule where (!bool(each["applied"]) and float(each["at"])*60.0>begin+1e-8) {
+                seconds <- min(seconds,float(outage["at"])*60.0-begin);
+            }
+            loop station over:ranr_stations where (!empty(each.charging_vehicles)) {
+                map<string,unknown> forecast <- ranr_service_schedule(station.ranr_physical_powers(),station.ranr_active_jobs(),station.ranr_aggregate_limit(),seconds/60.0);
+                loop finish over:list<float>(forecast["finishes"]) where (each>1e-10) { seconds <- min(seconds,finish*60.0); }
+            }
+            assert seconds>0.0 and seconds<=1.0;
+            loop v over:actors {
+                if !dead(v) and v.ranr_motion_armed {
+                    ask v { do ranr_move_interval(seconds,begin); }
+                }
+            }
+            ranr_physics_until <- begin+seconds;
+            ranr_physical_event_at <- ranr_physics_until/60.0;
+            ranr_physical_substeps <- ranr_physical_substeps+1;
+            do ranr_reconcile_physical_events;
+        }
+        ranr_physical_event_at <- -1.0;
     }
     action ranr_before_finish {
         // Entry-point models can flush their own statistics before completion is sealed.
@@ -108,6 +160,9 @@ global {
         }
     }
     action ranr_replan_events(float at) {
+        if ranr_coupled_physics {
+            loop ev over:ev_population where (each.ranr_replan_pending and each.ranr_at_replan_node) { do ranr_commit_replan(ev,at); }
+        }
         loop ev over:ev_population where (each.needs_charging and each.session_state in ["en_route","waiting"]) {
             charging_station destination <- ev.current_station;
             bool observed_outage <- false;
@@ -254,7 +309,8 @@ global {
         save "request_id,at,reason,required_kwh,target_soc,soc\n" to:ranr_output+"/demand_energy_updates.csv" format:"text";
         do ranr_initialize_fleet;
         map<string,unknown> run_configuration <- ["backend"::"GAMA","run_id"::ranr_run_id,"method"::ranr_method,"case"::ranr_case,
-            "seed"::seed,"initial_hour"::initial_hour,"step_seconds"::step,"warmup_minutes"::ranr_warmup,"measure_minutes"::ranr_measure,
+            "seed"::seed,"initial_hour"::initial_hour,"step_seconds"::step,"coupled_physics"::ranr_coupled_physics,"physical_substep_seconds"::ranr_physical_substep,
+            "decision_clock"::"world_tick","p2p_clock"::"world_tick_epoch","event_clock"::(ranr_coupled_physics ? "physical_boundary" : "world_tick"),"warmup_minutes"::ranr_warmup,"measure_minutes"::ranr_measure,
             "deadline_minutes"::ranr_deadline,"scenarios"::ranr_samples,"development"::ranr_development,"gui_preview"::ranr_gui_preview_active,"environment_version"::ranr_environment_version,"calibrating"::ranr_calibrating,
             "initial_private_cars"::length(car),"initial_private_evs"::length(private_ev),"initial_electric_taxis"::length(taxi_ev),
             "calibration_source"::ranr_calibration_source,"parameters"::ranr_parameters,
@@ -437,7 +493,7 @@ global {
             updated_demand["energy"] <- ev.requested_energy;
             ranr_demands[ev.request_id] <- updated_demand;
         }
-        save ev.request_id+","+time/60.0+","+reason+","+ev.requested_energy+","+ev.soc_session_target+","+ev.battery_level+"\n" to:ranr_output+"/demand_energy_updates.csv" format:"text" rewrite:false;
+        save ev.request_id+","+ranr_event_minutes+","+reason+","+ev.requested_energy+","+ev.soc_session_target+","+ev.battery_level+"\n" to:ranr_output+"/demand_energy_updates.csv" format:"text" rewrite:false;
     }
     // Capture native battery facts before closing an intent or censoring a request.
     // Route reservations remain forecasts until physical arrival reconciles SOC.
@@ -650,6 +706,9 @@ global {
     }
     reflex ranr_tick when: ranr_enabled and !ranr_done {
         if !ranr_initialized { do ranr_initialize; if !ranr_initialized { return nil; } }
+        // Settle the preceding interval before policy observes time t.
+        // Movement arms are captured at each original agent movement reflex.
+        if ranr_coupled_physics { do ranr_advance_physics(time); }
         float at <- time/60.0; ranr_tick_epoch <- ranr_tick_epoch+1;
         if cycle=0 or at>=ranr_next_flush { do ranr_report_progress("tick_begin"); }
         do ranr_apply_outages(at);

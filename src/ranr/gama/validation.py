@@ -299,6 +299,11 @@ def validate_suite(compile_models=True,workers=2):
         run_model('models/tests/RanrActivityChronologyTests.gaml','activity_chronology',
             int(120/dt)+1,'RANR_ACTIVITY_CHRONOLOGY_PASS',parameters={
                 'step':('FLOAT',dt),'fixture_output':('STRING',str(evidence/f'activity_chronology_{dt}.json'))})
+    for case,horizon in [("Following",240),("Activity",120),("Service",60),("Intersection",60),("Stranding",60),("Stationary",240),("Multilane",240)]:
+        for dt in (1,5,10,30,60):
+            run_model(f"models/tests/RanrPhysicalClock{case}Tests.gaml",f"physical_clock_{case.lower()}",
+                int(horizon/dt)+1,f"RANR_PHYSICAL_CLOCK_{case.upper()}_PASS",parameters={
+                    "step":("FLOAT",dt),"fixture_output":("STRING",str(evidence/f"physical_clock_{case}_{dt}.json"))},seed=900101)
     write_json(OUTPUT/'validation_progress.json',dict(source=frozen,completed_fixtures=0,
         registered_fixtures=len(requests),phase='native_fixtures',updated_at=time.time()))
     resources=ordered_map(execute_fixture,list(enumerate(requests)),workers)

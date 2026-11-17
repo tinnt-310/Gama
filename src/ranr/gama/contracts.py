@@ -464,7 +464,11 @@ def rescore_components(components):
 
 
 def validate_configuration(actual, config):
-    """GUI/Headless equivalence, including declared primary-scenario overrides."""
+    """GUI/headless identity, including explicit experimental clock metadata."""
+    if config.get("coupled_physics", False):
+        expected_clock = {"coupled_physics": True, "physical_substep_seconds": config["physical_substep_seconds"], "decision_clock": "world_tick", "p2p_clock": "world_tick_epoch", "event_clock": "physical_boundary"}
+        if any(actual.get(k) != v for k, v in expected_clock.items()):
+            raise ValueError("Physical clock identity mismatch")
     expected = dict(config)
     case = expected.get("case", "normal")
     if case in {"low_compliance", "combined"}: expected["compliance"] = .2

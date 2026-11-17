@@ -3,6 +3,14 @@ model mobility
 global {
     float step <- 1.0 #s;
     bool keyed_driving <- false;
+    bool ranr_coupled_physics <- false;
+    float ranr_physical_substep <- 1.0;
+    // Explicit event context; never assign to GAMA time/step/cycle.
+    float ranr_physical_event_at <- -1.0;
+    float ranr_event_minutes -> ranr_physical_event_at>=0.0 ? ranr_physical_event_at : time/60.0;
+    float ranr_physics_until <- 0.0;
+    int ranr_physical_substeps <- 0;
+    int ranr_physical_drive_calls <- 0;
     float mobility_master_seed <- -1.0;
     float mobility_seed -> mobility_master_seed>=0.0 ? mobility_master_seed : float(seed);
     bool mobility_cache_distances <- true;
@@ -87,6 +95,9 @@ species road schedules: (keyed_driving ? [] : list(road)) skills: [road_skill] {
 
 species vehicle skills: [driving] parallel:false {
     int mobility_id <- index;
+    // Armed at the original movement reflex: activities prepared later cannot
+    // depart retroactively in that interval. Re-armed once per world tick.
+    bool ranr_motion_armed <- false;
     bool ranr_inbound <- false;
     bool ranr_stranded <- false;
     bool ranr_energy_hold <- false;
@@ -281,10 +292,20 @@ species vehicle skills: [driving] parallel:false {
         }
     }
 
-    reflex move when: final_target != nil and !ranr_stranded {
+    reflex move {
+        ranr_motion_armed <- final_target!=nil and !ranr_stranded;
+        if !ranr_coupled_physics and ranr_motion_armed { do ranr_move_interval(step,time); }
+    }
+    action ranr_move_interval(float seconds,float physical_begin) {
+        if final_target=nil or ranr_stranded { return nil; }
         float prior_metres <- remaining_trip_metres();
         max_speed <- (mobility_nominal_speed #km / #h) * world.road_speed_factor(road(current_road));
-        bool ranr_drive_completed <- ranr_kernel_drive(self);
+        bool ranr_drive_completed <- false;
+        if ranr_coupled_physics {
+            map<string,unknown> input <- []; input["vehicle"] <- self; input["seconds"] <- seconds;
+            ranr_drive_completed <- ranr_kernel_drive_for(input);
+            ranr_physical_drive_calls <- ranr_physical_drive_calls+1;
+        } else { ranr_drive_completed <- ranr_kernel_drive(self); }
         ranr_lifetime_metres <- ranr_lifetime_metres+max(0.0,prior_metres-remaining_trip_metres());
         if (final_target = nil) {
             do unregister;
