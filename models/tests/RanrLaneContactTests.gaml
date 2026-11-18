@@ -3,7 +3,7 @@ import "../ranr/Runtime.gaml"
 global {
  geometry shape <- rectangle(1500,100); float step <- 60.0;
  bool keyed_driving <- true; bool ranr_coupled_physics <- true;
- string fixture_output <- ""; bool fixture_expect_safe <- false;
+ string fixture_output <- ""; bool fixture_expect_safe <- true;
  car lead; car follower; car obstacle;
  init {
   ranr_done <- true;

@@ -57,6 +57,21 @@ public final class RanrKernel {
                 first=false;
                 if(distanceBudget<=1e-10) { setSpeed(vehicle,0.0); return 0.0; }
                 double interval=Math.min(1.0,remaining);
+                // Native lane selection can admit a positive but small gap.
+                // A single ballistic second may still consume that entire gap
+                // before IDM is re-evaluated (the full-fleet counterexample
+                // closes .914127m into a .893806m gap). The leader is stationary
+                // during this sequential native call. Bound each integration
+                // slice by half the observed free gap, using a conservative
+                // upper bound on displacement, then re-evaluate the SAME IDM
+                // equation above. No position clamp, teleport, or RNG draw.
+                double gap=initialGap-(initialRemaining-getDistanceToCurrentTarget(vehicle));
+                if(Double.isFinite(gap) && gap>0.0) {
+                    double speed=getSpeed(vehicle),positiveAcceleration=Math.max(0.0,acceleration);
+                    double root=Math.sqrt(speed*speed+positiveAcceleration*gap);
+                    double denominator=speed+root;
+                    if(denominator>0.0) interval=Math.min(interval,gap/denominator);
+                }
                 // Desired speed is not a hard displacement cap under IDM.
                 // Limit elapsed native motion to the distance the battery funds.
                 double v=getSpeed(vehicle);

@@ -310,6 +310,11 @@ def validate_suite(compile_models=True,workers=2):
         run_model("models/tests/RanrMobilShortIntervalTests.gaml","mobil_short_intervals",1,
             "RANR_MOBIL_SHORT_INTERVAL_PASS",parameters={"step":("FLOAT",dt),
             "fixture_output":("STRING",str(evidence/f"mobil_short_{dt}.json"))},seed=900101)
+    for dt in (1,5,10,30,60):
+        run_model('models/tests/RanrLaneContactTests.gaml','lane_contact_audit',1,
+            'RANR_LANE_CONTACT_AUDIT_PASS',parameters={'step':('FLOAT',dt),
+            'fixture_output':('STRING',str(evidence/f'lane_contact_{dt}.json')),
+            'fixture_expect_safe':('BOOL',True)},seed=900101)
     write_json(OUTPUT/'validation_progress.json',dict(source=frozen,completed_fixtures=0,
         registered_fixtures=len(requests),phase='native_fixtures',updated_at=time.time()))
     resources=ordered_map(execute_fixture,list(enumerate(requests)),workers)
