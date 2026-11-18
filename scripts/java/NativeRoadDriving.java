@@ -24,11 +24,12 @@ import simtools.gaml.extensions.traffic.driving.RoadSkill;
 /** Native GAMA road traversal with a time-consistent admission condition. */
 public class NativeRoadDriving extends DrivingSkill {
     private final double explicitInterval;
-    public NativeRoadDriving() { explicitInterval=Double.NaN; }
-    public NativeRoadDriving(double seconds) {
-        if(!Double.isFinite(seconds)||seconds<=0.0)
+    private final double physicalBegin;
+    public NativeRoadDriving() { explicitInterval=Double.NaN; physicalBegin=Double.NaN; }
+    public NativeRoadDriving(double seconds,double begin) {
+        if(!Double.isFinite(seconds)||seconds<0.0||!Double.isFinite(begin)||begin<0.0)
             throw new IllegalArgumentException("Finite positive driving interval required");
-        explicitInterval=seconds;
+        explicitInterval=seconds; physicalBegin=begin;
     }
 
     // The public native MOBIL API resides in a non-exported OSGi package. Resolve
@@ -65,6 +66,16 @@ public class NativeRoadDriving extends DrivingSkill {
         return speed*elapsed+0.5*acceleration*elapsed*elapsed>0.0;
     }
     @Override public boolean primDrive(IScope scope) {
+        if(Double.isNaN(explicitInterval)) return driveInterval(scope);
+        NativeMobil.observeClock(scope.getAgent(),physicalBegin);
+        try { return explicitInterval==0.0 ? true : driveInterval(scope); }
+        finally { NativeMobil.observeClock(scope.getAgent(),physicalBegin+explicitInterval); }
+    }
+    private Map.Entry<?,?> physicalChoice(IScope scope,IAgent v,IAgent road,int lane,double remaining) {
+        return Double.isNaN(explicitInterval) ? chooseLane(scope,v,road,lane)
+            : NativeMobil.chooseLane(scope,v,road,lane,physicalBegin+explicitInterval-remaining,remaining);
+    }
+    private boolean driveInterval(IScope scope) {
         if(GamaExecutorService.CONCURRENCY_SPECIES.getValue())
             throw GamaRuntimeException.error("Driving agents cannot be scheduled in parallel.",scope);
         IAgent vehicle=scope.getAgent();
@@ -107,7 +118,7 @@ public class NativeRoadDriving extends DrivingSkill {
                 laneArguments.put("new_road",ConstantExpressionDescription.create(road));
                 choose.setRuntimeArgs(scope,laneArguments);
                 int requested=(Integer)choose.executeOn(scope);
-                choice=chooseLane(scope,vehicle,road,requested);
+                choice=physicalChoice(scope,vehicle,road,requested,remaining);
                 if(choice==null) return false;
                 double acceleration=((Number)choice.getValue()).doubleValue();
                 if(!canAdvance(getSpeed(vehicle),acceleration,remaining)) {
@@ -133,7 +144,7 @@ public class NativeRoadDriving extends DrivingSkill {
                 unregister(scope,vehicle);
                 RoadSkill.register(scope,vehicle,road,((Number)choice.getKey()).intValue());
             } else {
-                choice=chooseLane(scope,vehicle,getCurrentRoad(vehicle),getLowestLane(vehicle));
+                choice=physicalChoice(scope,vehicle,getCurrentRoad(vehicle),getLowestLane(vehicle),remaining);
                 if(choice==null) return false;
             }
             remaining=moveAcrossSegments(scope,((Number)choice.getValue()).doubleValue(),

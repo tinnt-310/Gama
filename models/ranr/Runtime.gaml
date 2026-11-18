@@ -94,6 +94,7 @@ global {
             ask ev { do start_charging; }
         }
     }
+    action ranr_physical_boundary_observed {}
     action ranr_advance_physics(float until_seconds) {
         assert ranr_physical_substep>0.0 and ranr_physical_substep<=1.0;
         assert until_seconds>=ranr_physics_until-1e-8;
@@ -105,7 +106,7 @@ global {
             ranr_physical_event_at <- begin/60.0;
             do ranr_reconcile_physical_events;
             float grid_end <- (floor((begin+1e-8)/ranr_physical_substep)+1.0)*ranr_physical_substep;
-            float seconds <- min(grid_end-begin,until_seconds-begin);
+            float seconds <- min(ranr_physical_substep,min(grid_end-begin,until_seconds-begin));
             // Split at exact exogenous outage/service boundaries, including port
             // release, so queued jobs may start before the next whole second.
             loop outage over:ranr_outage_schedule where (!bool(each["applied"]) and float(each["at"])*60.0>begin+1e-8) {
@@ -125,6 +126,7 @@ global {
             ranr_physical_event_at <- ranr_physics_until/60.0;
             ranr_physical_substeps <- ranr_physical_substeps+1;
             do ranr_reconcile_physical_events;
+            do ranr_physical_boundary_observed;
         }
         ranr_physical_event_at <- -1.0;
     }

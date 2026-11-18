@@ -41,9 +41,15 @@ global {
  reflex observe {
   do ranr_advance_physics(time);
   float physical_gap <- audit_lead.location.x-audit_follow.location.x-(audit_lead.vehicle_length+audit_follow.vehicle_length)/2.0;
-  assert physical_gap>=0.0;
+  // Signed longitudinal gap to the original leader is not a collision
+  // predicate on a multi-lane road: a vehicle may pass in another lane.
+  bool shared_lanes <- audit_follow.lowest_lane<audit_lead.lowest_lane+audit_lead.num_lanes_occupied and
+   audit_lead.lowest_lane<audit_follow.lowest_lane+audit_follow.num_lanes_occupied;
+  float body_gap <- abs(audit_lead.location.x-audit_follow.location.x)-(audit_lead.vehicle_length+audit_follow.vehicle_length)/2.0;
+  if audit_lead.current_road=audit_follow.current_road and shared_lanes { assert body_gap>=-1e-7; }
+
   if cycle=0 { assert abs(audit_lead.location.x-200.0)<1e-8 and abs(audit_follow.location.x-160.0)<1e-8; }
-  observations << ["seconds"::time,"lead_x"::audit_lead.location.x,"follow_x"::audit_follow.location.x,"gap"::(audit_lead.location.x-audit_follow.location.x-(audit_lead.vehicle_length+audit_follow.vehicle_length)/2.0),"follow_speed"::audit_follow.speed,"acceleration"::audit_follow.acceleration,"acceleration_text"::string(audit_follow.acceleration),"lane"::audit_follow.lowest_lane,"lead_lane"::audit_lead.lowest_lane,"leader_distance"::audit_follow.leading_distance];
+  observations << ["seconds"::time,"lead_x"::audit_lead.location.x,"follow_x"::audit_follow.location.x,"gap"::(audit_lead.location.x-audit_follow.location.x-(audit_lead.vehicle_length+audit_follow.vehicle_length)/2.0),"follow_speed"::audit_follow.speed,"acceleration"::audit_follow.acceleration,"acceleration_text"::string(audit_follow.acceleration),"lane"::audit_follow.lowest_lane,"lead_lane"::audit_lead.lowest_lane,"leader_distance"::audit_follow.leading_distance,"lc_elapsed"::audit_follow.time_since_lane_change,"lc_at"::audit_follow.ranr_last_lane_change_physical_seconds,"lc_count"::audit_follow.ranr_physical_lane_changes,"shared_lanes"::shared_lanes,"body_gap"::body_gap];
   if time>=240.0 {
    assert audit_lead.location.x>200.0 and audit_follow.location.x>160.0;
    if fixture_output!="" { save observations to:fixture_output format:"json"; }

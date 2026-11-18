@@ -17,7 +17,7 @@ public final class RanrKernel {
     private static final class PhysicalDriving extends NativeRoadDriving {
         private double distanceBudget=Double.POSITIVE_INFINITY;
         PhysicalDriving() { super(); }
-        PhysicalDriving(double seconds,double metres) { super(seconds); distanceBudget=metres; }
+        PhysicalDriving(double seconds,double metres,double begin) { super(seconds,begin); distanceBudget=metres; }
         // Re-evaluate the same native IDM equation during a long road interval.
         // Ballistic integration across an entire coarse tick can pass the leader
         // before IDM has another opportunity to brake. Geometry, road occupancy,
@@ -104,9 +104,18 @@ public final class RanrKernel {
         double metres=payload.containsKey("distance_budget_metres")
             ? ((Number)payload.get("distance_budget_metres")).doubleValue() : Double.POSITIVE_INFINITY;
         if(Double.isNaN(metres)||metres<0.0) throw new IllegalArgumentException("Invalid native distance budget");
-        return new PhysicalDriving(seconds,metres).primDrive(scope);
+        double begin=((Number)payload.get("physical_begin_seconds")).doubleValue();
+        try { return new PhysicalDriving(seconds,metres,begin).primDrive(scope); }
+        catch(IllegalArgumentException error) { throw msi.gama.runtime.exceptions.GamaRuntimeException.error(error.getMessage(),scope); }
     }
 
+    public static IMap<String,Object> clockState(IScope scope,msi.gama.metamodel.agent.IAgent vehicle) {
+        return record(Map.of("rng_usage",scope.getRandom().getUsage(),
+            "last_change",vehicle.getAttribute(NativeMobil.LAST_CHANGE),
+            "last_clock",vehicle.getAttribute(NativeMobil.LAST_CLOCK),
+            "lane_changes",vehicle.getAttribute(NativeMobil.CHANGES),
+            "elapsed",NativeRoadDriving.getTimeSinceLC(vehicle)));
+    }
     private static IMap<String,Object> record(Map<?,?> source) {
         IMap<String,Object> result=GamaMapFactory.create(Types.STRING,Types.NO_TYPE);
         for(var entry:source.entrySet())result.put(String.valueOf(entry.getKey()),entry.getValue());

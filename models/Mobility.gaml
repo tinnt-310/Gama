@@ -95,6 +95,9 @@ species road schedules: (keyed_driving ? [] : list(road)) skills: [road_skill] {
 
 species vehicle skills: [driving] parallel:false {
     int mobility_id <- index;
+    float ranr_last_lane_change_physical_seconds <- -1.0;
+    float ranr_lane_clock_observed_seconds <- -1.0;
+    int ranr_physical_lane_changes <- 0;
     // Armed at the original movement reflex: activities prepared later cannot
     // depart retroactively in that interval. Re-armed once per world tick.
     bool ranr_motion_armed <- false;
@@ -302,7 +305,7 @@ species vehicle skills: [driving] parallel:false {
         max_speed <- (mobility_nominal_speed #km / #h) * world.road_speed_factor(road(current_road));
         bool ranr_drive_completed <- false;
         if ranr_coupled_physics {
-            map<string,unknown> input <- []; input["vehicle"] <- self; input["seconds"] <- seconds;
+            map<string,unknown> input <- []; input["vehicle"] <- self; input["seconds"] <- seconds; input["physical_begin_seconds"] <- physical_begin;
             ranr_drive_completed <- ranr_kernel_drive_for(input);
             ranr_physical_drive_calls <- ranr_physical_drive_calls+1;
         } else { ranr_drive_completed <- ranr_kernel_drive(self); }

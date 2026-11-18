@@ -9,6 +9,26 @@ global {
  float initial_hour <- 6.0;
  string ranr_run_id <- "controlled_full_fleet_physics";
  string fixture_output <- "";
+ string fixture_trajectory <- "";
+ float fixture_last_snapshot <- -1.0;
+ action controlled_snapshot {
+  float physical <- ranr_physics_until;
+  if physical<=fixture_last_snapshot+1e-9 { return nil; }
+  string buffer <- "";
+  loop v over:ranr_city_vehicles {
+   buffer <- buffer+physical+","+v.mobility_id+","+v.location.x+","+v.location.y+","+v.speed+","+string(v.acceleration)+","+
+    v.lowest_lane+","+v.num_lanes_occupied+","+(v.current_road=nil ? -1 : v.current_road.index)+","+
+    (v.current_road=nil ? 0.0 : v.distance_to_current_target)+","+v.ranr_lifetime_metres+","+
+    (v.is_ev ? elecar(v).battery_level : -1.0)+","+v.vehicle_length+","+
+    v.ranr_last_lane_change_physical_seconds+","+v.ranr_lane_clock_observed_seconds+","+v.time_since_lane_change+","+
+    v.ranr_physical_lane_changes+","+(v.final_target=nil)+","+v.ranr_motion_armed+"\n";
+  }
+  save buffer to:fixture_trajectory format:"text" rewrite:false;
+  map<string,unknown> clock_state <- ranr_kernel_clock_state(ranr_city_vehicles[0]);
+  save physical+","+clock_state["rng_usage"]+"\n" to:fixture_trajectory+".rng.csv" format:"text" rewrite:false;
+  fixture_last_snapshot <- physical;
+ }
+ action ranr_physical_boundary_observed { do controlled_snapshot; }
  string ranr_output <- "../../outputs/gama_ranr/full_fleet_clock_probe";
  list<map<string,unknown>> controlled_inputs <- [];
  action ranr_fleet_initialized {
@@ -28,7 +48,14 @@ global {
  // Override only in this diagnostic model: no policy/P2P/activity decisions.
  // Main production model retains its registered world-tick decisions unchanged.
  reflex ranr_tick {
-  if !ranr_initialized { do ranr_initialize; ranr_done <- true; ranr_enabled <- false; }
+  if !ranr_initialized {
+   do ranr_initialize; ranr_done <- true; ranr_enabled <- false;
+   assert fixture_trajectory!="";
+   save "physical_seconds,id,x,y,speed,acceleration,lane,lanes,road,remaining,metres,soc,length,last_change,last_clock,cooldown,lane_changes,route_complete,motion_armed\n"
+    to:fixture_trajectory format:"text";
+   save "physical_seconds,rng_usage\n" to:fixture_trajectory+".rng.csv" format:"text";
+   do controlled_snapshot;
+  }
   do ranr_advance_physics(time);
  }
  reflex observe when:time>=120.0 {
@@ -50,4 +77,4 @@ global {
   write "RANR_PHYSICAL_CLOCK_FULL_FLEET_PASS"; do pause;
  }
 }
-experiment "physical_clock_full_fleet" type:gui parent:"Run me" { parameter "fixture_output" var:fixture_output; }
+experiment "physical_clock_full_fleet" type:gui parent:"Run me" { parameter "fixture_output" var:fixture_output; parameter "fixture_trajectory" var:fixture_trajectory; }

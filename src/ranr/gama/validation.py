@@ -43,14 +43,12 @@ def run_model(model, experiment, steps, marker=None, parameters=None, seed=42, r
         def launch(args):
             measurement = base / f"resources_{len(resources)}.json"
             started = time.perf_counter()
-            result = subprocess.run(
-                ["/usr/bin/time", "-q", "-f", '{"cpu_user_seconds":%U,"cpu_system_seconds":%S,"max_rss_kib":%M}', "-o", str(measurement), sys.executable, str(ROOT / "scripts/gama.py"), *map(str, args)],
-                cwd=ROOT,
-                text=True,
-                stdout=subprocess.PIPE,
-                stderr=subprocess.STDOUT,
-            )
-            resources.append({**json.loads(measurement.read_text().splitlines()[-1]), "wall_seconds":time.perf_counter()-started,"phase":"xml" if args[0]=="-xml" else "simulation"})
+            command = ["/usr/bin/time", "-q", "-f", '{"cpu_user_seconds":%U,"cpu_system_seconds":%S,"max_rss_kib":%M}', "-o", str(measurement), sys.executable, str(ROOT / "scripts/gama.py"), *map(str, args)]
+            wall_started=time.time()
+            process=subprocess.Popen(command,cwd=ROOT,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
+            stdout=process.communicate()[0]
+            result=subprocess.CompletedProcess(command,process.returncode,stdout)
+            resources.append({**json.loads(measurement.read_text().splitlines()[-1]), "wall_seconds":time.perf_counter()-started,"phase":"xml" if args[0]=="-xml" else "simulation","pid":process.pid,"exit_code":process.returncode,"started_at":wall_started,"finished_at":time.time(),"command":command})
             if result.returncode:
                 raise RuntimeError(result.stdout)
             return result.stdout
@@ -304,6 +302,14 @@ def validate_suite(compile_models=True,workers=2):
             run_model(f"models/tests/RanrPhysicalClock{case}Tests.gaml",f"physical_clock_{case.lower()}",
                 int(horizon/dt)+1,f"RANR_PHYSICAL_CLOCK_{case.upper()}_PASS",parameters={
                     "step":("FLOAT",dt),"fixture_output":("STRING",str(evidence/f"physical_clock_{case}_{dt}.json"))},seed=900101)
+    for dt in (1,5,10,30,60):
+        for case in ("Elapsed","Reset"):
+            run_model(f"models/tests/RanrMobilClock{case}Tests.gaml",f"mobil_clock_{case.lower()}",int(240/dt)+1,
+                f"RANR_MOBIL_CLOCK_{case.upper()}_PASS",parameters={"step":("FLOAT",dt),
+                "fixture_output":("STRING",str(evidence/f"mobil_clock_{case}_{dt}.json"))},seed=900101)
+        run_model("models/tests/RanrMobilShortIntervalTests.gaml","mobil_short_intervals",1,
+            "RANR_MOBIL_SHORT_INTERVAL_PASS",parameters={"step":("FLOAT",dt),
+            "fixture_output":("STRING",str(evidence/f"mobil_short_{dt}.json"))},seed=900101)
     write_json(OUTPUT/'validation_progress.json',dict(source=frozen,completed_fixtures=0,
         registered_fixtures=len(requests),phase='native_fixtures',updated_at=time.time()))
     resources=ordered_map(execute_fixture,list(enumerate(requests)),workers)

@@ -527,7 +527,7 @@ species elecar parent: vehicle {
         speed <- min(speed,max_speed);
         bool ranr_drive_completed <- false;
         if ranr_coupled_physics {
-            map<string,unknown> input <- []; input["vehicle"] <- self; input["seconds"] <- seconds;
+            map<string,unknown> input <- []; input["vehicle"] <- self; input["seconds"] <- seconds; input["physical_begin_seconds"] <- physical_begin;
             input["distance_budget_metres"] <- consumption_kwh_km>0.0 ? battery_level*battery_capacity_kwh*10.0/consumption_kwh_km : 1e100;
             ranr_drive_completed <- ranr_kernel_drive_for(input);
             ranr_physical_drive_calls <- ranr_physical_drive_calls+1;
