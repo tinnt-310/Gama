@@ -147,8 +147,14 @@ public class NativeRoadDriving extends DrivingSkill {
                 choice=physicalChoice(scope,vehicle,getCurrentRoad(vehicle),getLowestLane(vehicle),remaining);
                 if(choice==null) return false;
             }
+            IAgent occupiedRoad=getCurrentRoad(vehicle);
+            int occupiedLane=getLowestLane(vehicle);
+            double physicalAt=physicalBegin+explicitInterval-remaining;
             remaining=moveAcrossSegments(scope,((Number)choice.getValue()).doubleValue(),
                 remaining,((Number)choice.getKey()).intValue());
+            if(!Double.isNaN(explicitInterval) && getCurrentRoad(vehicle)==occupiedRoad
+                    && getLowestLane(vehicle)!=occupiedLane)
+                NativeMobil.changedLane(vehicle,physicalAt);
         }
         return true;
     }

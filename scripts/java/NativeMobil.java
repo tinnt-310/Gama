@@ -106,7 +106,7 @@ public final class NativeMobil {
         vehicle.setAttribute(LAST_CLOCK,physicalSeconds);
         setTimeSinceLC(vehicle,Math.max(0.0,physicalSeconds-last));
     }
-    private static void changedLane(IAgent vehicle,double physicalSeconds) {
+    static void changedLane(IAgent vehicle,double physicalSeconds) {
         vehicle.setAttribute(LAST_CHANGE,physicalSeconds);
         Object count=vehicle.getAttribute(CHANGES);
         vehicle.setAttribute(CHANGES,count instanceof Number n ? n.intValue()+1 : 1);
@@ -269,11 +269,11 @@ public final class NativeMobil {
 			}
 		}
 
-		if (bestLowestLane != currentLowestLane) {
-            changedLane(vehicle,physicalSeconds);
-        } else {
-            observeClock(vehicle,physicalSeconds);
-        }
+        // Selection is a proposal. Native road admission may reject it, and
+        // choosing an entry lane is not a lateral change on an occupied road.
+        // The driving caller records the timestamp only after the native lane
+        // registry has actually changed on the same road.
+        observeClock(vehicle,physicalSeconds);
 		return new java.util.AbstractMap.SimpleImmutableEntry<>(bestLowestLane,bestAccel);
 	}
 }
