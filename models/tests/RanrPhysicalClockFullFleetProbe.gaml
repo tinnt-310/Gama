@@ -25,7 +25,7 @@ global {
   }
   save buffer to:fixture_trajectory format:"text" rewrite:false;
   map<string,unknown> clock_state <- ranr_kernel_clock_state(ranr_city_vehicles[0]);
-  save physical+","+clock_state["rng_usage"]+"\n" to:fixture_trajectory+".rng.csv" format:"text" rewrite:false;
+  save string(physical)+","+clock_state["rng_usage"]+"\n" to:fixture_trajectory+".rng.csv" format:"text" rewrite:false;
   fixture_last_snapshot <- physical;
  }
  action ranr_physical_boundary_observed { do controlled_snapshot; }
