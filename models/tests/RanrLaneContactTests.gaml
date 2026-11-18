@@ -27,7 +27,7 @@ global {
    // The leader has already moved in sequential fleet scheduling. This is
    // exactly the frozen leader geometry seen by native MOBIL/IDM at the
    // first full-fleet failure, shifted onto a straight road.
-   max_speed <- 50.0/#km/#h; speed_coeff <- 1.0;
+   max_speed <- 13.88888888888889; speed_coeff <- 1.0;
    float begin_x <- location.x;
    float initial_gap <- world.lead.location.x-location.x-(world.lead.vehicle_length+vehicle_length)/2.0;
    map<string,unknown> input <- ["vehicle"::self,"seconds"::1.0,"physical_begin_seconds"::13.0];
