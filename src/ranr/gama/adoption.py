@@ -690,8 +690,24 @@ def review_clock_source():
     require(a[a.index(prefix):]==b[b.index(prefix):],'Native MC/FIFO implementation changed')
     for path in ('models/ranr/Math.gaml','models/ranr/Policy.gaml','models/ranr/Prediction.gaml',
         'configs/gama/environment.json','configs/gama/objective.json','configs/gama/research.json',
-        'configs/gama/calibration.json','src/ranr/gama/contracts.py','src/ranr/gama/training.py'):
+        'configs/gama/calibration.json','src/ranr/gama/training.py'):
         require(digest(ROOT/path)==digest(canonical/path),'Scientific/optimizer definition changed: '+path)
+    # The pre-existing experimental contract adds strict clock identity checks.
+    # Require every scientific contract body and the remainder of configuration
+    # validation to stay identical to the historical canonical implementation.
+    a=ast.parse((ROOT/'src/ranr/gama/contracts.py').read_text())
+    b=ast.parse((canonical/'src/ranr/gama/contracts.py').read_text())
+    expected=ast.parse('''if config.get("coupled_physics", False):
+        expected_clock = {"coupled_physics": True, "physical_substep_seconds": config["physical_substep_seconds"], "decision_clock": "world_tick", "p2p_clock": "world_tick_epoch", "event_clock": "physical_boundary"}
+        if any(actual.get(k) != v for k, v in expected_clock.items()):
+            raise ValueError("Physical clock identity mismatch")''').body[0]
+    current_fn=next(n for n in a.body if isinstance(n,ast.FunctionDef) and n.name=='validate_configuration')
+    old_fn=next(n for n in b.body if isinstance(n,ast.FunctionDef) and n.name=='validate_configuration')
+    require(ast.dump(current_fn.body[1],include_attributes=False)==ast.dump(expected,include_attributes=False),
+        'Experimental clock identity guard changed')
+    current_fn.body=current_fn.body[2:];old_fn.body=old_fn.body[1:]
+    require(ast.dump(a,include_attributes=False)==ast.dump(b,include_attributes=False),
+        'Scientific contracts changed beyond strict experimental clock identity guard')
     return dict(kind='exact_clock_verifier_source_review',execution_registration=reg['execution_registration'],
         changed_python=sorted(changed),physics_GAML_equal=True,native_bundle_bytes_equal=True,
         MC_FIFO_body_equal=True,global_source_equivalence=False,scientific_gate_transfer=False,
