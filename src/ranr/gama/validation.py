@@ -319,6 +319,10 @@ def validate_suite(compile_models=True,workers=2):
             'RANR_REJECTED_LANE_CHOICE_PASS',parameters={'step':('FLOAT',dt),
             'fixture_output':('STRING',str(evidence/f'rejected_lane_{dt}.json')),
             'fixture_expect_safe':('BOOL',True)},seed=900101)
+    for dt in (1,5,10,30,60):
+        run_model('models/tests/RanrPhysicalClockNewActivityTests.gaml','physical_clock_new_activity',int(180/dt)+1,
+            'RANR_PHYSICAL_CLOCK_NEW_ACTIVITY_PASS',parameters={'step':('FLOAT',dt),
+            'fixture_output':('STRING',str(evidence/f'new_activity_{dt}.json'))},seed=900101)
     write_json(OUTPUT/'validation_progress.json',dict(source=frozen,completed_fixtures=0,
         registered_fixtures=len(requests),phase='native_fixtures',updated_at=time.time()))
     resources=ordered_map(execute_fixture,list(enumerate(requests)),workers)
