@@ -15,7 +15,11 @@ global {
     float fixture_initial_soc <- 50.01;
     float fixture_threshold <- 50.0;
     int fixture_vehicle_id <- 9001;
+    string fixture_vehicle_kind <- "private";
+    float fixture_preferred_soc <- 80.0;
     bool fixture_gateway_exit <- true;
+    bool fixture_initial_at_gateway <- false;
+    elecar fixture_actor;
     float first_observed_cross_seconds <- -1.0;
     float first_observed_arrival_seconds <- -1.0;
     float final_observed_soc <- -1.0;
@@ -58,15 +62,17 @@ global {
             ranr_sid <- 0; port_60 <- 1; do ranr_index_ports;
         }
         ranr_stations <- list(charging_station);
-        create private_ev number:1 {
-            location <- intersection[0].location; mobility_id <- fixture_vehicle_id;
+        if fixture_vehicle_kind="taxi" { create taxi_ev number:1 { fixture_actor <- self; } }
+        else { create private_ev number:1 { fixture_actor <- self; } }
+        ask fixture_actor {
+            location <- intersection[fixture_initial_at_gateway ? 1 : 0].location; mobility_id <- fixture_vehicle_id;
             battery_level <- fixture_initial_soc; soc_request_threshold <- fixture_threshold;
-            soc_preferred_target <- 80.0; soc_session_target <- 80.0;
+            soc_preferred_target <- fixture_preferred_soc; soc_session_target <- fixture_preferred_soc;
             speed <- 10.0; allowed_lanes <- [0];
-            ranr_inbound <- fixture_gateway_exit; ranr_vehicle_kind <- "private";
+            ranr_inbound <- fixture_gateway_exit; ranr_vehicle_kind <- fixture_vehicle_kind;
             ranr_exit_id <- 0; ranr_depart_at <- fixture_start_seconds/60.0;
-            activity_schedule <- [["at"::(fixture_start_seconds/60.0),"kind"::(fixture_gateway_exit ? "exit" : "work"),
-                "node"::1,"duration"::30.0,"sequence"::0,"shift_end"::-1.0]];
+            activity_schedule <- [["at"::(fixture_start_seconds/60.0),"kind"::(fixture_gateway_exit ? "exit" : (fixture_vehicle_kind="taxi" ? "passenger" : "work")),
+                "node"::1,"duration"::30.0,"sequence"::0,"shift_end"::(fixture_start_seconds/60.0+60.0)]];
             activity_cursor <- 0; activity_prepared <- false; activity_in_progress <- false;
         }
         ranr_activity_outcomes[string(fixture_vehicle_id)+":0"] <- ranr_record([
@@ -82,10 +88,15 @@ global {
         fixture_written <- true;
         float observed_energy <- fixture_initial_soc*battery_capacity_kwh/100.0
             - final_observed_metres*consumption_kwh_km/1000.0;
-        assert abs(final_observed_soc*battery_capacity_kwh/100.0-observed_energy)<=ranr_energy_tolerance;
+        if final_observed_soc>=0.0 {
+            assert abs(final_observed_soc*battery_capacity_kwh/100.0-observed_energy)<=ranr_energy_tolerance;
+        } else {
+            assert fixture_initial_at_gateway and empty(ev_population);
+        }
         save physical_trace_buffer to:fixture_trace format:"text";
         save ["step_seconds"::step,"vehicle_id"::fixture_vehicle_id,
             "initial_soc"::fixture_initial_soc,"threshold"::fixture_threshold,
+            "vehicle_kind"::fixture_vehicle_kind,"initial_at_gateway"::fixture_initial_at_gateway,
             "start_seconds"::fixture_start_seconds,"gateway_exit"::fixture_gateway_exit,
             "first_observed_cross_seconds"::first_observed_cross_seconds,
             "first_observed_arrival_seconds"::first_observed_arrival_seconds,
@@ -110,5 +121,8 @@ experiment "recovery_energy_events" type:gui {
     parameter "fixture_initial_soc" var:fixture_initial_soc;
     parameter "fixture_threshold" var:fixture_threshold;
     parameter "fixture_vehicle_id" var:fixture_vehicle_id;
+    parameter "fixture_vehicle_kind" var:fixture_vehicle_kind;
+    parameter "fixture_preferred_soc" var:fixture_preferred_soc;
     parameter "fixture_gateway_exit" var:fixture_gateway_exit;
+    parameter "fixture_initial_at_gateway" var:fixture_initial_at_gateway;
 }
