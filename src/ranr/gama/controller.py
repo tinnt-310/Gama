@@ -562,6 +562,8 @@ def install_service():
 
 
 def main(argv=None):
+    clock_args=sys.argv[1:] if argv is None else list(argv)
+    if clock_args and clock_args[0]=='clock-research':return clock_research_main(clock_args[1:])
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('operation',choices=('initialize','initialize-driving','revise','install','run','resume','action','status'))
     parser.add_argument('stage',nargs='?',choices=STAGES)
@@ -581,3 +583,296 @@ def main(argv=None):
     elif args.operation=='action':
         require(args.stage is not None,'Registered stage required');action(args.stage)
     else:run()
+
+
+# Bounded experimental continuation. This profile has no path to training or
+# canonical installation. Complete jobs are sealed checkpoints; GAMA episodes
+# themselves retain their existing no-checkpoint limitation.
+def clock_tasks():
+    return [(method,step) for step in (1,5,10,30,60) for method in METHODS]
+
+
+def clock_job_folder(method,step):
+    require((method,step) in clock_tasks(),'Unregistered physical accuracy job')
+    if step==1:return ROOT/'benchmark/physical_reference'/method
+    return ROOT/'benchmark/physical_steps'/str(step)/method
+
+
+def clock_service_name(index):
+    require(isinstance(index,int) and index>=0,'Nonnegative research batch index required')
+    return 'gama-ranr-clock-accuracy-20261119-'+str(index).zfill(4)+'.service'
+
+
+def clock_capacity():
+    processes=[]
+    for p in Path('/proc').iterdir():
+        if not p.name.isdigit():continue
+        try:
+            if (p/'comm').read_text().strip()=='java':processes.append(int(p.name))
+        except (FileNotFoundError,PermissionError,ProcessLookupError):continue
+    workers=max(0,min(2,2-len(processes)))
+    available=next(int(x.split()[1]) for x in Path('/proc/meminfo').read_text().splitlines() if x.startswith('MemAvailable:'))
+    while workers and available<(workers*9+2)*1024*1024:workers-=1
+    require(workers>0,'No safe registered JVM/RAM capacity available')
+    return dict(workers=workers,external_java_pids=processes,MemAvailable_kib=available)
+
+
+def clock_span_seconds(value):
+    import re
+    units={'d':86400.,'h':3600.,'min':60.,'s':1.,'ms':.001,'us':.000001}
+    tokens=list(re.finditer(r'(\d+(?:\.\d+)?)\s*(min|ms|us|d|h|s)',value))
+    require(tokens and not re.sub(r'(\d+(?:\.\d+)?)\s*(min|ms|us|d|h|s)','',value).strip(),
+        'Unbounded/unrecognized service runtime')
+    return sum(float(t.group(1))*units[t.group(2)] for t in tokens)
+
+
+def clock_service_policy(unit):
+    fields=('MainPID','ActiveState','MemoryMax','RuntimeMaxUSec','Restart','MemoryCurrent','CPUUsageNSec')
+    result=subprocess.run(['systemctl','--user','show',unit,*['-p'+name for name in fields]],
+        text=True,capture_output=True,timeout=15)
+    require(result.returncode==0,'Cannot verify research service resource policy')
+    values=dict(row.split('=',1) for row in result.stdout.splitlines() if '=' in row)
+    require(int(values['MainPID'])==os.getpid() and values['ActiveState'] in ('active','activating'),
+        'Research controller is not the actual service owner')
+    require(values['Restart']=='no' and int(values['MemoryMax'])==24*1024**3
+        and 0<clock_span_seconds(values['RuntimeMaxUSec'])<=14400,
+        'Research service resource/timeout policy changed')
+    require(os.sched_getaffinity(0)=={4,5,6,7},'Research CPU affinity must remain4–7')
+    return values
+
+
+def clock_schedule_batch(index,reg):
+    budget=load(verify_reference(reg['task_budget']))
+    remaining=budget['deadline_epoch']-time.time()
+    require(remaining>180,'Insufficient remaining task budget for another bounded batch')
+    unit=clock_service_name(index);folder=ROOT/'controller/batches'/str(index);folder.mkdir(parents=True,exist_ok=True)
+    properties=unit_properties(unit,missing=True)
+    require(properties['MainPID']=='0' and properties['ActiveState'] not in ('active','activating'),
+        'Research batch already owns execution')
+    # A one-shot handoff, armed only after the predecessor completed. Never
+    # restart a failed service or reschedule a scientific failure.
+    command=['systemd-run','--user','--unit='+unit.removesuffix('.service'),'--on-active=3s',
+        '--property=Restart=no','--property=RuntimeMaxSec='+str(int(min(14400,remaining-30))),
+        '--property=MemoryMax=24G','--property=CPUAffinity=4-7','--property=KillMode=control-group',
+        '--property=WorkingDirectory='+str(SOURCE),'--property=StandardOutput=append:'+str(folder/'worker.log'),
+        '--property=StandardError=inherit','--setenv=PYTHONDONTWRITEBYTECODE=1',
+        '--setenv=RANR_JAVA_HEAP_MIB=8192','--setenv=OPENBLAS_NUM_THREADS=1','--setenv=OMP_NUM_THREADS=1',
+        '--setenv=RANR_WORKSPACE='+str(SOURCE),'--setenv=PYTHONPATH='+str(SOURCE/'src'),'--setenv=RANR_CLOCK_UNIT='+unit,
+        sys.executable,'-B',str(SOURCE/'scripts/ranr_checked.py'),'pipeline','clock-research','batch','--index',str(index)]
+    result=subprocess.run(command,text=True,capture_output=True,timeout=30)
+    require(result.returncode==0,'Could not schedule bounded research continuation: '+result.stdout+result.stderr)
+    durable_json(folder/'launch.json',dict(unit=unit,command=command,at=time.time(),output=result.stdout,
+        source=provenance(),kind='one_shot_success_handoff',automatic_scientific_retry=False))
+    return unit
+
+
+def clock_research_main(argv):
+    from .adoption import clock_registration,review_clock_source,publish_clock_native_review,verify_history,run_native_compatibility,certify,prepare_mc_cache
+    from .benchmarking import estimator_accuracy,physical_comparison,THRESHOLDS,FITNESS_TOLERANCES
+    from .headless import run as native_run,checked_result
+    from .concurrency import ordered_map
+    from dataclasses import replace
+    import threading
+    parser=argparse.ArgumentParser(description='Experimental clock research only; no canonical/training authority')
+    parser.add_argument('operation',choices=('prepare','batch','status','resume-technical'))
+    parser.add_argument('--index',type=int,default=0)
+    parser.add_argument('--reason')
+    args=parser.parse_args(argv)
+    if args.operation=='status':print(json.dumps(load(ROOT/'clock_state.json'),indent=2));return
+    reg=clock_registration();review_clock_source()
+    history=Path(reg['history_root']);task=Path(reg['task_root']);budget=load(verify_reference(reg['task_budget']))
+    require(time.time()<budget['deadline_epoch'],'Original72h task budget exhausted')
+    require(int(os.environ.get('RANR_JAVA_HEAP_MIB','0'))==8192,'Registered8GiB heap required')
+    require(not any(os.environ.get(k) for k in ('JAVA_TOOL_OPTIONS','_JAVA_OPTIONS','JDK_JAVA_OPTIONS')),
+        'Unregistered JVM options refused')
+    require(subprocess.check_output(['git','-C',str(SOURCE),'rev-parse','HEAD'],text=True).strip()==reg['source_commit'],
+        'Research source commit changed')
+    require(not subprocess.check_output(['git','-C',str(SOURCE),'status','--porcelain'],text=True).strip(),
+        'Research source checkout is dirty')
+    require(unit_properties(reg['execution_service'],missing=True)['MainPID']=='0',
+        'Physics validation executor is still active')
+    state_path=ROOT/'clock_state.json';previous=load(state_path) if state_path.exists() else {}
+    technical_resume=args.operation=='resume-technical'
+    if technical_resume:
+        require(previous.get('status')=='FAILED' and args.reason and len(args.reason.strip())>=10,
+            'Explicit technical diagnosis reason and a technical failure required')
+        require((ROOT/'research_accuracy_config.json').exists(),'Compatibility/preparation must be repaired independently')
+        args.operation='batch';args.index=previous.get('next_batch_index',previous.get('batch_index',0))
+    else:
+        require(previous.get('status') not in ('SCIENTIFIC_BLOCKED','FAILED','BUDGET_EXHAUSTED'),
+            'Terminal research result requires root-cause review, not automatic retry')
+    if previous.get('status')=='RESEARCH_ACCURACY_PASS':print(json.dumps(previous,indent=2));return
+    if args.operation=='prepare' and (ROOT/'research_accuracy_config.json').exists():
+        print(json.dumps(previous,indent=2));return
+    mutex=threading.Lock();stop=threading.Event();started=time.monotonic();streams=[];published=False
+    state=dict(kind='experimental_clock_research_controller',status='RUNNING',gate=args.operation,
+        source=str(SOURCE),source_commit=reg['source_commit'],source_identity=source_fingerprint(provenance()),
+        service=os.environ.get('RANR_CLOCK_UNIT',clock_service_name(args.index) if args.operation=='batch' else 'gama-ranr-clock-prior-review-20261119.service'),
+        pid=os.getpid(),owner=owner_token(),started_at=time.time(),task_deadline=budget['deadline_epoch'],
+        batch_index=args.index,completed_jobs=previous.get('completed_jobs',{}),
+        physics_execution_root=reg['execution_root'],physics_execution_commit=reg['execution_commit'],
+        validation_root=reg['validation_root'],
+        canonical_adopted=False,official_training='BLOCKED',training_ready=False,automatic_retry=False)
+    def publish(**kw):
+        with mutex:
+            state.update(kw,heartbeat_at=time.time());durable_json(state_path,state)
+            durable_json(ROOT/'state.json',state);durable_json(task/'state.json',state)
+            durable_json(task/'active_attempt.json',dict(root=str(ROOT),source=str(SOURCE),
+                source_commit=reg['source_commit'],service=state['service'],execution_root=reg['execution_root']))
+            durable_json(task.parent/'ACTIVE_PHYSICAL_CLOCK_RESEARCH.json',dict(root=str(task),state=str(task/'state.json'),
+                source_root=str(SOURCE),source_commit=reg['source_commit'],service=state['service'],
+                report=str(task/'FINAL_REPORT_VI.md'),canonical_adopted=False))
+            for name in ('microfixture_results.json','full_fleet_comparison.json','repeatability_results.json','F04_results.json',
+                'calibration_status.json','physical_accuracy_status.json','resource_usage.json'):
+                target=ROOT/name;link=task/name
+                if link.is_symlink() and link.resolve()!=target.resolve():link.unlink();link.symlink_to(target)
+            resource=dict(status='MEASURED_PARTIAL',observed_at=time.time(),service=state['service'],
+                physics_execution_resource=(reference(Path(reg['validation_root'])/'resource_usage.json') if (Path(reg['validation_root'])/'resource_usage.json').exists() else None),
+                completed_jobs=[{**{k:item.get(k) for k in ('method','step_seconds','strict_wall_seconds','native_reported_wall_seconds','recovered_sealed_job')},
+                    'cpu_seconds':item.get('metrics',{}).get('cpu_seconds'),
+                    'max_rss_kib':item.get('metrics',{}).get('max_rss_kib')}
+                    for item in state.get('completed_jobs',{}).values()],
+                scope='Actual sealed-job timings; not official training feasibility acceptance')
+            durable_json(ROOT/'resource_usage.json',resource)
+    def guard():
+        require(time.time()<budget['deadline_epoch'],'Original72h task budget exhausted')
+        require(provenance()==reg['source'],'Research executable changed')
+        for ref in reg['protected']:verify_reference(ref)
+        require(load(state_path).get('owner')==owner_token(),'Research ownership changed')
+    def heartbeat():
+        while not stop.wait(30):publish()
+    try:
+        for path in (history/'.end_to_end.lock',history/'release/.worker.lock'):
+            stream=path.open('a');streams.append(stream);until=time.monotonic()+30
+            while True:
+                try:fcntl.flock(stream,fcntl.LOCK_EX|fcntl.LOCK_NB);break
+                except BlockingIOError:
+                    require(time.monotonic()<until,'Another execution owner retains historical lock');time.sleep(.2)
+        fresh=load(state_path) if state_path.exists() else {}
+        require(fresh.get('status') not in ('SCIENTIFIC_BLOCKED','BUDGET_EXHAUSTED')
+            and (fresh.get('status')!='FAILED' or technical_resume),'Terminal research result must not retry')
+        if technical_resume:
+            require(fresh==previous,'Failure state changed during technical recovery handoff')
+            archive=ROOT/'controller/recoveries'/str(time.time_ns());archive.mkdir(parents=True)
+            (archive/'failed_state.json').write_bytes(state_path.read_bytes())
+            durable_json(archive/'recovery.json',dict(reason=args.reason,at=time.time(),source=provenance(),
+                failed_state=reference(archive/'failed_state.json'),scope='Sealed-job recovery only; unsealed partial jobs remain blocked'))
+            state['technical_recovery']=reference(archive/'recovery.json')
+        if args.operation=='batch':require(args.index==fresh.get('next_batch_index',0),'Stale or duplicate batch handoff rejected')
+        state['completed_jobs']=fresh.get('completed_jobs',{})
+        own_policy=clock_service_policy(state['service']);state['service_policy']=own_policy
+        published=True;publish();threading.Thread(target=heartbeat,daemon=True).start();guard()
+        if args.operation=='prepare':
+            capacity=clock_capacity();publish(gate='calibration_compatibility',capacity=capacity)
+            native_review=publish_clock_native_review()
+            for name in ('microfixture_results.json','full_fleet_comparison.json','repeatability_results.json','F04_results.json'):
+                target=ROOT/name
+                if not target.exists():target.symlink_to(Path(reg['validation_root'])/name)
+            publish(completed=[dict(gate='native_regression',passed=True,fixtures=182,kind='scoped_clock_verifier_review',
+                execution_commit=reg['execution_commit'],evidence=reference(SOURCE/'outputs/gama_ranr/validation.json'))])
+            verify_history(history,ROOT/'historical_verification.json')
+            run_native_compatibility(history,workers=capacity['workers'])
+            proof=certify(history)
+            prior_status=dict(status='SCOPED_PRIOR_IMPORT_PASS',source=provenance(),scope=proof['scope'],
+                certificate=reference(ROOT/'certificate.json'),empirical_distribution_equivalence=False,
+                predictive_validity='PENDING',canonical_adopted=False,official_training='BLOCKED')
+            durable_json(ROOT/'calibration_status.json',prior_status)
+            prepare_mc_cache(history)
+            provisional=RunConfig(development=True,coupled_physics=True,physical_substep_seconds=1.,
+                calibration=proof['calibration']['path'],calibration_import_certificate=str(ROOT/'certificate.json'),
+                background_cars=3000,private_evs=1000,electric_taxis=700,initial_hour=6,
+                warmup_minutes=10,measure_minutes=180,deadline_minutes=360,step_seconds=60,
+                case='burst',seed=900101,timeout_seconds=13800,trace=False)
+            accuracy=estimator_accuracy(provisional,ROOT/'benchmark')
+            config=replace(provisional,samples=accuracy['selected_samples'])
+            durable_json(ROOT/'research_accuracy_config.json',asdict(config))
+            durable_json(ROOT/'benchmark/research_accuracy_registration.json',dict(kind='experimental_clock_physical_accuracy',
+                source=provenance(),config=asdict(config),registered_jobs=[list(x) for x in clock_tasks()],
+                estimator=accuracy,thresholds=THRESHOLDS,fitness_tolerances=FITNESS_TOLERANCES,
+                certificate=reference(ROOT/'certificate.json'),task_budget=reg['task_budget'],
+                no_held_out=True,no_training=True))
+            publish(status='PREPARED',gate='physical_accuracy',calibration='SCOPED_PRIOR_IMPORT_PASS',estimator=accuracy,next_batch_index=0)
+            next_unit=clock_schedule_batch(0,reg);publish(next_service=next_unit,finished_at=time.time());return
+        config=RunConfig(**load(ROOT/'research_accuracy_config.json'))
+        registration=load(ROOT/'benchmark/research_accuracy_registration.json')
+        require(registration['source']==provenance() and registration['config']==asdict(config)
+            and registration['registered_jobs']==[list(x) for x in clock_tasks()],
+            'Physical accuracy registration/config changed')
+        require(config.coupled_physics and config.development and config.initial_hour==6
+            and config.warmup_minutes==10 and config.measure_minutes==180 and config.deadline_minutes==360
+            and config.seed==900101 and config.case=='burst' and config.timeout_seconds==13800,
+            'Experimental physical benchmark protocol changed')
+        verify_reference(registration['certificate'])
+        completed=dict(state['completed_jobs']);pending=[]
+        for method,step in clock_tasks():
+            key=method+'/'+str(step)
+            if key in completed:
+                verify_reference(completed[key]['manifest'])
+                checked_result(clock_job_folder(method,step),{'source':provenance()},validate_raw=True)
+            else:
+                folder=clock_job_folder(method,step)
+                if folder.exists():
+                    metrics=checked_result(folder,{'source':provenance()},validate_raw=True)
+                    manifest=load(folder/'manifest.json');expected=replace(config,method=method,step_seconds=step)
+                    require(manifest['config']==asdict(expected) and manifest['parameters']['parameters']==
+                        [0.]*(4 if method=='Fixed-Weights' else 20),'Recovered sealed job inputs changed')
+                    completed[key]=dict(method=method,step_seconds=step,manifest=reference(folder/'manifest.json'),
+                        F04=reference(folder/'fitness_validation.json'),metrics=metrics,strict_wall_seconds=None,
+                        recovered_sealed_job=True,native_reported_wall_seconds=metrics['wall_seconds'])
+                else:pending.append((method,step))
+        if pending:
+            capacity=clock_capacity();selected=pending[:capacity['workers']]
+            publish(gate='physical_accuracy',capacity=capacity,active_jobs=[dict(method=m,step_seconds=dt) for m,dt in selected])
+            def job(task_item):
+                method,step=task_item;guard();folder=clock_job_folder(method,step)
+                require(not folder.exists(),'Unsealed partial result needs explicit technical diagnosis: '+str(folder))
+                allowance=min(13800.,14400.-180.-(time.monotonic()-started),budget['deadline_epoch']-time.time()-120.)
+                require(allowance>120,'Insufficient remaining bounded service/task time')
+                begin=time.monotonic();metrics=native_run(replace(config,method=method,step_seconds=step),
+                    [0.]*(4 if method=='Fixed-Weights' else 20),folder,wall_limit=allowance)
+                checked_result(folder,{'source':provenance()},validate_raw=True)
+                result=dict(method=method,step_seconds=step,manifest=reference(folder/'manifest.json'),
+                    F04=reference(folder/'fitness_validation.json'),strict_wall_seconds=time.monotonic()-begin,
+                    metrics=metrics,finished_at=time.time())
+                with mutex:completed[method+'/'+str(step)]=result
+                publish(completed_jobs=dict(completed))
+                return result
+            ordered_map(job,selected,capacity['workers'])
+        physical={}
+        for step in (5,10,30,60):
+            details={}
+            for method in METHODS:
+                candidate=completed.get(method+'/'+str(step));ref=completed.get(method+'/1')
+                if candidate and ref:
+                    details[method]={**physical_comparison(candidate['metrics'],ref['metrics']),
+                        'metrics':candidate['metrics'],'candidate':candidate['manifest'],'reference':ref['manifest']}
+            if details:physical[str(step)]=dict(passed=len(details)==4 and all(x['passed'] for x in details.values()),methods=details)
+        durable_json(ROOT/'benchmark/physical_steps.json',physical)
+        if len(completed)==20:
+            passed=physical['60']['passed']
+            result=dict(kind='experimental_clock_physical_accuracy',status='PASS' if passed else 'FAIL',
+                passed=passed,source=provenance(),registered_jobs=20,completed_jobs=20,
+                thresholds=THRESHOLDS,fitness_tolerances=FITNESS_TOLERANCES,
+                locked_config=asdict(config),steps=physical,canonical_adopted=False,official_training='BLOCKED',
+                scope='Research physical accuracy at registered production target60s; no MODEL or official training acceptance',
+                dependencies=[reference(ROOT/'certificate.json'),reference(ROOT/'benchmark/physical_steps.json'),
+                    *[x['manifest'] for x in completed.values()]])
+            durable_json(ROOT/'physical_accuracy_status.json',result)
+            publish(status='RESEARCH_ACCURACY_PASS' if passed else 'SCIENTIFIC_BLOCKED',gate='physical_accuracy_complete',
+                physical_accuracy=result['status'],completed_jobs=completed,active_jobs=[],finished_at=time.time())
+            return
+        guard();publish(status='BATCH_COMPLETE',gate='physical_accuracy',completed_jobs=completed,active_jobs=[],next_batch_index=args.index+1)
+        next_unit=clock_schedule_batch(args.index+1,reg);publish(next_service=next_unit,finished_at=time.time())
+    except BaseException:
+        exhausted=budget['deadline_epoch']-time.time()<=180
+        if published:
+            publish(status='BUDGET_EXHAUSTED' if exhausted else 'FAILED',gate='fail_stop',
+                error=traceback.format_exc(),finished_at=time.time(),official_training='BLOCKED')
+        else:
+            durable_json(ROOT/'controller'/('startup_failure_'+str(os.getpid())+'.json'),dict(
+                status='FAILED',error=traceback.format_exc(),at=time.time(),pid=os.getpid(),
+                scope='Did not acquire/publish execution ownership; active owner state left intact'))
+        raise
+    finally:
+        stop.set()
+        for stream in reversed(streams):stream.close()

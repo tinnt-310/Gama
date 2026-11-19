@@ -77,6 +77,7 @@ def review_source(parent):
 
 
 def verify_certificate(proof,calibration_path=None):
+    if proof.get('kind')==CLOCK_KIND:return verify_clock_certificate(proof,calibration_path)
     driving=proof.get('kind')==DRIVING_KIND
     require(proof.get('kind') in (KIND,DRIVING_KIND) and proof.get('passed') is True
             and proof.get('source')==provenance() and proof.get('scope')==(DRIVING_SCOPE if driving else SCOPE),
@@ -150,6 +151,7 @@ def verify_history(history,target):
 
 
 def certify(history):
+    if clock_profile():return certify_clock(history)
     destination=ROOT.parent
     parent=Path(history)/'physical_fifo_recovery_20261102'
     prior=load(parent/'certificate.json')
@@ -230,7 +232,7 @@ def verify_native_calibration_binding(configuration,resources,calibration,method
             'Native binding did not load original train calibration for the expected method')
 
 
-def run_native_compatibility(history):
+def run_native_compatibility(history,workers=2):
     """New-source finite equivalence and native binding of unchanged calibration."""
     from .validation import run_model
     from .concurrency import ordered_map
@@ -239,7 +241,8 @@ def run_native_compatibility(history):
     parent=history/'physical_fifo_recovery_20261102'
     prior=load(parent/'certificate.json')
     calibration=verify_reference(prior['calibration'])
-    if driving_profile():review_driving_source(parent/'source')
+    if clock_profile():review_clock_source()
+    elif driving_profile():review_driving_source(parent/'source')
     else:review_source(parent/'source')
     verify_native(ROOT/'outputs/gama_ranr/validation.json')
     target=destination/'compatibility'/str(time.time_ns());target.mkdir(parents=True)
@@ -256,7 +259,7 @@ def run_native_compatibility(history):
         require(old==new and len(new)==7883,'Calibration-domain numerical outputs changed')
         return dict(original=reference(original),current=reference(folder/'observations.json'),
             resources=reference(folder/'resources.json'),console=reference(folder/'console.log'))
-    rows=ordered_map(domain_job,[1,60],2)
+    rows=ordered_map(domain_job,[1,60],workers)
     write_json(destination/'domain_equivalence.json',dict(passed=True,source=provenance(),steps=[1,60],
         cases_each_step=7883,results=rows,global_source_equivalence=False,
         dependencies=[r[k] for r in rows for k in ('original','current','resources','console')]))
@@ -279,13 +282,13 @@ def run_native_compatibility(history):
         console=run_model('tests/native_reviews/RanrCalibrationBinding.gaml','calibration_binding',4,
             'RANR_ORIGINAL_CALIBRATION_BINDING_PASS',parameters={
                 'ranr_method':('STRING',method),'ranr_calibration_file':('STRING',str(calibration)),
-                'ranr_output':('STRING',str(records))},resource_output=folder/'resources.json')
+                'ranr_output':('STRING',str(records)),**({'ranr_coupled_physics':('BOOL',True),'ranr_physical_substep':('FLOAT',1.0)} if clock_profile() else {})},resource_output=folder/'resources.json')
         (folder/'console.log').write_text(console)
         configuration=records/'configuration.json'
         verify_native_calibration_binding(load(configuration),load(folder/'resources.json'),calibration,method)
         return dict(method=method,configuration=reference(configuration),resources=reference(folder/'resources.json'),
                     console=reference(folder/'console.log'))
-    bindings=ordered_map(binding_job,['RANR-AW','No-P2P','No-Prediction','Fixed-Weights'],2)
+    bindings=ordered_map(binding_job,['RANR-AW','No-P2P','No-Prediction','Fixed-Weights'],workers)
     write_json(destination/'calibration_binding.json',dict(passed=True,source=provenance(),rows=bindings,
         calibration=reference(calibration),dependencies=[reference(calibration),
             *[r[k] for r in bindings for k in ('configuration','resources','console')]]))
@@ -583,3 +586,336 @@ def _stationary_motion_review(folder):
                 maxima[key]=dict(seconds=duration,first_seconds=start,last_seconds=at,row=row)
             history[key]=dict(start=start,row=row)
     return sorted([v for v in maxima.values() if v['seconds']>=1800],key=lambda x:-x['seconds'])
+
+# Controlled research profile. This imports immutable priors only, never a MODEL,
+# optimizer checkpoint, training permission, or empirical distribution claim.
+CLOCK_KIND='scoped_coupled_clock_prior_import'
+CLOCK_NATIVE_KIND='scoped_clock_verifier_review'
+CLOCK_SCOPE=dict(calibration_import_only=True,calibration_values_unchanged=True,
+    historical_bytes_unchanged=True,global_source_equivalence=False,
+    scientific_gate_transfer=False,optimizer_checkpoint_transfer=False,
+    empirical_distribution_equivalence_claimed=False,
+    requires_new_native_accuracy_predictive_model_smoke=True,
+    physical_substep_max_seconds=1,production_target_seconds=60,
+    policy_clock='world_tick',p2p_clock='world_tick_epoch',RNG_mapping_unchanged=True,
+    reference_max_samples=32768,candidate_max_samples=8192,
+    canonical_integration_authorized=False,official_training_authorized=False)
+CLOCK_REVIEW_FILES={f'src/ranr/gama/{name}.py' for name in
+    ('adoption','calibration_import','evidence','controller')}
+
+
+def clock_profile():
+    p=ROOT.parent/'clock_research_registration.json'
+    return p.exists() and load(p).get('kind')=='registered_coupled_clock_research_review'
+
+
+def clock_registration():
+    reg=load(ROOT.parent/'clock_research_registration.json')
+    require(reg.get('kind')=='registered_coupled_clock_research_review'
+        and reg.get('frozen') is True and reg.get('source')==provenance()
+        and Path(reg['source_checkout']).resolve()==ROOT.resolve(),
+        'Frozen current-source clock research registration required')
+    require(subprocess.check_output(['git','-C',str(ROOT),'rev-parse','HEAD'],text=True).strip()==reg['source_commit']
+        and not subprocess.check_output(['git','-C',str(ROOT),'status','--porcelain'],text=True).strip(),
+        'Registered clock reviewer checkout/commit changed')
+    require(reg['resource_policy']==dict(task_hours=72,service_seconds=14400,
+        max_total_JVMs=2,heap_MiB=8192,MemoryMax_GiB=24,CPU_affinity=[4,5,6,7],Restart='no'),
+        'Clock research resource policy changed')
+    authorization=load(verify_reference(reg['authorization']))
+    require(authorization.get('kind')=='user_conditional_experimental_physical_clock_authorization'
+        and authorization.get('world_steps')==[1,5,10,30,60]
+        and authorization.get('physical_substep_max_seconds')==1
+        and authorization.get('production_target_seconds')==60
+        and authorization.get('canonical_adopted') is False
+        and authorization.get('official_training_authorized') is False,
+        'Conditional experimental authorization required; canonical/training forbidden')
+    verify_reference(reg['user_task']);verify_reference(reg['task_budget'])
+    for ref in authorization['protected']:verify_reference(ref)
+    for ref in reg['protected']:verify_reference(ref)
+    budget=load(verify_reference(reg['task_budget']))
+    require(budget['deadline_epoch']-budget['started_at']==72*3600,'Original total task budget required')
+    return reg
+
+
+def review_clock_source():
+    """Only verifier/orchestration changes after the frozen physics execution."""
+    reg=clock_registration();execution=Path(reg['execution_root']);before=execution/'source'
+    original=load(verify_reference(reg['execution_registration']));old=original['source'];now=provenance()
+    for ref in original['protected']+original['artifacts']:verify_reference(ref)
+    require(original['source_commit']==reg['execution_commit'],'Physics execution commit changed')
+    require(set(old)==set(now),'Clock source category inventory changed')
+    for category in old:
+        if category not in ('orchestrator','native_kernel'):
+            require(old[category]==now[category],'Physics/input/runtime changed: '+category)
+    require(set(old['orchestrator'])==set(now['orchestrator']),'Python module inventory changed')
+    changed=[]
+    for name,value in old['orchestrator'].items():
+        require(digest(before/name)==value,'Frozen physics execution changed: '+name)
+        if value!=now['orchestrator'][name]:
+            require(name in CLOCK_REVIEW_FILES,'Clock metadata review exceeded scope: '+name)
+            changed.append(name)
+    require(set(changed)==CLOCK_REVIEW_FILES,'Incomplete/unexpected clock verifier transition')
+    allowed={'adoption.py':{'verify_certificate','certify','run_native_compatibility'},
+        'calibration_import.py':{'verify_record'},'evidence.py':{'verify_native','validate_collection'},
+        'controller.py':{'main'}}
+    def functions(path):
+        return {n.name:ast.dump(n,include_attributes=False) for n in ast.parse(path.read_text()).body
+            if isinstance(n,(ast.FunctionDef,ast.AsyncFunctionDef,ast.ClassDef))}
+    for name,names in allowed.items():
+        a,b=functions(before/'src/ranr/gama'/name),functions(ROOT/'src/ranr/gama'/name)
+        require(all(a[k]==b.get(k) or k in names for k in a),
+            'Existing function changed outside clock review: '+name)
+        def module_state(path):
+            tree=ast.parse(path.read_text());nodes=[]
+            for node in tree.body:
+                if isinstance(node,(ast.FunctionDef,ast.AsyncFunctionDef,ast.ClassDef)):continue
+                if isinstance(node,ast.Assign) and all(isinstance(t,ast.Name) and t.id.startswith('CLOCK_') for t in node.targets):continue
+                nodes.append(node)
+            return ast.dump(ast.Module(body=nodes,type_ignores=[]),include_attributes=False)
+        require(module_state(before/'src/ranr/gama'/name)==module_state(ROOT/'src/ranr/gama'/name),
+            'Existing module constants/imports changed outside clock profile: '+name)
+    require(old['native_kernel']['sha256']==now['native_kernel']['sha256'],
+        'Compiled native bundle changed after physics execution')
+    require(Path(old['native_kernel']['jar']).read_bytes()==Path(now['native_kernel']['jar']).read_bytes(),
+        'Native bundle bytes changed')
+    for ref in old['native_kernel']['artifacts']:verify_reference(ref)
+    for name in ('RanrKernel.java','RanrGamlAdditions.java','NativeRoadDriving.java','NativeMobil.java'):
+        require(digest(ROOT/'scripts/java'/name)==digest(before/'scripts/java'/name),
+            'Native Java changed: '+name)
+    # Original MC/FIFO bodies are separate from physical driving. Require exact
+    # unchanged conditional algorithms before adopting any native MC cache.
+    canonical=Path(reg['history_root'])/'canonical/source'
+    prefix='    private static IMap<String,Object> record('
+    a=(ROOT/'scripts/java/RanrKernel.java').read_text();b=(canonical/'scripts/java/RanrKernel.java').read_text()
+    require(a[a.index(prefix):]==b[b.index(prefix):],'Native MC/FIFO implementation changed')
+    for path in ('models/ranr/Math.gaml','models/ranr/Policy.gaml','models/ranr/Prediction.gaml',
+        'configs/gama/environment.json','configs/gama/objective.json','configs/gama/research.json',
+        'configs/gama/calibration.json','src/ranr/gama/contracts.py','src/ranr/gama/training.py'):
+        require(digest(ROOT/path)==digest(canonical/path),'Scientific/optimizer definition changed: '+path)
+    return dict(kind='exact_clock_verifier_source_review',execution_registration=reg['execution_registration'],
+        changed_python=sorted(changed),physics_GAML_equal=True,native_bundle_bytes_equal=True,
+        MC_FIFO_body_equal=True,global_source_equivalence=False,scientific_gate_transfer=False,
+        files=[dict(current=reference(ROOT/p),executed=reference(before/p)) for p in sorted(changed)])
+
+
+def clock_frozen_statement(statement,source_root=None):
+    reg=clock_registration();before=Path(reg['execution_root'])/'source'
+    if source_root is not None:
+        execution=load(verify_reference(reg['execution_registration']))
+        c3=Path(execution['controlled_motion_execution_source']['native_kernel']['artifacts'][0]['path']).parents[2]
+        require(Path(source_root).resolve()==c3.resolve(),'Unregistered historical execution checkout')
+        before=c3
+    env={**os.environ,'RANR_WORKSPACE':str(before),'PYTHONPATH':str(before/'src'),
+        'PYTHONDONTWRITEBYTECODE':'1'}
+    result=subprocess.run([sys.executable,'-B','-c',statement],cwd=before,env=env,
+        text=True,capture_output=True,timeout=300)
+    require(result.returncode==0,'Frozen native/F04 verifier rejected evidence: '+result.stdout+result.stderr)
+    return result.stdout
+
+
+def verify_clock_execution():
+    """Verify immutable physics gates with their actual execution checkout."""
+    reg=clock_registration();a=Path(reg['validation_root']);execution=Path(reg['execution_root'])
+    proof=load(execution/'source/outputs/gama_ranr/validation.json')
+    require(proof.get('passed') is True and proof['source']==load(verify_reference(reg['execution_registration']))['source'],
+        'Completed original physical source validation required')
+    statement=('from pathlib import Path; from ranr.gama.evidence import verify_native; '
+        'from ranr.gama.headless import checked_result,provenance; '
+        'p=Path('+repr(str(execution/'source/outputs/gama_ranr/validation.json'))+'); '
+        'v=verify_native(p); assert v["compile_checked"] and len(v["dependencies"])==182; '
+        'a=Path('+repr(str(a))+'); import json; '
+        'f=json.loads((a/"F04_results.json").read_text()); assert f["status"]=="PASS" and len(f["runs"])==8; '
+        '[(checked_result(Path(x["manifest"]["path"]).parent,{"source":provenance()},validate_raw=True)) for x in f["runs"]]; '
+        'print("FROZEN_CLOCK_NATIVE_AND_F04_VERIFIED")')
+    require('FROZEN_CLOCK_NATIVE_AND_F04_VERIFIED' in clock_frozen_statement(statement),
+        'Original compiled physics/F04 verification incomplete')
+    f04=load(a/'F04_results.json')
+    require({(row['method'],row['step_seconds']) for row in f04['runs']}==
+        {(method,step) for method in ('RANR-AW','No-P2P','No-Prediction','Fixed-Weights') for step in (1,60)},
+        'Eight distinct registered F04 method/step cases required')
+    for row in f04['runs']:
+        manifest=load(verify_reference(row['manifest']));verify_reference(row['F04'])
+        config=manifest['config'];metrics=load(Path(row['manifest']['path']).parent/'metrics.json')
+        require(config['method']==row['method'] and config['step_seconds']==row['step_seconds']
+            and config['seed']==49033 and config['warmup_minutes']==0
+            and config['measure_minutes']==180 and config['deadline_minutes']==360
+            and config['private_evs']==2 and config['electric_taxis']==2 and config['background_cars']==0
+            and config['samples']==1 and config['coupled_physics'] is True,
+            'F04 fixture input scope changed')
+        require(metrics['measurement_intent_count']>0 and metrics['delivered_kwh']>0,
+            'F04 fixture lacks actual demand/delivery')
+    micro=load(a/'microfixture_results.json');require(micro['status']=='PASS' and len(micro['groups'])==13,'65 native micro cases required')
+    for group in micro['groups']:
+        require(group['passed'] is True and group['max_error']<=1e-7 and len(group['rows'])==5,
+            'Micro fixture equivalence incomplete')
+        for row in group['rows']:verify_reference(row['raw'])
+    full=load(a/'full_fleet_comparison.json');require(full['status']=='PASS'
+        and full['registered_steps']==[1,5,10,30,60] and len(full['rows'])==5
+        and {x['step_seconds'] for x in full['rows']}=={1,5,10,30,60},
+        'Complete controlled motion grid required')
+    review=load(verify_reference(full['scope_review']))
+    require(review['kind']=='unchanged_controlled_motion_context_review'
+        and review['historical_execution_preserved'] is True and review['global_source_equivalence'] is False,
+        'Explicit unchanged-context motion review required')
+    registration=load(execution/'attempts/02/test_manifest.json');parent=Path(registration['controlled_motion_dependencies'][0]['path']).parent
+    for ref in registration['controlled_motion_dependencies']:verify_reference(ref)
+    arm=registration['activity_arm_block'];source=execution/'source'
+    # Derive the old source from the sealed execution registration, not a guessed
+    # neighboring path. The first dependency is its immutable attempt manifest.
+    original=Path(registration['controlled_motion_execution_source']['native_kernel']['artifacts'][0]['path']).parents[2]
+    old_native=original/'outputs/gama_ranr/validation.json'
+    historical_statement=('from pathlib import Path; from ranr.gama.evidence import verify_native; '
+        'from ranr.gama.headless import provenance; p=Path('+repr(str(old_native))+'); '
+        'v=verify_native(p); assert v["source"]==provenance() and v["compile_checked"] and len(v["dependencies"])==177; '
+        'print("FROZEN_C3_NATIVE177_VERIFIED")')
+    require('FROZEN_C3_NATIVE177_VERIFIED' in clock_frozen_statement(historical_statement,original),
+        'Original controlled-motion source native suite no longer verifies')
+    current=(source/'models/ChargingService.gaml').read_text()
+    require(current.count(arm)==1 and current.replace(arm,'')==(original/'models/ChargingService.gaml').read_text(),
+        'Historical motion review changed beyond disabled activity arming')
+    require((source/'models/tests/RanrPhysicalClockFullFleetProbe.gaml').read_bytes()==
+        (original/'models/tests/RanrPhysicalClockFullFleetProbe.gaml').read_bytes(),
+        'Controlled native fixture changed')
+    require('if is_ev { elecar(self).activity_schedule <- []; }' in
+        (source/'models/tests/RanrPhysicalClockFullFleetProbe.gaml').read_text(),
+        'Controlled fixture no longer disables changed activity opportunity')
+    for row in full['rows']:
+        comp=load(verify_reference(row['comparison']));receipt=load(verify_reference(row['native_resources']))
+        require(comp['passed'] and comp['frames_compared']==121 and comp['matched_vehicle_samples']==568700
+            and not comp['missing_or_unmatched'] and comp['collisions']['candidate_pair_samples']==0,
+            'Controlled motion grid lost vehicles or has physical divergence/overlap')
+        require(receipt['seed']==900101 and all(x['exit_code']==0 for x in receipt['resources']),
+            'Controlled native execution was not successful')
+        require(receipt['model']=='models/tests/RanrPhysicalClockFullFleetProbe.gaml'
+            and receipt['experiment']=='physical_clock_full_fleet'
+            and receipt['model_sha256']==digest(source/'models/tests/RanrPhysicalClockFullFleetProbe.gaml')
+            and receipt['parameters']['step'][1]==row['step_seconds']
+            and receipt['steps']==int(120/row['step_seconds'])+1,
+            'Controlled native fixture/grid identity changed')
+        require(digest(Path(receipt['parameters']['fixture_trajectory'][1]))==comp['candidate_sha256'],
+            'Historical controlled trajectory changed')
+    fresh=load(verify_reference(review['comparison']));require(fresh['passed'] and review['trajectory_exact']
+        and review['rng_usage_exact'],'New-source60s did not reproduce proven unchanged motion context')
+    fresh_receipt=load(verify_reference(review['current_native_60']))
+    fresh_trace=Path(fresh_receipt['parameters']['fixture_trajectory'][1])
+    first_receipt=load(verify_reference(full['rows'][0]['native_resources']))
+    first_trace=Path(first_receipt['parameters']['fixture_trajectory'][1])
+    last_receipt=load(verify_reference(full['rows'][-1]['native_resources']))
+    last_trace=Path(last_receipt['parameters']['fixture_trajectory'][1])
+    require(digest(fresh_trace)==fresh['candidate_sha256'] and digest(first_trace)==fresh['reference_sha256']
+        and fresh_trace.read_bytes()==last_trace.read_bytes()
+        and Path(str(fresh_trace)+'.rng.csv').read_bytes()==Path(str(last_trace)+'.rng.csv').read_bytes(),
+        'Scoped fresh60 trace/RNG evidence changed')
+    repeat=load(a/'repeatability_results.json');require(repeat['status']=='PASS' and repeat['trajectory_exact']
+        and repeat['rng_usage_exact'],'New-source repeat60s is incomplete')
+    repeat_comparison=load(verify_reference(repeat['comparison']))
+    repeated=a/'full_fleet/repeat_60/trajectory.csv'
+    require(repeat_comparison['passed'] and digest(fresh_trace)==repeat_comparison['reference_sha256']
+        and digest(repeated)==repeat_comparison['candidate_sha256'] and fresh_trace.read_bytes()==repeated.read_bytes()
+        and Path(str(fresh_trace)+'.rng.csv').read_bytes()==Path(str(repeated)+'.rng.csv').read_bytes(),
+        'New-source exact repeat trajectory/RNG check failed')
+    deps=[reference(execution/'source/outputs/gama_ranr/validation.json'),
+        reference(a/'microfixture_results.json'),reference(a/'full_fleet_comparison.json'),
+        reference(a/'controlled_motion_scope_review.json'),reference(a/'repeatability_results.json'),
+        reference(a/'F04_results.json'),*registration['controlled_motion_dependencies']]
+    return dict(native=proof,dependencies=deps,execution_source=proof['source'])
+
+
+def publish_clock_native_review():
+    review=review_clock_source();executed=verify_clock_execution();destination=ROOT.parent
+    transition=dict(kind='clock_verifier_orchestration_review',passed=True,source=provenance(),
+        source_review=review,execution_source=executed['execution_source'],dependencies=executed['dependencies'])
+    write_json(destination/'clock_source_review.json',transition)
+    original=executed['native']
+    record={**original,'kind':CLOCK_NATIVE_KIND,'source':provenance(),
+        'execution_source':original['source'],'source_transition':reference(destination/'clock_source_review.json'),
+        'original_native_validation':executed['dependencies'][0]}
+    verify_clock_native_review(record);write_json(ROOT/'outputs/gama_ranr/validation.json',record)
+    return record
+
+
+def verify_clock_native_review(record):
+    require(record.get('kind')==CLOCK_NATIVE_KIND and record.get('source')==provenance(),
+        'Current-source clock native review required')
+    transition=load(verify_reference(record['source_transition']))
+    require(transition.get('kind')=='clock_verifier_orchestration_review' and transition.get('passed') is True
+        and transition.get('source')==provenance() and transition['source_review']==review_clock_source(),
+        'Clock source review drift')
+    for ref in transition['dependencies']:verify_reference(ref)
+    executed=verify_clock_execution();original=executed['native']
+    expected={**original,'kind':CLOCK_NATIVE_KIND,'source':provenance(),
+        'execution_source':original['source'],'source_transition':record['source_transition'],
+        'original_native_validation':executed['dependencies'][0]}
+    require(record==expected,'Native review changed execution results/flags/identity')
+    return record
+
+
+def certify_clock(history):
+    destination=ROOT.parent;parent=Path(history)/'physical_fifo_recovery_20261102'
+    prior=load(parent/'certificate.json');executed=verify_clock_execution()
+    proof=dict(kind=CLOCK_KIND,passed=True,source=provenance(),scope=CLOCK_SCOPE,
+        source_review=review_clock_source(),parent_checkout=str(parent/'source'),
+        parent_certificate=reference(parent/'certificate.json'),calibration=prior['calibration'],runs=prior['runs'],
+        historical_verification=reference(destination/'historical_verification.json'),
+        native_validation=reference(ROOT/'outputs/gama_ranr/validation.json'),
+        physics_execution_dependencies=executed['dependencies'],
+        energy_regression=reference(Path(clock_registration()['execution_root'])/'energy_regression.json'),
+        domain_equivalence=reference(destination/'domain_equivalence.json'),
+        mc_equivalence=reference(destination/'mc32_equivalence.json'),binding=reference(destination/'calibration_binding.json'),
+        energy_domain=reference(destination/'historical_energy_domain.json'))
+    proof['dependencies']=[proof[k] for k in ('parent_certificate','calibration','historical_verification',
+        'native_validation','energy_regression','domain_equivalence','mc_equivalence','binding','energy_domain')]
+    proof['dependencies']+=executed['dependencies']
+    verify_clock_certificate(proof,Path(proof['calibration']['path']))
+    write_json(destination/'certificate.json',proof)
+    write_json(destination/'compatibility_acceptance.json',dict(kind='scoped_clock_prior_compatibility',
+        passed=True,source=provenance(),scope=CLOCK_SCOPE,dependencies=[reference(destination/'certificate.json')]))
+    return proof
+
+
+def verify_clock_certificate(proof,calibration_path=None):
+    require(proof.get('kind')==CLOCK_KIND and proof.get('passed') is True
+        and proof.get('source')==provenance() and proof.get('scope')==CLOCK_SCOPE,
+        'Current-source limited clock prior certificate required')
+    require(proof['source_review']==review_clock_source(),'Clock certificate source scope changed')
+    for ref in proof['dependencies']:verify_reference(ref)
+    calibration=verify_reference(proof['calibration'])
+    if calibration_path is not None:require(Path(calibration_path).resolve()==calibration.resolve(),'Calibration path changed')
+    require(digest(calibration)=='c7056b7177116b4a21203f6fb401d893187c85efeb64df31a2aabc121d82d878',
+        'Immutable calibration v5 required')
+    historical=load(verify_reference(proof['historical_verification']))
+    require(historical.get('passed') is True and historical['certificate']==proof['parent_certificate'],
+        'Frozen historical certificate verification missing')
+    for ref in historical['dependencies']:verify_reference(ref)
+    verify_clock_native_review(load(verify_reference(proof['native_validation'])))
+    domain=read_evidence(verify_reference(proof['domain_equivalence']))
+    require(domain['steps']==[1,60] and domain['cases_each_step']==7883,'Finite calibration domain incomplete')
+    for row in domain['results']:
+        require(load(verify_reference(row['original']))==load(verify_reference(row['current'])),
+            'Conditional calibration-domain outputs changed')
+    mc=read_evidence(verify_reference(proof['mc_equivalence']))
+    with verify_reference(mc['original']).open() as a,verify_reference(mc['current']).open() as b:
+        left,right=list(csv.DictReader(a)),list(csv.DictReader(b))
+    require(mc['samples']==32 and mc['seed']==900001 and len(left)==165 and left==right,
+        'Current-source native MC differential failed')
+    binding=read_evidence(verify_reference(proof['binding']))
+    require(len(binding['rows'])==4 and {x['method'] for x in binding['rows']}==
+        {'RANR-AW','No-P2P','No-Prediction','Fixed-Weights'},'Four native calibration bindings required')
+    for row in binding['rows']:
+        actual=load(verify_reference(row['configuration']));resources=load(verify_reference(row['resources']))
+        verify_native_calibration_binding(actual,resources,calibration,row['method'])
+        require(actual.get('coupled_physics') is True and actual.get('physical_substep_seconds')==1
+            and actual.get('decision_clock')=='world_tick' and actual.get('p2p_clock')=='world_tick_epoch',
+            'Binding did not exercise registered coupled clock')
+    energy=load(verify_reference(proof['energy_regression']))
+    require(energy.get('passed') is True and energy['registered_timesteps']==[1,5,10,30,60]
+        and energy['cases']==25,'Complete native energy matrix required')
+    require(energy['source']==load(verify_reference(proof['native_validation']))['execution_source'],
+        'Energy evidence changed physical execution identity')
+    for ref in energy.get('dependencies',[]):verify_reference(ref)
+    old_energy=read_evidence(verify_reference(proof['energy_domain']))
+    require(len(old_energy['rows'])==3 and all(x['partial_replans']==0 for x in old_energy['rows']),
+        'Historical delivered-prefix domain changed')
+    require(load(calibration)['runs']==proof['runs'],'Historical calibration inventory changed')
+    for folder,sha in proof['runs'].items():require(digest(Path(folder)/'manifest.json')==sha,'Historical manifest changed')
+    return proof
