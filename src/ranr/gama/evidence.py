@@ -209,6 +209,11 @@ def verify_native(path):
             raise ValueError("Native execution provenance changed")
         if any(record.get(k) != v for k,v in original.items() if k != "source"):
             raise ValueError("Reviewed native results differ from original execution")
+    return verify_native_fixtures(record,execution_source)
+
+
+def verify_native_fixtures(record,execution_source):
+    """Unchanged native fixture checks with explicit retained execution identity."""
     markers = set()
     from .monitoring import classify_console
     for item in record["dependencies"]:

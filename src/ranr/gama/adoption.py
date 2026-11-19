@@ -234,6 +234,7 @@ def verify_native_calibration_binding(configuration,resources,calibration,method
 
 def run_native_compatibility(history,workers=2):
     """New-source finite equivalence and native binding of unchanged calibration."""
+    if energy_profile():return run_energy_compatibility(history,workers)
     from .validation import run_model
     from .concurrency import ordered_map
     import time
@@ -639,6 +640,7 @@ def clock_registration():
 
 def review_clock_source():
     """Only verifier/orchestration changes after the frozen physics execution."""
+    if energy_profile():return review_energy_source()
     reg=clock_registration();execution=Path(reg['execution_root']);before=execution/'source'
     original=load(verify_reference(reg['execution_registration']));old=original['source'];now=provenance()
     for ref in original['protected']+original['artifacts']:verify_reference(ref)
@@ -730,6 +732,7 @@ def clock_frozen_statement(statement,source_root=None):
 
 
 def verify_clock_execution():
+    if energy_profile():return energy_execution()
     """Verify immutable physics gates with their actual execution checkout."""
     reg=clock_registration();a=Path(reg['validation_root']);execution=Path(reg['execution_root'])
     proof=load(execution/'source/outputs/gama_ranr/validation.json')
@@ -838,6 +841,7 @@ def verify_clock_execution():
 
 
 def publish_clock_native_review():
+    if energy_profile():return publish_energy_native_review()
     review=review_clock_source();executed=verify_clock_execution();destination=ROOT.parent
     transition=dict(kind='clock_verifier_orchestration_review',passed=True,source=provenance(),
         source_review=review,execution_source=executed['execution_source'],dependencies=executed['dependencies'])
@@ -851,6 +855,7 @@ def publish_clock_native_review():
 
 
 def verify_clock_native_review(record):
+    if record.get('repair_profile')==ENERGY_PROFILE:return verify_energy_native_review(record)
     require(record.get('kind')==CLOCK_NATIVE_KIND and record.get('source')==provenance(),
         'Current-source clock native review required')
     transition=load(verify_reference(record['source_transition']))
@@ -867,6 +872,7 @@ def verify_clock_native_review(record):
 
 
 def certify_clock(history):
+    if energy_profile():return certify_energy_clock(history)
     destination=ROOT.parent;parent=Path(history)/'physical_fifo_recovery_20261102'
     prior=load(parent/'certificate.json');executed=verify_clock_execution()
     proof=dict(kind=CLOCK_KIND,passed=True,source=provenance(),scope=CLOCK_SCOPE,
@@ -890,6 +896,7 @@ def certify_clock(history):
 
 
 def verify_clock_certificate(proof,calibration_path=None):
+    if proof.get('repair_profile')==ENERGY_PROFILE:return verify_energy_certificate(proof,calibration_path)
     require(proof.get('kind')==CLOCK_KIND and proof.get('passed') is True
         and proof.get('source')==provenance() and proof.get('scope')==CLOCK_SCOPE,
         'Current-source limited clock prior certificate required')
@@ -935,3 +942,268 @@ def verify_clock_certificate(proof,calibration_path=None):
     require(load(calibration)['runs']==proof['runs'],'Historical calibration inventory changed')
     for folder,sha in proof['runs'].items():require(digest(Path(folder)/'manifest.json')==sha,'Historical manifest changed')
     return proof
+
+
+# Scoped experimental SOC-event repair. No canonical, MODEL, training or
+# empirical distribution-equivalence authority is supplied by this profile.
+ENERGY_PROFILE='physical_soc_need_event_v1'
+ENERGY_REVIEW_FILES={f'src/ranr/gama/{n}.py' for n in ('adoption','evidence','controller')}
+ENERGY_PHYSICAL_COMMIT='7f487d78a34861abc531b1bd751a735850a22e41'
+
+
+def energy_profile():
+    path=ROOT.parent/'clock_research_registration.json'
+    return path.exists() and load(path).get('repair_profile')==ENERGY_PROFILE
+
+
+def review_energy_source():
+    reg=clock_registration();current=provenance();native=load(verify_reference(reg['energy_native_validation']))
+    require(reg.get('repair_profile')==ENERGY_PROFILE,'Wrong SOC-event experimental profile')
+    require(native.get('passed') is True and native.get('compile_checked') is True
+        and len(native['dependencies'])==182,'Full compiled native execution required')
+    executed=native['source']
+    require(set(executed)==set(current),'Native source category inventory changed')
+    changes={}
+    for category in executed:
+        if category!='orchestrator':
+            require(executed[category]==current[category],'Compiled physical/runtime dependency changed: '+category)
+            continue
+        require(set(executed[category])==set(current[category]),'Orchestrator module inventory changed')
+        for path,old in executed[category].items():
+            if old!=current[category][path]:
+                require(path in ENERGY_REVIEW_FILES,'Native metadata scope exceeded: '+path)
+                changes[path]=dict(old=old,new=current[category][path])
+    require(set(changes)==ENERGY_REVIEW_FILES,'Incomplete SOC-event metadata review')
+    # Current physical implementation is exactly the already tested repair;
+    # this metadata profile cannot authorize additional source changes.
+    for path in ('models/ranr/Fleet.gaml','models/ranr/Runtime.gaml'):
+        expected=subprocess.check_output(['git','-C',str(ROOT),'show',ENERGY_PHYSICAL_COMMIT+':'+path])
+        require((ROOT/path).read_bytes()==expected,'Physical repair differs from reviewed native implementation: '+path)
+    parent=Path(reg['energy_parent_checkout']);prior=load(verify_reference(reg['energy_parent_certificate']))
+    require(prior['scope']==CLOCK_SCOPE and prior['calibration']['sha256']==
+        'c7056b7177116b4a21203f6fb401d893187c85efeb64df31a2aabc121d82d878','Original clock prior scope changed')
+    old=prior['source'];physical_deltas=[]
+    for category in old:
+        if category in ('native_kernel','orchestrator','gaml'):continue
+        require(old[category]==current[category],'Scientific/runtime/data input changed: '+category)
+    for path,value in old['gaml'].items():
+        require(digest(parent/path)==value,'Historical GAML changed: '+path)
+        if value!=current['gaml'].get(path) and not path.startswith('models/tests/'):
+            physical_deltas.append(path)
+    require(set(physical_deltas)=={'models/ranr/Fleet.gaml','models/ranr/Runtime.gaml'},'Unexpected production GAML delta')
+    for path,value in old['orchestrator'].items():
+        if path not in ENERGY_REVIEW_FILES:
+            require(value==current['orchestrator'][path],'Algorithm/validator/launcher changed: '+path)
+    require(old['native_kernel']['sha256']==current['native_kernel']['sha256'],'Native kernel bytes changed')
+    for path in ('RanrKernel.java','RanrGamlAdditions.java','NativeRoadDriving.java','NativeMobil.java'):
+        require((ROOT/'scripts/java'/path).read_bytes()==(parent/'scripts/java'/path).read_bytes(),'Native Java changed: '+path)
+    for item in reg['energy_repair_evidence']:verify_reference(item)
+    repair=load(verify_reference(reg['energy_event_summary']))
+    require(len(repair['jobs'])==55 and all(x['status']=='DIAGNOSTIC_PASS' and x['contract']['passed']
+        for x in repair['jobs']),'Physical energy-event repair diagnostics incomplete')
+    for job in repair['jobs']:
+        result=load(verify_reference(job['result']))
+        for item in result['artifacts']:verify_reference(item)
+    audit=load(verify_reference(reg['energy_independent_audit']))
+    require(audit['status']=='PASS' and audit['checked_native_energy_cases']==49 and audit['no_interpolation'] is True,
+        'Independent native SOC/intent audit missing')
+    return dict(kind='exact_SOC_event_repair_and_metadata_review',native_execution_source=executed,
+        metadata_changes=changes,physical_commit=ENERGY_PHYSICAL_COMMIT,production_changes=sorted(physical_deltas),
+        calibration_values_unchanged=True,RNG_mapping_unchanged=True,policy_clock='world_tick',p2p_clock='world_tick_epoch',
+        global_source_equivalence=False)
+
+
+def energy_execution():
+    reg=clock_registration();review=review_energy_source()
+    original=load(verify_reference(reg['energy_native_validation']))
+    from .evidence import verify_native_fixtures
+    verify_native_fixtures(original,original['source'])
+    require(original['source']==review['native_execution_source'],'Native execution identity changed')
+    for key in ('energy_regression','controlled_fleet','repeatability','microfixtures'):
+        record=load(verify_reference(reg[key]))
+        require(record.get('status')=='PASS' or record.get('passed') is True,'Required native prerequisite failed: '+key)
+        recorded=record['source'];current=provenance()
+        require(all(recorded[k]==current[k] for k in current if k!='orchestrator') and
+            all(recorded['orchestrator'][k]==current['orchestrator'][k] for k in current['orchestrator'] if k not in ENERGY_REVIEW_FILES),
+            'Physical prerequisite dependency changed: '+key)
+    fleet=load(verify_reference(reg['controlled_fleet']))
+    require(fleet['registered_steps']==[1,5,10,30,60] and fleet['vehicle_count']==4700
+        and fleet['horizon_seconds']==120 and len(fleet['rows'])==5,'Complete controlled fleet matrix required')
+    for row in fleet['rows']:
+        require(row['passed'] is True,'Controlled full fleet did not pass')
+        for name in ('comparison','resources','native_result','independent_clock'):verify_reference(row[name])
+        comp=load(verify_reference(row['comparison']));audit=load(verify_reference(row['independent_clock']))
+        require(comp['passed'] and audit['passed'],'Controlled fleet numeric/clock acceptance changed')
+    energy=load(verify_reference(reg['energy_regression']))
+    require(energy['cases']==25 and energy['registered_timesteps']==[1,5,10,30,60],
+        'Complete native energy regression matrix required')
+    for item in energy['dependencies']:verify_reference(item)
+    micro=load(verify_reference(reg['microfixtures']))
+    require(micro['tolerance']==1e-7 and len(micro['groups'])==13 and all(
+        x['passed'] is True and x['max_error']<=1e-7 and [v['step_seconds'] for v in x['rows']]==[1,5,10,30,60]
+        for x in micro['groups']),'Complete unchanged controlled microfixture comparisons required')
+    for group in micro['groups']:
+        for row in group['rows']:verify_reference(row['raw'])
+    repeat=load(verify_reference(reg['repeatability']))
+    require(repeat['trajectory_exact'] and repeat['rng_usage_exact'],'Controlled native repeat drifted')
+    verify_reference(repeat['comparison']);verify_reference(repeat['native_result'])
+    return dict(native=original,execution_source=original['source'],dependencies=[reg['energy_native_validation'],
+        reg['energy_regression'],reg['controlled_fleet'],reg['repeatability'],reg['microfixtures'],*reg['energy_repair_evidence']])
+
+
+def publish_energy_native_review():
+    executed=energy_execution();original=executed['native'];reg=clock_registration()
+    record={**original,'kind':CLOCK_NATIVE_KIND,'source':provenance(),'repair_profile':ENERGY_PROFILE,
+        'execution_source':original['source'],'original_native_validation':reg['energy_native_validation'],
+        'energy_source_review':review_energy_source(),'execution_dependencies':executed['dependencies']}
+    verify_energy_native_review(record);write_json(ROOT.parent/'native_validation_review.json',record)
+    return record
+
+
+def verify_energy_native_review(record):
+    executed=energy_execution();reg=clock_registration();original=executed['native']
+    expected={**original,'kind':CLOCK_NATIVE_KIND,'source':provenance(),'repair_profile':ENERGY_PROFILE,
+        'execution_source':original['source'],'original_native_validation':reg['energy_native_validation'],
+        'energy_source_review':review_energy_source(),'execution_dependencies':executed['dependencies']}
+    require(record==expected,'SOC-event metadata review changed native results/flags/source')
+    return record
+
+
+def energy_leaf_context(parent,model):
+    """Exact transitive GAML imports, Java kernel and scientific configs."""
+    import re
+    parent=Path(parent);seen=set();pending=[Path(model)]
+    while pending:
+        relative=pending.pop();relative=Path(os.path.relpath(ROOT/relative,ROOT))
+        if str(relative) in seen:continue
+        seen.add(str(relative));a,b=ROOT/relative,parent/relative
+        require(a.read_bytes()==b.read_bytes(),'Conditional calibration/MC GAML dependency changed: '+str(relative))
+        pending.extend(relative.parent/name for name in re.findall(r'^import\s+"([^"]+)"',a.read_text(),re.M))
+    require(not {'models/ranr/Fleet.gaml','models/ranr/Runtime.gaml'}&seen,'Physical event repair is reachable in imported conditional probe')
+    return [reference(ROOT/name) for name in sorted(seen)]
+
+
+def run_energy_compatibility(history,workers=1):
+    from .validation import run_model
+    from .concurrency import ordered_map
+    reg=clock_registration();review_energy_source();verify_native(ROOT.parent/'native_validation_review.json')
+    destination=ROOT.parent;parent=Path(reg['energy_parent_checkout']).parent
+    # Validate the frozen parent in its own unmodified checkout. No controller,
+    # model or historical simulation is launched by this read-only operation.
+    statement='from ranr.gama.calibration_import import verify_calibration_import; verify_calibration_import('+repr(str(parent/'certificate.json'))+'); print("HISTORICAL_PRIOR_VERIFIED")'
+    env={**os.environ,'RANR_WORKSPACE':str(parent/'source'),'PYTHONPATH':str(parent/'source/src'),'PYTHONDONTWRITEBYTECODE':'1'}
+    checked=subprocess.run([sys.executable,'-B','-c',statement],cwd=parent/'source',env=env,text=True,capture_output=True,timeout=600,check=True)
+    require(checked.stdout.strip().endswith('HISTORICAL_PRIOR_VERIFIED'),'Frozen parent prior verifier failed')
+    write_json(destination/'historical_verification.json',dict(passed=True,certificate=reg['energy_parent_certificate'],
+        stdout=checked.stdout,dependencies=[reg['energy_parent_certificate']],scope='Read-only historical verifier, no gate transfer'))
+    leafs={'domain_equivalence.json':'tests/native_reviews/RanrCalibrationDomain.gaml',
+        'mc32_equivalence.json':'models/tests/RanrPredictionBenchmark.gaml'}
+    for name,model in leafs.items():
+        old=load(parent/name);require(old['passed'] is True,'Historical conditional probe failed')
+        for item in old['dependencies']:verify_reference(item)
+        context=energy_leaf_context(parent/'source',model)
+        record={**old,'source':provenance(),'execution_source':old['source'],'unchanged_dependency_context':context,
+            'scope':'Exact unchanged conditional calibration/MC operator context only; no empirical outcome-equivalence claim',
+            'original_evidence':reference(parent/name)}
+        write_json(destination/name,record)
+    calibration=verify_reference(load(parent/'certificate.json')['calibration'])
+    target=destination/'compatibility/energy_event_native_binding';target.mkdir(parents=True)
+    def bind(method):
+        out=target/method;require(not out.exists(),'Partial binding needs diagnosis; blind retry refused');out.mkdir()
+        console=run_model('tests/native_reviews/RanrCalibrationBinding.gaml','calibration_binding',4,
+            'RANR_ORIGINAL_CALIBRATION_BINDING_PASS',parameters={'ranr_method':('STRING',method),
+            'ranr_calibration_file':('STRING',str(calibration)),'ranr_output':('STRING',str(out/'records')),
+            'ranr_coupled_physics':('BOOL',True),'ranr_physical_substep':('FLOAT',1.0)},resource_output=out/'resources.json')
+        (out/'console.log').write_text(console);configuration=out/'records/configuration.json'
+        verify_native_calibration_binding(load(configuration),load(out/'resources.json'),calibration,method)
+        return dict(method=method,configuration=reference(configuration),resources=reference(out/'resources.json'),console=reference(out/'console.log'))
+    rows=ordered_map(bind,['RANR-AW','No-P2P','No-Prediction','Fixed-Weights'],workers)
+    write_json(destination/'calibration_binding.json',dict(passed=True,source=provenance(),rows=rows,
+        calibration=reference(calibration),dependencies=[reference(calibration),*[row[k] for row in rows for k in ('configuration','resources','console')]]))
+    return target
+
+
+def certify_energy_clock(history):
+    reg=clock_registration();parent=load(verify_reference(reg['energy_parent_certificate']));executed=energy_execution()
+    destination=ROOT.parent
+    proof=dict(kind=CLOCK_KIND,passed=True,source=provenance(),scope=CLOCK_SCOPE,repair_profile=ENERGY_PROFILE,
+        source_review=review_energy_source(),parent_certificate=reg['energy_parent_certificate'],
+        calibration=parent['calibration'],runs=parent['runs'],
+        historical_verification=reference(destination/'historical_verification.json'),
+        native_validation=reference(destination/'native_validation_review.json'),
+        energy_regression=reg['energy_regression'],controlled_fleet=reg['controlled_fleet'],repeatability=reg['repeatability'],
+        domain_equivalence=reference(destination/'domain_equivalence.json'),mc_equivalence=reference(destination/'mc32_equivalence.json'),
+        binding=reference(destination/'calibration_binding.json'),repair_evidence=reg['energy_repair_evidence'])
+    proof['dependencies']=[proof[k] for k in ('parent_certificate','calibration','historical_verification','native_validation',
+        'energy_regression','controlled_fleet','repeatability','domain_equivalence','mc_equivalence','binding')]+executed['dependencies']
+    verify_energy_certificate(proof)
+    guard_checks=energy_certificate_guard_checks(proof)
+    write_json(destination/'certificate_guard_rejections.json',guard_checks)
+    proof['guard_rejections']=reference(destination/'certificate_guard_rejections.json')
+    proof['dependencies'].append(proof['guard_rejections'])
+    write_json(destination/'certificate.json',proof)
+    write_json(destination/'compatibility_acceptance.json',dict(kind='scoped_clock_prior_compatibility',
+        passed=True,source=provenance(),scope=CLOCK_SCOPE,dependencies=[reference(destination/'certificate.json')]))
+    return proof
+
+
+def verify_energy_certificate(proof,calibration_path=None):
+    require(proof.get('kind')==CLOCK_KIND and proof.get('passed') is True and proof.get('repair_profile')==ENERGY_PROFILE
+        and proof.get('source')==provenance() and proof.get('scope')==CLOCK_SCOPE,'Current experimental energy-event scoped prior certificate required')
+    require(proof['source_review']==review_energy_source(),'Scoped source review changed')
+    for item in proof['dependencies']:verify_reference(item)
+    calibration=verify_reference(proof['calibration'])
+    if calibration_path is not None:require(calibration.resolve()==Path(calibration_path).resolve(),'Different calibration requested')
+    require(digest(calibration)=='c7056b7177116b4a21203f6fb401d893187c85efeb64df31a2aabc121d82d878','Immutable calibration v5 required')
+    historical=load(verify_reference(proof['historical_verification']))
+    require(historical['passed'] is True and historical['certificate']==proof['parent_certificate'],'Frozen parent verification missing')
+    verify_native(verify_reference(proof['native_validation']))
+    energy_execution()
+    parent=Path(clock_registration()['energy_parent_checkout'])
+    for name,model in [('domain_equivalence','tests/native_reviews/RanrCalibrationDomain.gaml'),('mc_equivalence','models/tests/RanrPredictionBenchmark.gaml')]:
+        item=read_evidence(verify_reference(proof[name]))
+        require(item['unchanged_dependency_context']==energy_leaf_context(parent,model),'Conditional operator dependency drift')
+        original=load(verify_reference(item['original_evidence']))
+        require(item['execution_source']==original['source'],'Conditional execution identity changed')
+        require({k:v for k,v in item.items() if k not in ('source','execution_source','unchanged_dependency_context','scope','original_evidence')}==
+            {k:v for k,v in original.items() if k not in ('source','scope')},'Conditional probe outputs were relabelled/changed')
+    domain=read_evidence(verify_reference(proof['domain_equivalence']))
+    require(domain['steps']==[1,60] and domain['cases_each_step']==7883,'Incomplete conditional calibration domain')
+    for row in domain['results']:require(load(verify_reference(row['original']))==load(verify_reference(row['current'])),'Conditional domain changed')
+    mc=read_evidence(verify_reference(proof['mc_equivalence']))
+    with verify_reference(mc['original']).open() as a,verify_reference(mc['current']).open() as b:
+        left,right=list(csv.DictReader(a)),list(csv.DictReader(b))
+    require(mc['samples']==32 and mc['seed']==900001 and len(left)==165 and left==right,'Conditional MC differential failed')
+    binding=read_evidence(verify_reference(proof['binding']))
+    require(len(binding['rows'])==4 and {x['method'] for x in binding['rows']}=={'RANR-AW','No-P2P','No-Prediction','Fixed-Weights'},'Four fresh native bindings required')
+    for row in binding['rows']:
+        actual=load(verify_reference(row['configuration']));resources=load(verify_reference(row['resources']));verify_reference(row['console'])
+        verify_native_calibration_binding(actual,resources,calibration,row['method'])
+        from .execution import verify_recorded_python
+        verify_recorded_python(resources['python_execution'],provenance())
+        require(actual['coupled_physics'] is True and actual['physical_substep_seconds']==1
+            and actual['decision_clock']=='world_tick' and actual['p2p_clock']=='world_tick_epoch','Binding clock changed')
+    require(load(calibration)['runs']==proof['runs'],'Historical calibration inventory changed')
+    for folder,sha in proof['runs'].items():require(digest(Path(folder)/'manifest.json')==sha,'Historical collection changed')
+    return proof
+
+
+def energy_certificate_guard_checks(proof):
+    """Negative metadata/scope tests; never mutate historical/native artifacts."""
+    import copy
+    rows=[]
+    def rejected(name,call):
+        try:call()
+        except ValueError as error:rows.append(dict(case=name,rejected=True,reason=str(error)))
+        else:raise ValueError('Acceptance guard failed to reject '+name)
+    bad=copy.deepcopy(proof);bad['scope']['empirical_distribution_equivalence_claimed']=True
+    rejected('unapproved_empirical_equivalence',lambda:verify_energy_certificate(bad))
+    bad_source=copy.deepcopy(proof);bad_source['source']={}
+    rejected('different_source',lambda:verify_energy_certificate(bad_source))
+    bad_hash=copy.deepcopy(proof);bad_hash['calibration']['sha256']='0'*64
+    rejected('altered_calibration_hash',lambda:verify_energy_certificate(bad_hash))
+    rejected('different_calibration_path',lambda:verify_energy_certificate(proof,ROOT.parent/'not_the_registered_calibration.json'))
+    bad_native=load(verify_reference(proof['native_validation']));bad_native['compile_checked']=False
+    rejected('altered_native_compile_flag',lambda:verify_energy_native_review(bad_native))
+    return dict(kind='experimental_certificate_guard_rejection_tests',passed=True,source=provenance(),
+        rejected_cases=rows,scope='Negative proof-integrity checks only; not scientific accuracy or MODEL acceptance')
