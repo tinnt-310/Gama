@@ -1005,18 +1005,46 @@ def scientific_recovery_main(argv):
                 completed.append(old);continue
             require(not out.exists(),'Partial diagnostic needs explicit diagnosis; blind retry refused: '+str(out))
             out.mkdir(parents=True)
-            parameters=dict(job.get('parameters',{}))
-            parameters['fixture_output']=['STRING',str(out/'observation.json')]
-            if job['contract']=='energy_event':parameters['fixture_trace']=['STRING',str(out/'physical_trace.csv')]
-            publish(active_jobs=[dict(id=job['id'],model=job['model'],output=str(out))])
             begin=time.time()
-            console=run_model(job['model'],job['experiment'],job['steps'],job['marker'],
-                parameters=parameters,seed=job['seed'],resource_output=out/'resources.json')
-            (out/'console.log').write_text(console)
-            data=load(out/'observation.json')
-            check_result=recovery_fixture_contract(job['contract'],data)
+            if job.get('execution')=='native_validation_suite':
+                from .validation import validate_suite
+                publish(stage='REGRESSION',active_jobs=[dict(id=job['id'],model='registered_native_suite',output=str(out))])
+                require(job['workers']==1 and job['compile_models'] is True,'Bounded compiled native suite required')
+                validate_suite(compile_models=True,workers=1)
+                native=verify_native(OUTPUT/'validation.json')
+                progress=load(OUTPUT/'validation_progress.json')
+                require(native['source']==source and native.get('compile_checked') is True,'Native suite identity/compile proof changed')
+                require(progress['registered_fixtures']>0 and progress['registered_fixtures']==progress['completed_fixtures'],
+                    'Native suite fixture progress incomplete')
+                measured=[];consoles=[]
+                for item in native['dependencies']:
+                    fixture=load(verify_reference(item))
+                    measured.extend(fixture['resources']);consoles.append(fixture['console'])
+                durable_json(out/'observation.json',dict(kind='current_source_native_suite_receipt',
+                    validation=reference(OUTPUT/'validation.json'),energy_regression=reference(ROOT/'energy_regression.json'),
+                    registered_fixtures=progress['registered_fixtures'],completed_fixtures=progress['completed_fixtures'],
+                    source=source,scope='Compiled native regression only; not MODEL/scientific accuracy'))
+                durable_json(out/'resources.json',dict(resources=measured,
+                    scope='Registered fixture launch phases; compiler and negative-guard extras retain their original separate evidence'))
+                (out/'console.log').write_text('\n'.join(consoles))
+                check_result=dict(passed=True,compile_checked=True,cases=progress['completed_fixtures'],
+                    scope='Current-source full native suite; no MODEL/calibration/accuracy acceptance')
+            else:
+                parameters=dict(job.get('parameters',{}))
+                parameters['fixture_output']=['STRING',str(out/'observation.json')]
+                if job['contract']=='energy_event':parameters['fixture_trace']=['STRING',str(out/'physical_trace.csv')]
+                for name,filename in job.get('output_parameters',{}).items():
+                    require(Path(filename).name==filename,'Diagnostic output must be a direct child')
+                    parameters[name]=['STRING',str(out/filename)]
+                publish(stage='REPRODUCTION',active_jobs=[dict(id=job['id'],model=job['model'],output=str(out))])
+                console=run_model(job['model'],job['experiment'],job['steps'],job['marker'],
+                    parameters=parameters,seed=job['seed'],resource_output=out/'resources.json')
+                (out/'console.log').write_text(console)
+                data=load(out/'observation.json')
+                check_result=recovery_fixture_contract(job['contract'],data)
             artifacts=[reference(out/name) for name in ('observation.json','resources.json','console.log')]
             if job['contract']=='energy_event':artifacts.append(reference(out/'physical_trace.csv'))
+            artifacts.extend(reference(out/name) for name in job.get('extra_artifacts',[]))
             result=dict(identity=key,status='DIAGNOSTIC_PASS' if check_result['passed'] else 'REPRODUCED_FAIL',
                 native_execution='PASS',contract=check_result,started_at=begin,finished_at=time.time(),
                 artifacts=artifacts,scientific_acceptance=False)
@@ -1028,7 +1056,8 @@ def scientific_recovery_main(argv):
         summary=dict(status='DIAGNOSIS_COMPLETE',source=source,registration=reference(args.registration),
             jobs=[dict(id=x['identity']['job']['id'],status=x['status'],contract=x['contract'],
                 result=reference(Path(reg['attempt_root'])/x['identity']['job']['id']/'result.json')) for x in completed],
-            repaired_source=False,scientific_acceptance=False)
+            implementation_changed=reg.get('physical_implementation_changed',False),
+            diagnostic_predicates_all_passed=all(x['contract']['passed'] for x in completed),scientific_acceptance=False)
         durable_json(Path(reg['attempt_root'])/'summary.json',summary)
         publish(status='DIAGNOSIS_COMPLETE',stage='REPRODUCTION_REVIEW',native_fixture_summary=reference(Path(reg['attempt_root'])/'summary.json'),
             active_jobs=[],finished_at=time.time())
