@@ -995,7 +995,7 @@ def review_energy_source():
     for path,value in old['orchestrator'].items():
         if path not in ENERGY_REVIEW_FILES:
             require(value==current['orchestrator'][path],'Algorithm/validator/launcher changed: '+path)
-    require(old['native_kernel']['sha256']==current['native_kernel']['sha256'],'Native kernel bytes changed')
+    bundle_review=energy_kernel_content_review(old['native_kernel'])
     for path in ('RanrKernel.java','RanrGamlAdditions.java','NativeRoadDriving.java','NativeMobil.java'):
         require((ROOT/'scripts/java'/path).read_bytes()==(parent/'scripts/java'/path).read_bytes(),'Native Java changed: '+path)
     for item in reg['energy_repair_evidence']:verify_reference(item)
@@ -1011,7 +1011,7 @@ def review_energy_source():
     return dict(kind='exact_SOC_event_repair_and_metadata_review',native_execution_source=executed,
         metadata_changes=changes,physical_commit=ENERGY_PHYSICAL_COMMIT,production_changes=sorted(physical_deltas),
         calibration_values_unchanged=True,RNG_mapping_unchanged=True,policy_clock='world_tick',p2p_clock='world_tick_epoch',
-        global_source_equivalence=False)
+        global_source_equivalence=False,native_bundle_payload_review=bundle_review)
 
 
 def energy_execution():
@@ -1248,3 +1248,22 @@ def verify_energy_recorded_python(loaded,executed,review):
             require(relative in ENERGY_REVIEW_FILES and digest(actual)==review['current_source']['orchestrator'][relative],
                 'Reviewed metadata module drift: '+relative)
         else:require(digest(actual)==origin['sha256'],'Unreviewed native Python module changed: '+relative)
+
+
+def energy_kernel_content_review(original):
+    """Keep both archive identities; prove exact bytecode/resource payloads."""
+    import hashlib,zipfile
+    current=provenance()['native_kernel'];a=Path(original['jar']);b=Path(current['jar'])
+    require(digest(a)==original['sha256'] and digest(b)==current['sha256'],'Native archive identity drift')
+    entries=[]
+    with zipfile.ZipFile(a) as left,zipfile.ZipFile(b) as right:
+        require(len(left.namelist())==len(set(left.namelist())) and len(right.namelist())==len(set(right.namelist())),
+            'Duplicate native bundle entries refused')
+        require(sorted(left.namelist())==sorted(right.namelist()),'Native bundle entry inventory changed')
+        for name in sorted(left.namelist()):
+            x,y=left.read(name),right.read(name)
+            require(x==y,'Native bytecode/manifest/resource changed: '+name)
+            entries.append(dict(name=name,sha256=hashlib.sha256(x).hexdigest()))
+    return dict(kind='exact_native_bundle_entry_payload_review',original_archive=reference(a),current_archive=reference(b),
+        archive_bytes_equal=original['sha256']==current['sha256'],entries=entries,
+        scope='Every ZIP entry payload identical; archive timestamp/container bytes retain their distinct original SHA identities')
