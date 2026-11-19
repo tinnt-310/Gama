@@ -938,8 +938,11 @@ def scientific_recovery_main(argv):
     if args.operation=='status':print(json.dumps(load(state_path),indent=2));return
     require(args.registration is not None,'Frozen diagnostic registration required')
     reg=load(args.registration)
+    frozen_registration=reference(args.registration)
     require(reg['kind']=='bounded_native_recovery_fixtures','Wrong recovery registration')
     budget=load(verify_reference(reg['original_task_budget']))
+    require(load(state_path)['original_task_budget']==reg['original_task_budget']
+        and load(state_path)['task_deadline']==budget['deadline_epoch'],'Recovery budget lineage changed')
     require(budget['deadline_epoch']==reg['task_deadline'] and time.time()<budget['deadline_epoch'],
         'Original72hour task budget exhausted/changed; never reset')
     require(reg['source_commit']==subprocess.check_output(['git','-C',str(SOURCE),'rev-parse','HEAD'],text=True).strip(),
@@ -956,7 +959,7 @@ def scientific_recovery_main(argv):
     props=clock_service_policy(service)
     require(service==reg['service'],'Recovery unit differs from registered identity')
     history=Path(reg['history_root']);streams=[];stop=threading.Event();mutex=threading.RLock()
-    state=load(state_path)
+    state=load(state_path);frozen_source=None
     def publish(**changes):
         with mutex:
             state.update(changes,heartbeat_at=time.time())
@@ -964,7 +967,9 @@ def scientific_recovery_main(argv):
     def guard(resources=False):
         require(time.time()<budget['deadline_epoch'],'Original task deadline exhausted')
         require(load(state_path).get('owner')==owner_token(),'Recovery owner changed')
+        verify_reference(frozen_registration);verify_reference(reg['original_task_budget'])
         for record in reg['protected']+reg['artifacts']:verify_reference(record)
+        if frozen_source is not None:require(provenance()==frozen_source,'Native/source/runtime drift in diagnostic batch')
         if resources:
             try:clock_capacity()
             except ValueError:
@@ -986,7 +991,7 @@ def scientific_recovery_main(argv):
             kernel=build_kernel()
             durable_json(Path(reg['attempt_root'])/'native_build.json',dict(status='PASS',kernel=kernel))
         else:kernel=kernel_registration()
-        source=provenance()
+        source=provenance();frozen_source=source
         publish(stage='REPRODUCTION',source_identity=source,build_status='PASS')
         completed=[]
         for job in reg['jobs']:
