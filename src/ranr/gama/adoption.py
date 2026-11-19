@@ -949,6 +949,7 @@ def verify_clock_certificate(proof,calibration_path=None):
 ENERGY_PROFILE='physical_soc_need_event_v1'
 ENERGY_REVIEW_FILES={f'src/ranr/gama/{n}.py' for n in ('adoption','evidence','controller')}
 ENERGY_PHYSICAL_COMMIT='7f487d78a34861abc531b1bd751a735850a22e41'
+ENERGY_NATIVE_COMMIT='6f6cc873317cc6d28b3ecbba7621e0104f91ae94'
 
 
 def energy_profile():
@@ -1017,7 +1018,7 @@ def energy_execution():
     reg=clock_registration();review=review_energy_source()
     original=load(verify_reference(reg['energy_native_validation']))
     from .evidence import verify_native_fixtures
-    verify_native_fixtures(original,original['source'])
+    verify_native_fixtures(original,original['source'],energy_python_review(original['source']))
     require(original['source']==review['native_execution_source'],'Native execution identity changed')
     for key in ('energy_regression','controlled_fleet','repeatability','microfixtures'):
         record=load(verify_reference(reg[key]))
@@ -1207,3 +1208,43 @@ def energy_certificate_guard_checks(proof):
     rejected('altered_native_compile_flag',lambda:verify_energy_native_review(bad_native))
     return dict(kind='experimental_certificate_guard_rejection_tests',passed=True,source=provenance(),
         rejected_cases=rows,scope='Negative proof-integrity checks only; not scientific accuracy or MODEL acceptance')
+
+
+def energy_python_review(executed):
+    """Explicit hash scope for metadata files changed after native execution."""
+    current=provenance()
+    require(set(executed)==set(current),'Native execution source inventory changed')
+    for key in current:
+        if key!='orchestrator':require(executed[key]==current[key],'Native execution semantic dependency changed: '+key)
+    require(set(executed['orchestrator'])==set(current['orchestrator']),'Native execution module inventory changed')
+    changed={k for k in current['orchestrator'] if executed['orchestrator'][k]!=current['orchestrator'][k]}
+    require(changed==ENERGY_REVIEW_FILES,'Unexpected native metadata changes')
+    import hashlib
+    for name in sorted(changed):
+        blob=subprocess.check_output(['git','-C',str(ROOT),'show',ENERGY_NATIVE_COMMIT+':'+name])
+        require(hashlib.sha256(blob).hexdigest()==executed['orchestrator'][name],'Recorded native metadata not from frozen execution commit: '+name)
+    return dict(kind='exact_scoped_native_python_metadata_review',execution_commit=ENERGY_NATIVE_COMMIT,
+        execution_source=executed,current_source=current,reviewed_files=sorted(changed))
+
+
+def validate_energy_python_review(review,executed):
+    require(review==energy_python_review(executed),'Native Python metadata review drift')
+
+
+def verify_energy_recorded_python(loaded,executed,review):
+    # The enclosing native verifier validates the complete context once. Each
+    # fixture still proves its actual path and original module hashes. Changed
+    # metadata is tied to immutable git blobs; every other module stays strict.
+    require(review['kind']=='exact_scoped_native_python_metadata_review'
+        and review['execution_commit']==ENERGY_NATIVE_COMMIT and review['execution_source']==executed,
+        'Exact native execution Python scope required')
+    require('ranr.gama.validation' in loaded,'Native fixture lacks actual Python execution identity')
+    for origin in loaded.values():
+        actual=Path(origin['path']).resolve()
+        try:relative=str(actual.relative_to(ROOT))
+        except ValueError:raise ValueError('Native fixture used Python outside original execution checkout')
+        require(origin['sha256']==executed['orchestrator'].get(relative),'Recorded Python module hash changed: '+relative)
+        if relative in review['reviewed_files']:
+            require(relative in ENERGY_REVIEW_FILES and digest(actual)==review['current_source']['orchestrator'][relative],
+                'Reviewed metadata module drift: '+relative)
+        else:require(digest(actual)==origin['sha256'],'Unreviewed native Python module changed: '+relative)

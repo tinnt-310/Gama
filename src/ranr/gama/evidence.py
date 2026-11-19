@@ -212,15 +212,22 @@ def verify_native(path):
     return verify_native_fixtures(record,execution_source)
 
 
-def verify_native_fixtures(record,execution_source):
+def verify_native_fixtures(record,execution_source,python_execution_review=None):
     """Unchanged native fixture checks with explicit retained execution identity."""
+    if python_execution_review is not None:
+        from .adoption import validate_energy_python_review
+        validate_energy_python_review(python_execution_review,execution_source)
     markers = set()
     from .monitoring import classify_console
     for item in record["dependencies"]:
         fixture = read_reference(item)
         if 'src/ranr/gama/execution.py' in execution_source.get('orchestrator',{}):
             from .execution import verify_recorded_python
-            verify_recorded_python(fixture.get('python_execution',{}),execution_source)
+            if python_execution_review is None:
+                verify_recorded_python(fixture.get('python_execution',{}),execution_source)
+            else:
+                from .adoption import verify_energy_recorded_python
+                verify_energy_recorded_python(fixture.get('python_execution',{}),execution_source,python_execution_review)
         marker = fixture.get("marker")
         console = fixture.get("console", "")
         failures = classify_console(console)[0]
