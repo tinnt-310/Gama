@@ -612,6 +612,11 @@ species elecar parent: vehicle {
         }
         if !world.ranr_allow_mobility(self) { return nil; }
         activity_in_progress <- true;
+        // This existing world-tick decision has created a route at time t.
+        // Arm its motion for the following physical interval [t,t+step]; the
+        // movement reflex ran earlier in the same tick and saw no route yet.
+        // This adds no activity/policy opportunity and consumes no RNG.
+        if ranr_coupled_physics { ranr_motion_armed <- final_target!=nil and battery_level>0.0 and !is_charging and !ranr_stranded; }
         if activity["kind"]="exit" { ranr_exiting <- true; }
         ask world { do ranr_activity_event(myself,"departed"); }
     }
