@@ -563,6 +563,7 @@ def install_service():
 
 def main(argv=None):
     clock_args=sys.argv[1:] if argv is None else list(argv)
+    if clock_args and clock_args[0]=='scientific-recovery':return scientific_recovery_main(clock_args[1:])
     if clock_args and clock_args[0]=='clock-research':return clock_research_main(clock_args[1:])
     parser=argparse.ArgumentParser(description=__doc__)
     parser.add_argument('operation',choices=('initialize','initialize-driving','revise','install','run','resume','action','status'))
@@ -876,3 +877,161 @@ def clock_research_main(argv):
     finally:
         stop.set()
         for stream in reversed(streams):stream.close()
+
+
+def recovery_fixture_contract(kind, data):
+    """Diagnostic contract fixed before physical repair; never edits accuracy gates."""
+    if kind=='energy_event':
+        crossing=data['first_observed_cross_seconds']
+        initial_low=data['initial_soc']<=data['threshold']
+        observed_at=0.0 if initial_low else crossing
+        expected=observed_at>=0 and observed_at<190.0*60.0
+        intents=[x for x in data['intents'] if x['vehicle_id']==data['vehicle_id']]
+        tolerance=load(SOURCE/'configs/gama/objective.json')['time_tol_min']
+        actual=intents[0]['at'] if intents else None
+        passed=(len(intents)==1 and abs(actual-observed_at/60.0)<=tolerance) if expected else not intents
+        return dict(passed=passed,expected_need=expected,first_native_boundary_cross_seconds=observed_at,
+            intent_count=len(intents),intent_at_min=actual,time_tolerance_min=tolerance,
+            dispatch_times_min=[x['at'] for x in data['attempts']],
+            scope='Physical energy-event timestamp; policy/dispatch schedule remains world tick')
+    if kind=='spawn_observation':
+        import csv,io,math
+        events=list(csv.DictReader(io.StringIO('at,vehicle_id,kind,event,gateway,x,y,soc\n'+data['events'])))
+        by_id={int(x['vehicle_id']):x for x in events if x['event']=='entered'}
+        pairs=[]
+        for plan in data['plans']:
+            expected=math.ceil(float(plan['at'])*60.0/data['step_seconds'])*data['step_seconds']/60.0
+            actual=float(by_id[plan['id']]['at'])
+            pairs.append(dict(vehicle_id=plan['id'],plan_min=plan['at'],realized_min=actual,ceil_world_min=expected))
+        return dict(passed=all(abs(x['realized_min']-x['ceil_world_min'])<1e-9 for x in pairs),
+            status='REGISTERED_WORLD_TICK_RULE_REPRODUCED',rows=pairs,
+            scope='Observation of existing schedule, not an invariance gate or bug classification')
+    if kind=='driver_draws':
+        def independent(seed,domain,entity):
+            modulus=2147483647;v=1+abs(seed)%(modulus-1)
+            for part in (domain,entity,0):
+                v=(v*48271+part+1)%modulus;v=(v*16807+1)%modulus
+            for _ in range(3):v=(v*v)%modulus;v=(v*16807+1)%modulus
+            return max(1e-12,min(1.-1e-12,v/modulus))
+        rows=[]
+        for item in data['samples']:
+            values={str(domain):independent(900101,domain,item['request_key']) for domain in (211,212)}
+            errors={str(domain):abs(item['domain'+str(domain)]-values[str(domain)]) for domain in (211,212)}
+            rows.append(dict(native=item,independent=values,absolute_errors=errors))
+        return dict(passed=all(max(x['absolute_errors'].values())<1e-12 for x in rows),rows=rows,
+            scope='Native keyed arithmetic; actual historical unexported policy observations are not reconstructed')
+    if kind=='native_marker':
+        return dict(passed=True,scope='Existing native marker/assertions only; no new scientific acceptance')
+    raise ValueError('Unknown diagnostic fixture contract: '+kind)
+
+
+def scientific_recovery_main(argv):
+    """One bounded owner for registered native diagnostic batches in this checkout."""
+    import inspect,threading
+    from .native_kernel import build as build_kernel,registration as kernel_registration
+    from .validation import run_model
+    parser=argparse.ArgumentParser()
+    parser.add_argument('operation',choices=('fixtures','status'))
+    parser.add_argument('--registration',type=Path)
+    args=parser.parse_args(argv)
+    state_path=ROOT/'MASTER_STATE.json'
+    if args.operation=='status':print(json.dumps(load(state_path),indent=2));return
+    require(args.registration is not None,'Frozen diagnostic registration required')
+    reg=load(args.registration)
+    require(reg['kind']=='bounded_native_recovery_fixtures','Wrong recovery registration')
+    budget=load(verify_reference(reg['original_task_budget']))
+    require(budget['deadline_epoch']==reg['task_deadline'] and time.time()<budget['deadline_epoch'],
+        'Original72hour task budget exhausted/changed; never reset')
+    require(reg['source_commit']==subprocess.check_output(['git','-C',str(SOURCE),'rev-parse','HEAD'],text=True).strip(),
+        'Diagnostic source commit changed')
+    require(not subprocess.check_output(['git','-C',str(SOURCE),'status','--porcelain'],text=True).strip(),
+        'Freeze diagnostic source before native execution')
+    contract=hashlib.sha256(inspect.getsource(recovery_fixture_contract).encode()).hexdigest()
+    require(contract==reg['fixture_contract_sha256'],'Diagnostic contract changed after registration')
+    for record in reg['artifacts']+reg['protected']:verify_reference(record)
+    require(int(os.environ.get('RANR_JAVA_HEAP_MIB','0'))==8192,'Diagnostic heap must be registered8GiB')
+    require(not any(os.environ.get(k) for k in ('JAVA_TOOL_OPTIONS','_JAVA_OPTIONS','JDK_JAVA_OPTIONS')),
+        'Unregistered JVM options refused')
+    service=os.environ.get('RANR_RECOVERY_UNIT','')
+    props=clock_service_policy(service)
+    require(service==reg['service'],'Recovery unit differs from registered identity')
+    history=Path(reg['history_root']);streams=[];stop=threading.Event();mutex=threading.RLock()
+    state=load(state_path)
+    def publish(**changes):
+        with mutex:
+            state.update(changes,heartbeat_at=time.time())
+            durable_json(state_path,state)
+    def guard(resources=False):
+        require(time.time()<budget['deadline_epoch'],'Original task deadline exhausted')
+        require(load(state_path).get('owner')==owner_token(),'Recovery owner changed')
+        for record in reg['protected']+reg['artifacts']:verify_reference(record)
+        if resources:
+            try:clock_capacity()
+            except ValueError:
+                publish(status='WAITING_FOR_RESOURCES',reason='No free registered JVM/RAM slot',
+                    active_jobs=[],automatic_retry=False)
+                raise
+    try:
+        for path in (history/'.end_to_end.lock',history/'release/.worker.lock'):
+            f=path.open('a');streams.append(f);fcntl.flock(f,fcntl.LOCK_EX|fcntl.LOCK_NB)
+        publish(status='RUNNING',stage='REPRODUCTION',owner=owner_token(),service=service,
+            source_commit=reg['source_commit'],registration=reference(args.registration),active_jobs=[],service_policy=props,
+            official_training='NOT_AUTHORIZED',canonical_adopted=False)
+        def pulse():
+            while not stop.wait(30):publish()
+        threading.Thread(target=pulse,daemon=True).start()
+        guard(resources=True)
+        if not (ROOT/'kernel/build.json').exists():
+            publish(stage='BUILD',build_status='RUNNING')
+            kernel=build_kernel()
+            durable_json(Path(reg['attempt_root'])/'native_build.json',dict(status='PASS',kernel=kernel))
+        else:kernel=kernel_registration()
+        source=provenance()
+        publish(stage='REPRODUCTION',source_identity=source,build_status='PASS')
+        completed=[]
+        for job in reg['jobs']:
+            guard(resources=True)
+            out=Path(reg['attempt_root'])/job['id']
+            key=dict(job=job,source=source,contract_sha256=contract)
+            result_path=out/'result.json'
+            if result_path.exists():
+                old=load(result_path);require(old['identity']==key,'Sealed diagnostic inputs changed')
+                for record in old['artifacts']:verify_reference(record)
+                completed.append(old);continue
+            require(not out.exists(),'Partial diagnostic needs explicit diagnosis; blind retry refused: '+str(out))
+            out.mkdir(parents=True)
+            parameters=dict(job.get('parameters',{}))
+            parameters['fixture_output']=['STRING',str(out/'observation.json')]
+            if job['contract']=='energy_event':parameters['fixture_trace']=['STRING',str(out/'physical_trace.csv')]
+            publish(active_jobs=[dict(id=job['id'],model=job['model'],output=str(out))])
+            begin=time.time()
+            console=run_model(job['model'],job['experiment'],job['steps'],job['marker'],
+                parameters=parameters,seed=job['seed'],resource_output=out/'resources.json')
+            (out/'console.log').write_text(console)
+            data=load(out/'observation.json')
+            check_result=recovery_fixture_contract(job['contract'],data)
+            artifacts=[reference(out/name) for name in ('observation.json','resources.json','console.log')]
+            if job['contract']=='energy_event':artifacts.append(reference(out/'physical_trace.csv'))
+            result=dict(identity=key,status='DIAGNOSTIC_PASS' if check_result['passed'] else 'REPRODUCED_FAIL',
+                native_execution='PASS',contract=check_result,started_at=begin,finished_at=time.time(),
+                artifacts=artifacts,scientific_acceptance=False)
+            durable_json(result_path,result);completed.append(result)
+            publish(completed_fixture_jobs=[dict(id=x['identity']['job']['id'],status=x['status'],
+                result=reference(Path(reg['attempt_root'])/x['identity']['job']['id']/'result.json')) for x in completed],
+                active_jobs=[])
+        guard()
+        summary=dict(status='DIAGNOSIS_COMPLETE',source=source,registration=reference(args.registration),
+            jobs=[dict(id=x['identity']['job']['id'],status=x['status'],contract=x['contract'],
+                result=reference(Path(reg['attempt_root'])/x['identity']['job']['id']/'result.json')) for x in completed],
+            repaired_source=False,scientific_acceptance=False)
+        durable_json(Path(reg['attempt_root'])/'summary.json',summary)
+        publish(status='DIAGNOSIS_COMPLETE',stage='REPRODUCTION_REVIEW',native_fixture_summary=reference(Path(reg['attempt_root'])/'summary.json'),
+            active_jobs=[],finished_at=time.time())
+    except BaseException:
+        publish(status='WAITING_FOR_RESOURCES' if state.get('status')=='WAITING_FOR_RESOURCES' else 'FAILED_DIAGNOSTIC',
+            stage='REPRODUCTION',error=traceback.format_exc(),
+            active_jobs=state.get('active_jobs',[]),automatic_retry=False,finished_at=time.time())
+        raise
+    finally:
+        stop.set()
+        for f in reversed(streams):f.close()
