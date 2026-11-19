@@ -530,6 +530,22 @@ global {
         ask ev { do begin_request; }
         do ranr_intent_event(ev,"requested",ev.charging_need_reason);
     }
+    action ranr_capture_physical_soc_need(elecar ev) {
+        // Internal battery event, not a policy/dispatch opportunity. The caller
+        // supplies the already-settled physical event context. Shift/booking,
+        // trip planning, retries and recommendation requests stay at world ticks.
+        float at <- ranr_event_minutes;
+        if !ranr_coupled_physics or at>=ranr_warmup+ranr_measure { return nil; }
+        if ev.ranr_stranded or ev.battery_level<=0.0 or ev.ranr_road_clear_pending { return nil; }
+        if ev.needs_charging or ev.is_charging or ev.charging_intent_id!="" { return nil; }
+        bool newly_low <- ev.battery_level<=ev.soc_request_threshold and
+            (ev.charging_last_checked_soc>ev.soc_request_threshold or ev.charging_last_checked_soc<0.0);
+        if !newly_low { return nil; }
+        string need_id <- "intent_"+ev.mobility_id+"_"+(ev.charging_intent_sequence+1);
+        ranr_need_records << ["intent_id"::need_id,"vehicle_id"::ev.mobility_id,"at"::at,"soc"::ev.battery_level,"reason"::"low_soc"];
+        do ranr_open_intent(ev,"low_soc");
+        assert ev.charging_intent_id=need_id;
+    }
     action ranr_check_energy(float at) {
         loop ev over:ev_population sort_by each.mobility_id {
             if ev.ranr_stranded and ranr_exposure_ids contains_key ev.mobility_id { ranr_stranded_ids[ev.mobility_id] <- true; }
@@ -601,6 +617,9 @@ global {
         loop while:ranr_inbound_cursor<length(ranr_inbound_plan) and float(ranr_inbound_plan[ranr_inbound_cursor]["at"])<=at {
             do ranr_spawn_inbound(ranr_inbound_plan[ranr_inbound_cursor]); ranr_inbound_cursor <- ranr_inbound_cursor+1;
         }
+        // Same single world-tick sensing/dispatch pass. Resolve a newly observed
+        // need before considering deletion, including the initial t=0 boundary.
+        if ranr_coupled_physics { do ranr_check_energy(at); }
         loop v over:copy(ranr_city_vehicles) where (each.ranr_inbound and !each.ranr_stranded and !each.needs_charging and !each.is_charging and each.final_target=nil and at>=each.ranr_depart_at) {
             intersection exit_node <- ranr_gateways[v.ranr_exit_id];
             bool open_intent <- v.is_ev and elecar(v).charging_intent_id!="" and ranr_intents[elecar(v).charging_intent_id]["status"]="open";
@@ -613,7 +632,7 @@ global {
                 v.ranr_exiting <- true; ask v { do compute_path graph:road_network target:exit_node; }
             }
         }
-        do ranr_check_energy(at);
+        if !ranr_coupled_physics { do ranr_check_energy(at); }
         if at>=ranr_next_vehicle_log or at>=ranr_warmup+ranr_measure+ranr_deadline {
             assert length(ranr_city_vehicles where (!each.ranr_inbound))=cars+privates+taxis;
             assert length(ranr_city_vehicles)<=cars+privates+taxis+int(floor(cars*rush_extra_percent/100.0))+int(floor(privates*rush_extra_percent/100.0))+int(floor(taxis*rush_extra_percent/100.0));

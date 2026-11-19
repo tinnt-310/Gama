@@ -83,12 +83,22 @@ global {
         do ranr_apply_outages(at);
         loop station over:ranr_stations { ask station { do ranr_advance_service(at); do process_queue; } }
         do ranr_collect_terminal_events;
+        list<elecar> physical_soc_crossings <- [];
         loop ev over:copy(ev_population) {
             ask ev { do ranr_cease; do ranr_reconcile_activity_arrival; }
+            if ranr_coupled_physics and at<ranr_warmup+ranr_measure and
+                ev.charging_intent_id="" and ev.battery_level>0.0 and ev.battery_level<=ev.soc_request_threshold {
+                physical_soc_crossings << ev;
+            }
             if ranr_demands contains_key ev.request_id and !(ranr_outcomes contains_key ev.request_id) {
                 if ev.session_state="completed" { do ranr_finalize(ev,"completed",ev.service_finish); }
                 else if ev.session_state="stranded" { do ranr_finalize(ev,"stranded",at); }
             }
+        }
+        // Retain stable-ID tie ordering for simultaneous energy events without
+        // adding a second full-fleet scan or consuming any random draw.
+        loop ev over:physical_soc_crossings sort_by each.mobility_id {
+            do ranr_capture_physical_soc_need(ev);
         }
         loop ev over:(ev_population where (each.session_state="en_route" and each.current_station!=nil and each.final_target=nil and each.station_arrival_due<=at+1e-10)) sort_by each.ranr_demand_key {
             ask ev { do start_charging; }
