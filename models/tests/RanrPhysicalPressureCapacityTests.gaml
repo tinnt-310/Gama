@@ -40,6 +40,9 @@ global {
         station.waiting_queue <- [queue_pressure_ev[2]];
         ask station { do ranr_measure_pressure; }
         assert station.ranr_pressure>0.0 and station.ranr_pressure<1.0;
+        float all_busy_pressure <- station.ranr_pressure;
+        //30kWh clears in22.222...min on two54kW battery-side ports:81kW.
+        assert abs(all_busy_pressure-10.0/(10.0+6.0*81.0))<1e-7;
         // The same allocation kernel is exercised through physical integration.
         station.waiting_queue <- []; station.ranr_station_limit_kw <- 60.0;
         ask station { do ranr_advance_service(10.0); }
@@ -57,7 +60,7 @@ global {
         assert list<float>(observation["watermarks"])[0]=400.0;
         save ["capacity_passed"::true,"coupled"::ranr_coupled_physics,
             "compiled"::ranr_compiled_scheduler,"high_capacity_pressure"::high_capacity,
-            "limited_pressure"::limited,"served_energy_kwh"::(queue_pressure_ev[0].delivered_energy+queue_pressure_ev[1].delivered_energy)]
+            "limited_pressure"::limited,"all_busy_pressure"::all_busy_pressure,"served_energy_kwh"::(queue_pressure_ev[0].delivered_energy+queue_pressure_ev[1].delivered_energy)]
             to:fixture_output format:"json";
         write "RANR_PHYSICAL_PRESSURE_CAPACITY_PASS";
     }
