@@ -63,4 +63,4 @@ global {
     }
 }
 species queue_pressure_ev parent:elecar;
-experiment "physical_pressure_capacity" type:gui { parameter "fixture_output" var:fixture_output; }
+experiment "physical_pressure_capacity" type:gui { parameter "fixture_output" var:fixture_output; parameter "compiled scheduler" var:ranr_compiled_scheduler; }

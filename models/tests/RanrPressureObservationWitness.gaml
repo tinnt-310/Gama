@@ -66,7 +66,7 @@ global {
   assert abs(observed_boundary_peak-expected_peak)<1e-7;
   if fixture_simultaneous { assert abs(first_nonzero_pressure_seconds-4.0)<1e-7; }
   else { assert first_nonzero_pressure_seconds<0.0; }
-  save ["step_seconds"::step,"served"::charging_station[0].served_customer,
+  save ["compiled_scheduler"::ranr_compiled_scheduler,"step_seconds"::step,"served"::charging_station[0].served_customer,
    "simultaneous"::fixture_simultaneous,"warmup_seconds"::fixture_warmup_seconds,
    "exported_pressure"::ranr_queue_pressure,"station_peak_pressure"::charging_station[0].ranr_peak_pressure,
    "independent_boundary_peak"::observed_boundary_peak,"first_nonzero_seconds"::first_nonzero_pressure_seconds,
@@ -80,6 +80,7 @@ global {
 }
 experiment "pressure_observation_witness" type:gui {
  parameter "step" var:step;
+ parameter "compiled scheduler" var:ranr_compiled_scheduler;
  parameter "fixture_output" var:fixture_output;
  parameter "fixture_simultaneous" var:fixture_simultaneous;
  parameter "fixture_warmup_seconds" var:fixture_warmup_seconds;
