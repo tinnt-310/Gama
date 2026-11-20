@@ -946,11 +946,14 @@ def scientific_recovery_main(argv):
     from .native_kernel import build as build_kernel,registration as kernel_registration
     from .validation import run_model
     parser=argparse.ArgumentParser()
-    parser.add_argument('operation',choices=('fixtures','status'))
+    parser.add_argument('operation',choices=('fixtures','status','finalize'))
     parser.add_argument('--registration',type=Path)
     args=parser.parse_args(argv)
     state_path=ROOT/'MASTER_STATE.json'
     if args.operation=='status':print(json.dumps(load(state_path),indent=2));return
+    if args.operation=='finalize':
+        require(args.registration is not None,'Frozen reporting recovery registration required')
+        return finalize_accuracy_technical(args.registration)
     require(args.registration is not None,'Frozen diagnostic registration required')
     reg=load(args.registration)
     frozen_registration=reference(args.registration)
@@ -1123,16 +1126,19 @@ def scientific_recovery_main(argv):
         return clock_research_main(['prepare'])
 
 
-def energy_accuracy_snapshot(completed,campaign_status):
+def energy_accuracy_snapshot(completed,campaign_status,*,snapshot_root=None,run_source=None,run_commit=None):
     """Derived sealed-job inventory using the original scientific validator."""
     from .benchmarking import physical_comparison
     import csv,io
+    root=Path(snapshot_root) if snapshot_root is not None else ROOT
+    run_source=provenance() if run_source is None else run_source
+    run_commit=load(root/'clock_research_registration.json')['source_commit'] if run_commit is None else run_commit
     rows=[];details=[]
     for method,step in clock_tasks():
         item=completed.get(method+'/'+str(step));baseline=completed.get(method+'/1')
         row=dict(method=method,step_seconds=step,role='REFERENCE' if step==1 else 'PAIRED',
             execution_status='SEALED' if item else 'NOT_RUN',paired_status='BLOCKED' if campaign_status in ('SCIENTIFIC_BLOCKED','FAILED','BUDGET_EXHAUSTED') else 'PENDING',
-            source_commit=load(ROOT/'clock_research_registration.json')['source_commit'],
+            source_commit=run_commit,
             mean_travel_delta_min=None,mean_wait_delta_min=None,p95_wait_delta_min=None,
             operational_delta_percent=None,reasons='',native_exit_code=None,manifest='')
         detail={**row}
@@ -1155,11 +1161,13 @@ def energy_accuracy_snapshot(completed,campaign_status):
                         'time':0.5*(metrics['mean_completed_time_min']-reference_metrics['mean_completed_time_min'])/360,
                         'tail':0.3*(metrics['p95_wait_min']-reference_metrics['p95_wait_min'])/360,
                         'queue':0.2*(metrics['queue_pressure']-reference_metrics['queue_pressure'])})
-        detail.update(row);rows.append(row);details.append(detail)
+        detail.update(row)
+        if item:detail['manifest']=item['manifest']
+        rows.append(row);details.append(detail)
     text=io.StringIO();writer=csv.DictWriter(text,fieldnames=list(rows[0]));writer.writeheader();writer.writerows(rows)
-    durable_replace(ROOT/'ACCURACY_RESULTS_20.csv',text.getvalue().encode())
-    durable_json(ROOT/'accuracy_current_details.json',dict(status=campaign_status,at=time.time(),source=provenance(),
-        completed_jobs=len(completed),registered_jobs=20,jobs=details,original_validator=reference(SOURCE/'src/ranr/gama/benchmarking.py'),
+    durable_replace(root/'ACCURACY_RESULTS_20.csv',text.getvalue().encode())
+    durable_json(root/'accuracy_current_details.json',dict(status=campaign_status,at=time.time(),source=run_source,
+        completed_jobs=len(completed),registered_jobs=20,jobs=details,postprocessor=reference(Path(__file__)),original_validator=reference(SOURCE/'src/ranr/gama/benchmarking.py'),
         canonical_adopted=False,official_training='NOT_AUTHORIZED',MODEL='BLOCKED'))
     lines=['# Accuracy nhánh sửa SOC-event','',f'Campaign: {campaign_status}; {len(completed)}/20 SEALED. Reference1s không tính là paired PASS.',
         'Chấm bằng validator nguyên bản; không thay seed/methods/thresholds. Đây chưa phải MODEL hoặc quyền training.','',
@@ -1170,16 +1178,132 @@ def energy_accuracy_snapshot(completed,campaign_status):
             '|'.join(show(row[k]) for k in ('mean_travel_delta_min','mean_wait_delta_min','p95_wait_delta_min','operational_delta_percent'))+'|'+row['reasons']+'|')
     lines+=['','[Metrics, fitness, cohort IDs và decomposition](accuracy_current_details.json).',
         'Các thay đổi cohort và component là quan sát; không tự kết luận upstream root cause. Historical20 jobs và FAIL trước sửa giữ nguyên.']
-    durable_replace(ROOT/'ACCURACY_DIAGNOSIS_VI.md',('\n'.join(lines)+'\n').encode())
+    durable_replace(root/'ACCURACY_DIAGNOSIS_VI.md',('\n'.join(lines)+'\n').encode())
 
     if len(completed)==20:
-        reg=load(ROOT/'clock_research_registration.json')
+        analysis_log=root/'controller'/('final_analysis.log' if snapshot_root is None else 'final_analysis_repaired.log')
+        reg=load(root/'clock_research_registration.json')
         script=verify_reference(reg['accuracy_analysis_script'])
         result=subprocess.run(['taskset','-c','4',sys.executable,'-B',str(script)],text=True,capture_output=True,timeout=600)
-        durable_replace(ROOT/'controller/final_analysis.log',(result.stdout+result.stderr).encode())
+        durable_replace(analysis_log,(result.stdout+result.stderr).encode())
         require(result.returncode==0,'Independent final accuracy analysis failed; native jobs remain sealed')
-        durable_json(ROOT/'INDEPENDENT_ACCURACY_REVIEW.json',dict(status='PASS',source=provenance(),
-            native_jobs=20,analysis_script=reference(script),log=reference(ROOT/'controller/final_analysis.log'),
-            divergence=reference(ROOT/'CURRENT_FIRST_DIVERGENCE.json'),
-            figure_provenance=reference(ROOT/'figures/ACCURACY_FIGURE_PROVENANCE.json'),
+        durable_json(root/'INDEPENDENT_ACCURACY_REVIEW.json',dict(status='PASS',source=run_source,
+            native_jobs=20,analysis_script=reference(script),log=reference(analysis_log),
+            divergence=reference(root/'CURRENT_FIRST_DIVERGENCE.json'),
+            figure_provenance=reference(root/'figures/ACCURACY_FIGURE_PROVENANCE.json'),
             scope='Independent raw sample/unchanged-validator replay; PASS here does not assert scientific accuracy PASS'))
+
+
+# Draft additions to the existing official controller; not a standalone runner.
+def sealed_accuracy_checkpoint(campaign, registration, checkpoint):
+    """Validate native evidence from its immutable original source; no launches."""
+    from .headless import checked_result
+    campaign=Path(campaign).resolve()
+    completed=checkpoint.get('completed_jobs',{})
+    require(set(completed)=={m+'/'+str(dt) for m,dt in clock_tasks()},'Exactly20 sealed jobs required for postprocessing recovery')
+    require(registration['registered_jobs']==[list(x) for x in clock_tasks()],'Registered accuracy grid changed')
+    verify_reference(registration['certificate']);verify_reference(registration['task_budget'])
+    checked={}
+    for method,step in clock_tasks():
+        key=method+'/'+str(step);item=completed[key]
+        expected=campaign/('benchmark/physical_reference' if step==1 else 'benchmark/physical_steps/'+str(step))/method
+        require(Path(item['manifest']['path']).resolve()==(expected/'manifest.json').resolve(),'Foreign accuracy artifact path')
+        verify_reference(item['manifest']);verify_reference(item['F04'])
+        config=dict(registration['config'],method=method,step_seconds=step)
+        metrics=checked_result(expected,{'source':registration['source'],'config':config},validate_raw=True)
+        require(metrics==item['metrics'],'Checkpoint metric differs from sealed native metric')
+        manifest=load(expected/'manifest.json')
+        require(manifest['parameters']['parameters']==[0.]*(4 if method=='Fixed-Weights' else 20),'Accuracy parameters changed')
+        for record in manifest['python_execution'].values():verify_reference(record)
+        checked[key]=dict(item,metrics=metrics)
+    return checked
+
+
+def finalize_accuracy_technical(registration_path):
+    """Resume final reporting after the schema defect, then optional diagnostics.
+
+    Original source, registration, calibration, validators and native jobs stay
+    immutable. This operation has no native launcher or scientific retry path.
+    """
+    import threading
+    reg=load(registration_path);frozen=reference(registration_path)
+    require(reg['kind']=='sealed_accuracy_postprocessing_recovery','Wrong postprocessing registration')
+    require(reg['source_commit']==subprocess.check_output(['git','-C',str(SOURCE),'rev-parse','HEAD'],text=True).strip(),'Postprocessor checkout changed')
+    require(not subprocess.check_output(['git','-C',str(SOURCE),'status','--porcelain'],text=True).strip(),'Postprocessor checkout dirty')
+    budget=load(verify_reference(reg['original_task_budget']))
+    require(time.time()<budget['deadline_epoch'],'Original72h budget exhausted; no reset')
+    service=os.environ.get('RANR_RECOVERY_UNIT','');require(service==reg['service'],'Wrong reporting recovery service')
+    props=clock_service_policy(service)
+    campaign=Path(reg['campaign_root']).resolve();native_source=Path(reg['native_source_checkout']).resolve()
+    require(subprocess.check_output(['git','-C',str(native_source),'rev-parse','HEAD'],text=True).strip()==reg['native_source_commit'],'Native campaign checkout changed')
+    require(not subprocess.check_output(['git','-C',str(native_source),'status','--porcelain'],text=True).strip(),'Native campaign checkout dirty')
+    for record in reg['protected']:verify_reference(record)
+    native_reg=load(verify_reference(reg['native_registration']))
+    original_clock=load(verify_reference(reg['clock_registration']))
+    prior=load(verify_reference(reg['checkpoint']))
+    require(prior['status']=='FAILED' and 'Independent final accuracy analysis failed' in prior.get('error',''),'Only diagnosed reporting failure may resume here')
+    require(prior['source_commit']==reg['native_source_commit'] and prior['task_deadline']==budget['deadline_epoch'],'Native source/budget lineage changed')
+    require(not still_alive(prior.get('owner')) and unit_properties(prior['service'],missing=True)['MainPID']=='0','Original controller still owns execution')
+    require(digest(campaign/'clock_state.json')==reg['checkpoint']['sha256'],'Campaign state changed since technical review')
+    require(reg['original_task_budget']==original_clock['task_budget']==native_reg['task_budget'],'Postprocessing budget lineage changed')
+    require(reference(native_source/'src/ranr/gama/benchmarking.py')['sha256']==reference(SOURCE/'src/ranr/gama/benchmarking.py')['sha256'],'Scientific validator changed')
+    require(reference(native_source/'src/ranr/gama/contracts.py')['sha256']==reference(SOURCE/'src/ranr/gama/contracts.py')['sha256'],'Raw fitness validator changed')
+    streams=[];stop=threading.Event();mutex=threading.Lock();pulse_thread=None;published=False
+    state=dict(prior)
+    processor=dict(source=str(SOURCE),source_commit=reg['source_commit'],module=reference(Path(__file__)),
+                   registration=frozen,simulations_launched=0,native_source_commit=reg['native_source_commit'])
+    def publish(**kw):
+        nonlocal published
+        with mutex:
+            state.update(kw,heartbeat_at=time.time(),service=service,pid=os.getpid(),owner=owner_token(),postprocessing=processor)
+            for path in (campaign/'clock_state.json',campaign/'state.json',Path(original_clock['task_root'])/'state.json'):
+                durable_json(path,state)
+            master=load(campaign/'MASTER_STATE.json')
+            master.update(state,stage='SCIENTIFIC_BLOCKED' if state['status']=='SCIENTIFIC_BLOCKED' else ('READINESS' if state['status']=='RESEARCH_ACCURACY_PASS' else 'ACCURACY_REVIEW'),
+                          scientific_accuracy=state.get('physical_accuracy','PENDING'),official_training='NOT_AUTHORIZED',training_ready=False)
+            durable_json(campaign/'MASTER_STATE.json',master);published=True
+    try:
+        for name in ('.end_to_end.lock','release/.worker.lock'):
+            f=(Path(original_clock['history_root'])/name).open('a');streams.append(f);fcntl.flock(f,fcntl.LOCK_EX|fcntl.LOCK_NB)
+        completed=sealed_accuracy_checkpoint(campaign,native_reg,prior)
+        publish(status='RUNNING',gate='postprocessing_recovery',active_jobs=[],error=None,finished_at=None)
+        def pulse():
+            while not stop.wait(30):publish()
+        pulse_thread=threading.Thread(target=pulse,daemon=True);pulse_thread.start()
+        from .benchmarking import physical_comparison,THRESHOLDS,FITNESS_TOLERANCES
+        physical={}
+        for step in (5,10,30,60):
+            details={}
+            for method in METHODS:
+                candidate=completed[method+'/'+str(step)];baseline=completed[method+'/1']
+                details[method]={**physical_comparison(candidate['metrics'],baseline['metrics']),
+                    'metrics':candidate['metrics'],'candidate':candidate['manifest'],'reference':baseline['manifest']}
+            physical[str(step)]=dict(passed=all(x['passed'] for x in details.values()),methods=details)
+        require(physical==load(campaign/'benchmark/physical_steps.json'),'Recovered comparisons differ from original controller output')
+        passed=physical['60']['passed'];status='RESEARCH_ACCURACY_PASS' if passed else 'SCIENTIFIC_BLOCKED'
+        energy_accuracy_snapshot(completed,status,snapshot_root=campaign,run_source=native_reg['source'],run_commit=reg['native_source_commit'])
+        for record in reg['protected']:verify_reference(record)
+        verify_reference(frozen);require(time.time()<budget['deadline_epoch'],'Original task deadline exhausted')
+        result=dict(kind='experimental_clock_physical_accuracy',status='PASS' if passed else 'FAIL',passed=passed,
+            source=native_reg['source'],registered_jobs=20,completed_jobs=20,thresholds=THRESHOLDS,fitness_tolerances=FITNESS_TOLERANCES,
+            locked_config=native_reg['config'],steps=physical,canonical_adopted=False,official_training='BLOCKED',postprocessing=processor,
+            scope='Original sealed research campaign target60; no MODEL/training acceptance',
+            dependencies=[native_reg['certificate'],reference(campaign/'benchmark/physical_steps.json'),*[x['manifest'] for x in completed.values()]])
+        durable_json(campaign/'physical_accuracy_status.json',result)
+        durable_json(campaign/'POSTPROCESSING_REPAIR.json',dict(status='PASS',root_cause='detail.update(row) overwrote typed manifest reference with CSV path',
+            native_jobs_reexecuted=0,source_inputs_unchanged=True,processor=processor,
+            independent_review=reference(campaign/'INDEPENDENT_ACCURACY_REVIEW.json'),scientific_accuracy=result['status']))
+        publish(status=status,gate='physical_accuracy_complete',physical_accuracy=result['status'],completed_jobs=completed,active_jobs=[],finished_at=time.time(),error=None)
+    except BaseException:
+        if published:publish(status='FAILED',gate='postprocessing_recovery',error=traceback.format_exc(),finished_at=time.time())
+        raise
+    finally:
+        stop.set()
+        if pulse_thread is not None:pulse_thread.join(timeout=5)
+        for f in reversed(streams):f.close()
+    if reg.get('next_fixture_registration'):
+        # Same bounded service and process; release/reacquire the shared locks.
+        # These are independent diagnostic fixtures, never a scientific retry.
+        next_path=verify_reference(reg['next_fixture_registration'])
+        return scientific_recovery_main(['fixtures','--registration',str(next_path)])
+
