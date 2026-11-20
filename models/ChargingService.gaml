@@ -273,7 +273,7 @@ species charging_station parent:ranr_station_agent {
             list<map<string,unknown>> jobs <- ranr_active_jobs();
             loop ev over:waiting_queue { jobs << ["at"::0.0,"energy"::max(0.0,ev.requested_energy-ev.delivered_energy),"max_kw"::ev.ranr_max_kw,"soc"::ev.battery_level]; }
             float backlog <- sum(jobs collect float(each["energy"]));
-            map<string,unknown> forecast <- world.ranr_service_schedule(ranr_physical_powers(),jobs,ranr_aggregate_limit(),1e6);
+            map<string,unknown> forecast <- world.ranr_service_schedule_clock(ranr_physical_powers(),jobs,ranr_aggregate_limit(),1e6,ranr_coupled_physics);
             float effective <- bool(forecast["cleared"]) and float(forecast["duration"])>1e-9 ? backlog*60.0/float(forecast["duration"]) : 0.0;
             ranr_pressure <- effective>0.0 ? energy/(energy+effective*6.0) : 1.0;
             if effective<=0.0 { ranr_zero_capacity <- ranr_zero_capacity+1; }

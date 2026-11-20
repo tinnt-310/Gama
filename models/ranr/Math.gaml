@@ -356,10 +356,13 @@ global {
     // Shared event integration: the physical station supplies only its current
     // port owners; prediction and workload pressure add FIFO waiting jobs.
     map<string,unknown> ranr_service_schedule(list<float> powers,list<map<string,unknown>> source_jobs,float aggregate_kw,float until_min) {
+        return ranr_service_schedule_clock(powers,source_jobs,aggregate_kw,until_min,false);
+    }
+    map<string,unknown> ranr_service_schedule_clock(list<float> powers,list<map<string,unknown>> source_jobs,float aggregate_kw,float until_min,bool physical_clearance) {
         if ranr_compiled_scheduler {
             map<string,unknown> result <- ranr_kernel_schedule(["step"::step,"efficiency"::charge_efficiency,
                 "capacity"::float(ranr_environment["battery_capacity_kwh"]),"powers"::powers,"jobs"::source_jobs,
-                "aggregate"::aggregate_kw,"until"::until_min,"taper_soc"::ranr_taper_soc,"taper_factors"::ranr_taper_factors]);
+                "aggregate"::aggregate_kw,"until"::until_min,"taper_soc"::ranr_taper_soc,"taper_factors"::ranr_taper_factors,"physical_clearance"::physical_clearance]);
             ranr_queue_calls <- ranr_queue_calls+1;
             return result;
         }
@@ -372,7 +375,7 @@ global {
         loop source_job over:source_jobs {
             map<string,unknown> job <- ranr_record(source_job);
             job["soc"] <- "soc" in job.keys ? float(job["soc"]) : 0.0;
-            job["at"] <- max(0.0,tick*ceil(float(job["at"])/tick-1e-10));
+            job["at"] <- physical_clearance ? max(0.0,float(job["at"])) : max(0.0,tick*ceil(float(job["at"])/tick-1e-10));
             assert float(job["energy"])>=0.0;
             jobs << job; starts << -1.0; finishes << -1.0; received << 0.0; remaining << float(job["energy"]);
         }
@@ -465,10 +468,10 @@ global {
                 // its energy; zero/partial power cannot complete it for free.
                 if remaining[j]=0.0 or (perf_energy[j]>1e-9 and remaining[j]<=1e-9) {
                     finishes[j] <- clock+service_interval_min; owner[port_id] <- -1;
-                    free_after[port_id] <- tick*ceil((clock+service_interval_min)/tick-1e-10);
+                    free_after[port_id] <- physical_clearance ? clock+service_interval_min : tick*ceil((clock+service_interval_min)/tick-1e-10);
                     // Any positive service occupies its port through the next
                     // physical dispatch tick, even below the time epsilon.
-                    if free_after[port_id]<=clock {
+                    if !physical_clearance and free_after[port_id]<=clock {
                         free_after[port_id] <- tick*(floor(clock/tick)+1.0);
                     }
                 }

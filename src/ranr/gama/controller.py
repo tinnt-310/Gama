@@ -1074,6 +1074,7 @@ def scientific_recovery_main(argv):
             for action in reg.get('after_job_analysis',{}).get(job['id'],[]):
                 guard();script=verify_reference(action['script'])
                 publish(stage=action['stage'],active_jobs=[dict(kind='read_only_native_evidence_analysis',mode=action['mode'])])
+                require(Path(action['mode']).name==action['mode'] and action['mode'] not in ('.','..'),'Analysis mode must be a name, not a path')
                 destination=Path(reg['attempt_root'])/'analysis'/action['mode'];destination.mkdir(parents=True,exist_ok=False)
                 measurement=destination/'resources.json'
                 command=['/usr/bin/time','-q','-f','{"cpu_user_seconds":%U,"cpu_system_seconds":%S,"max_rss_kib":%M}',

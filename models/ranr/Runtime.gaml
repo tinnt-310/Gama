@@ -104,6 +104,27 @@ global {
             ask ev { do start_charging; }
         }
     }
+    float ranr_last_pressure_observation_seconds <- -1.0;
+    action ranr_observe_physical_pressure {
+        // Measurement observer only. Keep the original station clearing
+        // forecast, objective formula, policy clocks, P2P and RNG unchanged.
+        if !ranr_coupled_physics or empty(ranr_stations) or ranr_physics_until<ranr_warmup*60.0 or
+            ranr_physics_until<=ranr_last_pressure_observation_seconds+1e-9 { return nil; }
+        ranr_last_pressure_observation_seconds <- ranr_physics_until;
+        float previous <- ranr_queue_pressure;
+        ask ranr_stations { do ranr_measure_pressure; }
+        ranr_queue_pressure <- max(ranr_queue_pressure,max(ranr_stations collect each.ranr_peak_pressure));
+        if ranr_queue_pressure>previous {
+            // Retain raw evidence for every new maximum, including between
+            // minute ticks. The existing strict F04 history check is unchanged.
+            ranr_queue_history << ["at"::(ranr_physics_until/60.0),
+                "queues"::(ranr_stations collect length(each.waiting_queue)),
+                "peak"::max(ranr_stations collect length(each.waiting_queue)),
+                "pressure"::(ranr_stations collect each.ranr_pressure),
+                "zero_capacity"::(ranr_stations collect each.ranr_zero_capacity),
+                "observation"::"physical_boundary_peak"];
+        }
+    }
     action ranr_physical_boundary_observed {}
     action ranr_advance_physics(float until_seconds) {
         assert ranr_physical_substep>0.0 and ranr_physical_substep<=1.0;
@@ -115,6 +136,7 @@ global {
             float begin <- ranr_physics_until;
             ranr_physical_event_at <- begin/60.0;
             do ranr_reconcile_physical_events;
+            do ranr_observe_physical_pressure;
             float grid_end <- (floor((begin+1e-8)/ranr_physical_substep)+1.0)*ranr_physical_substep;
             float seconds <- min(ranr_physical_substep,min(grid_end-begin,until_seconds-begin));
             // Split at exact exogenous outage/service boundaries, including port
@@ -136,6 +158,7 @@ global {
             ranr_physical_event_at <- ranr_physics_until/60.0;
             ranr_physical_substeps <- ranr_physical_substeps+1;
             do ranr_reconcile_physical_events;
+            do ranr_observe_physical_pressure;
             do ranr_physical_boundary_observed;
         }
         ranr_physical_event_at <- -1.0;

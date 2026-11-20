@@ -533,7 +533,7 @@ public final class RanrKernel {
     public static IMap<String,Object> schedule(IScope scope, IMap<String,Object> input) {
         Schedule value=scheduleRaw(get(input,"step",60)/60.0,get(input,"efficiency",.9),get(input,"capacity",60),
             array(input.get("powers")),values(input.get("jobs")),get(input,"aggregate",0),get(input,"until",0),
-            array(input.get("taper_soc")),array(input.get("taper_factors")));
+            array(input.get("taper_soc")),array(input.get("taper_factors")),Boolean.TRUE.equals(input.get("physical_clearance")));
         IMap<String,Object> result=GamaMapFactory.create(Types.STRING,Types.NO_TYPE);
         result.put("starts",list(value.starts));result.put("finishes",list(value.finishes));result.put("delivered",list(value.received));
         result.put("remaining",list(value.remaining));result.put("services",list(value.services));result.put("nominal_services",list(value.services));
@@ -542,6 +542,11 @@ public final class RanrKernel {
     }
     private static Schedule scheduleRaw(double tick,double eta,double capacity,double[] powers,List<?> jobs,
                                         double aggregate,double until,double[] taperSoc,double[] taperFactors) {
+        return scheduleRaw(tick,eta,capacity,powers,jobs,aggregate,until,taperSoc,taperFactors,false);
+    }
+    private static Schedule scheduleRaw(double tick,double eta,double capacity,double[] powers,List<?> jobs,
+                                        double aggregate,double until,double[] taperSoc,double[] taperFactors,
+                                        boolean physicalClearance) {
         int n=jobs.size(), ports=powers.length;
         double[] at=new double[n], stop=new double[n], maxKw=new double[n], soc=new double[n], energy=new double[n];
         double[] starts=new double[n], finishes=new double[n], received=new double[n], remaining=new double[n];
@@ -552,7 +557,7 @@ public final class RanrKernel {
         List<Integer> cancellable=new ArrayList<>(); Integer[] arrivalOrder=new Integer[n];
         for(int j=0;j<n;j++) {
             Map<?,?> job=(Map<?,?>)jobs.get(j);
-            at[j]=Math.max(0.0,tick*Math.ceil(get(job,"at",0)/tick-1e-10));
+            at[j]=physicalClearance?Math.max(0.0,get(job,"at",0)):Math.max(0.0,tick*Math.ceil(get(job,"at",0)/tick-1e-10));
             stop[j]=get(job,"service_until",1e100); maxKw[j]=get(job,"max_kw",0);
             soc[j]=get(job,"soc",0); energy[j]=get(job,"energy",0); remaining[j]=energy[j];
             if(!(energy[j]>=0)) throw new IllegalArgumentException("Negative battery energy");
@@ -628,8 +633,8 @@ public final class RanrKernel {
                 received[j]+=delivered;soc[j]+=100.0*delivered/capacity;
                 if(remaining[j]==0.0 || (energy[j]>1e-9 && remaining[j]<=1e-9)) {
                     finishes[j]=clock+interval;unfinishedCount--;owner[p]=-1;
-                    freeAfter[p]=tick*Math.ceil((clock+interval)/tick-1e-10);
-                    if(freeAfter[p]<=clock) freeAfter[p]=tick*(Math.floor(clock/tick)+1.0);
+                    freeAfter[p]=physicalClearance?clock+interval:tick*Math.ceil((clock+interval)/tick-1e-10);
+                    if(!physicalClearance && freeAfter[p]<=clock) freeAfter[p]=tick*(Math.floor(clock/tick)+1.0);
                 }
             }
             clock+=interval;
