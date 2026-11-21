@@ -671,7 +671,7 @@ def clock_schedule_batch(index,reg):
 
 
 def clock_research_main(argv):
-    from .adoption import clock_registration,review_clock_source,publish_clock_native_review,verify_history,run_native_compatibility,certify,prepare_mc_cache,energy_profile
+    from .adoption import clock_registration,review_clock_source,publish_clock_native_review,verify_history,run_native_compatibility,certify,prepare_mc_cache,energy_profile,pressure_profile
     from .benchmarking import estimator_accuracy,physical_comparison,THRESHOLDS,FITNESS_TOLERANCES
     from .headless import run as native_run,checked_result
     from .concurrency import ordered_map
@@ -722,7 +722,7 @@ def clock_research_main(argv):
         with mutex:
             state.update(kw,heartbeat_at=time.time());durable_json(state_path,state)
             durable_json(ROOT/'state.json',state);durable_json(task/'state.json',state)
-            if energy_profile():
+            if energy_profile() or pressure_profile():
                 master=load(ROOT/'MASTER_STATE.json')
                 stage=('CALIBRATION' if state['gate'] in ('prepare','calibration_compatibility') else ('SCIENTIFIC_BLOCKED' if state['status']=='SCIENTIFIC_BLOCKED' else ('READINESS' if state['status']=='RESEARCH_ACCURACY_PASS' else 'ACCURACY')))
                 master.update(state,stage=stage,scientific_accuracy=state.get('physical_accuracy','RUNNING' if stage=='ACCURACY' else 'PENDING'),
@@ -731,7 +731,7 @@ def clock_research_main(argv):
                 durable_json(ROOT/'MASTER_STATE.json',master)
             durable_json(task/'active_attempt.json',dict(root=str(ROOT),source=str(SOURCE),
                 source_commit=reg['source_commit'],service=state['service'],execution_root=reg['execution_root']))
-            durable_json(task.parent/'ACTIVE_PHYSICAL_CLOCK_RESEARCH.json',dict(root=str(task),state=str(task/'state.json'),
+            durable_json(Path(reg.get('research_pointer',str(task.parent/'ACTIVE_PHYSICAL_CLOCK_RESEARCH.json'))),dict(root=str(task),state=str(task/'state.json'),
                 source_root=str(SOURCE),source_commit=reg['source_commit'],service=state['service'],
                 report=str(task/'FINAL_REPORT_VI.md'),canonical_adopted=False))
             for name in ('microfixture_results.json','full_fleet_comparison.json','repeatability_results.json','F04_results.json',
@@ -779,7 +779,7 @@ def clock_research_main(argv):
         if args.operation=='prepare':
             capacity=clock_capacity();publish(gate='calibration_compatibility',capacity=capacity)
             native_review=publish_clock_native_review()
-            if Path(reg['validation_root']).resolve()!=ROOT.resolve():
+            if Path(reg['validation_root']).resolve()!=ROOT.resolve() and not pressure_profile():
                 for name in ('microfixture_results.json','full_fleet_comparison.json','repeatability_results.json','F04_results.json'):
                     target=ROOT/name
                     if not target.exists():target.symlink_to(Path(reg['validation_root'])/name)
@@ -819,7 +819,9 @@ def clock_research_main(argv):
             'Experimental physical benchmark protocol changed')
         verify_reference(registration['certificate'])
         completed=dict(state['completed_jobs']);pending=[]
-        for method,step in clock_tasks():
+        task_order=[tuple(x) for x in reg.get('task_order',clock_tasks())]
+        require(len(task_order)==20 and set(task_order)==set(clock_tasks()),'Registered physical task grid changed')
+        for method,step in task_order:
             key=method+'/'+str(step)
             if key in completed:
                 verify_reference(completed[key]['manifest'])
@@ -837,6 +839,15 @@ def clock_research_main(argv):
                 else:pending.append((method,step))
         if pending:
             capacity=clock_capacity();selected=pending[:capacity['workers']]
+            if pressure_profile():
+                expected=max(reg['strict_wall_estimates'][m+'/'+str(dt)] for m,dt in selected)*1.20+120.
+                if time.time()+expected>=budget['deadline_epoch']:
+                    energy_accuracy_snapshot(completed,'BUDGET_EXHAUSTED')
+                    publish(status='BUDGET_EXHAUSTED',gate='bounded_revalidation_budget',
+                        completed_jobs=completed,active_jobs=[],remaining_jobs=[list(x) for x in pending],
+                        reason='Next bounded pair does not fit original deadline with measured walltime margin',
+                        expected_next_pair_seconds=expected,finished_at=time.time(),physical_accuracy='PENDING')
+                    return
             publish(gate='physical_accuracy',capacity=capacity,active_jobs=[dict(method=m,step_seconds=dt) for m,dt in selected])
             def job(task_item):
                 method,step=task_item;guard();folder=clock_job_folder(method,step)
@@ -863,7 +874,7 @@ def clock_research_main(argv):
                         'metrics':candidate['metrics'],'candidate':candidate['manifest'],'reference':ref['manifest']}
             if details:physical[str(step)]=dict(passed=len(details)==4 and all(x['passed'] for x in details.values()),methods=details)
         durable_json(ROOT/'benchmark/physical_steps.json',physical)
-        if energy_profile():energy_accuracy_snapshot(completed,'RUNNING' if len(completed)<20 else ('RESEARCH_ACCURACY_PASS' if physical['60']['passed'] else 'SCIENTIFIC_BLOCKED'))
+        if energy_profile() or pressure_profile():energy_accuracy_snapshot(completed,'RUNNING' if len(completed)<20 else ('RESEARCH_ACCURACY_PASS' if physical['60']['passed'] else 'SCIENTIFIC_BLOCKED'))
         if len(completed)==20:
             passed=physical['60']['passed']
             result=dict(kind='experimental_clock_physical_accuracy',status='PASS' if passed else 'FAIL',
@@ -970,6 +981,8 @@ def scientific_recovery_main(argv):
     contract=hashlib.sha256(inspect.getsource(recovery_fixture_contract).encode()).hexdigest()
     require(contract==reg['fixture_contract_sha256'],'Diagnostic contract changed after registration')
     for record in reg['artifacts']+reg['protected']:verify_reference(record)
+    for actions in reg.get('after_job_analysis',{}).values():
+        for action in actions:verify_reference(action['script'])
     require(int(os.environ.get('RANR_JAVA_HEAP_MIB','0'))==8192,'Diagnostic heap must be registered8GiB')
     require(not any(os.environ.get(k) for k in ('JAVA_TOOL_OPTIONS','_JAVA_OPTIONS','JDK_JAVA_OPTIONS')),
         'Unregistered JVM options refused')
@@ -987,6 +1000,8 @@ def scientific_recovery_main(argv):
         require(load(state_path).get('owner')==owner_token(),'Recovery owner changed')
         verify_reference(frozen_registration);verify_reference(reg['original_task_budget'])
         for record in reg['protected']+reg['artifacts']:verify_reference(record)
+        for actions in reg.get('after_job_analysis',{}).values():
+            for action in actions:verify_reference(action['script'])
         if frozen_source is not None:require(provenance()==frozen_source,'Native/source/runtime drift in diagnostic batch')
         for item in post_results:verify_reference(item['receipt'])
         if resources:
@@ -1095,6 +1110,7 @@ def scientific_recovery_main(argv):
             diagnostic_predicates_all_passed=all(x['contract']['passed'] for x in completed),scientific_acceptance=False)
         durable_json(Path(reg['attempt_root'])/'summary.json',summary)
         publish(status='DIAGNOSIS_COMPLETE',stage='REPRODUCTION_REVIEW',native_fixture_summary=reference(Path(reg['attempt_root'])/'summary.json'),
+            completed_fixture_jobs=[{k:x[k] for k in ('id','status','result')} for x in summary['jobs']],
             active_jobs=[],finished_at=time.time())
         if reg.get('clock_prepare_template'):
             require(all(x['contract']['passed'] for x in completed),'Diagnostic failure forbids scientific preparation')

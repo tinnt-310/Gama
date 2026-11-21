@@ -234,6 +234,7 @@ def verify_native_calibration_binding(configuration,resources,calibration,method
 
 def run_native_compatibility(history,workers=2):
     """New-source finite equivalence and native binding of unchanged calibration."""
+    if pressure_profile():return pressure_compatibility(history,workers)
     if energy_profile():return run_energy_compatibility(history,workers)
     from .validation import run_model
     from .concurrency import ordered_map
@@ -640,6 +641,7 @@ def clock_registration():
 
 def review_clock_source():
     """Only verifier/orchestration changes after the frozen physics execution."""
+    if pressure_profile():return pressure_source_review()
     if energy_profile():return review_energy_source()
     reg=clock_registration();execution=Path(reg['execution_root']);before=execution/'source'
     original=load(verify_reference(reg['execution_registration']));old=original['source'];now=provenance()
@@ -841,6 +843,7 @@ def verify_clock_execution():
 
 
 def publish_clock_native_review():
+    if pressure_profile():return pressure_publish_native_review()
     if energy_profile():return publish_energy_native_review()
     review=review_clock_source();executed=verify_clock_execution();destination=ROOT.parent
     transition=dict(kind='clock_verifier_orchestration_review',passed=True,source=provenance(),
@@ -855,6 +858,7 @@ def publish_clock_native_review():
 
 
 def verify_clock_native_review(record):
+    if record.get('repair_profile')==PRESSURE_PROFILE:return pressure_verify_native_review(record)
     if record.get('repair_profile')==ENERGY_PROFILE:return verify_energy_native_review(record)
     require(record.get('kind')==CLOCK_NATIVE_KIND and record.get('source')==provenance(),
         'Current-source clock native review required')
@@ -872,6 +876,7 @@ def verify_clock_native_review(record):
 
 
 def certify_clock(history):
+    if pressure_profile():return pressure_certify(history)
     if energy_profile():return certify_energy_clock(history)
     destination=ROOT.parent;parent=Path(history)/'physical_fifo_recovery_20261102'
     prior=load(parent/'certificate.json');executed=verify_clock_execution()
@@ -896,6 +901,7 @@ def certify_clock(history):
 
 
 def verify_clock_certificate(proof,calibration_path=None):
+    if proof.get('repair_profile')==PRESSURE_PROFILE:return pressure_verify_certificate(proof,calibration_path)
     if proof.get('repair_profile')==ENERGY_PROFILE:return verify_energy_certificate(proof,calibration_path)
     require(proof.get('kind')==CLOCK_KIND and proof.get('passed') is True
         and proof.get('source')==provenance() and proof.get('scope')==CLOCK_SCOPE,
@@ -1267,3 +1273,238 @@ def energy_kernel_content_review(original):
     return dict(kind='exact_native_bundle_entry_payload_review',original_archive=reference(a),current_archive=reference(b),
         archive_bytes_equal=original['sha256']==current['sha256'],entries=entries,
         scope='Every ZIP entry payload identical; archive timestamp/container bytes retain their distinct original SHA identities')
+
+
+# Draft appended to the existing adoption implementation only after native
+# regression/conditional-dependency/observational-prefix proofs are complete.
+# It adds a strict experimental certificate type; legacy verifier bodies remain
+# unchanged apart from leading dispatch to this explicit profile.
+PRESSURE_PROFILE='physical_pressure_measurement_v1'
+PRESSURE_METADATA_FILES={'src/ranr/gama/adoption.py','src/ranr/gama/controller.py'}
+PRESSURE_BUDGET_CHECK="""            if pressure_profile():
+                expected=max(reg['strict_wall_estimates'][m+'/'+str(dt)] for m,dt in selected)*1.20+120.
+                if time.time()+expected>=budget['deadline_epoch']:
+                    energy_accuracy_snapshot(completed,'BUDGET_EXHAUSTED')
+                    publish(status='BUDGET_EXHAUSTED',gate='bounded_revalidation_budget',
+                        completed_jobs=completed,active_jobs=[],remaining_jobs=[list(x) for x in pending],
+                        reason='Next bounded pair does not fit original deadline with measured walltime margin',
+                        expected_next_pair_seconds=expected,finished_at=time.time(),physical_accuracy='PENDING')
+                    return
+"""
+
+
+def pressure_profile():
+    path=ROOT.parent/'clock_research_registration.json'
+    return path.exists() and load(path).get('repair_profile')==PRESSURE_PROFILE
+
+
+def pressure_frozen_native_verification():
+    """Use the exact retained execution checkout, never a foreign-module alias."""
+    reg=clock_registration();execution=Path(reg['execution_root']);native_path=verify_reference(reg['pressure_native_validation'])
+    statement=('import json; from pathlib import Path; from ranr.gama.evidence import verify_native; '
+        'r=verify_native(Path('+repr(str(native_path))+')); '
+        'print(json.dumps(dict(passed=r["passed"],compile_checked=r["compile_checked"],fixtures=len(r["dependencies"]))))')
+    environment={**os.environ,'RANR_WORKSPACE':str(execution/'source'),
+        'PYTHONPATH':str(execution/'source/src'),'PYTHONDONTWRITEBYTECODE':'1'}
+    result=subprocess.run([sys.executable,'-B','-c',statement],env=environment,cwd=execution/'source',
+        text=True,capture_output=True,check=True,timeout=300)
+    checked=json.loads(result.stdout.splitlines()[-1])
+    require(checked==dict(passed=True,compile_checked=True,fixtures=182),'Frozen native regression verification failed')
+    return load(native_path)
+
+
+def pressure_source_review():
+    reg=clock_registration();now=provenance();native=pressure_frozen_native_verification();old=native['source']
+    before=Path(reg['execution_root'])/'source'
+    require(reg.get('repair_profile')==PRESSURE_PROFILE,'Wrong physical-pressure profile')
+    extension=verify_reference(reg['pressure_profile_extension'])
+    require((ROOT/'src/ranr/gama/adoption.py').read_text().endswith(extension.read_text()),
+        'Pressure verifier differs from the frozen, explicit profile extension')
+    require(subprocess.check_output(['git','-C',str(before),'rev-parse','HEAD'],text=True).strip()==reg['execution_commit']
+        and not subprocess.check_output(['git','-C',str(before),'status','--porcelain'],text=True).strip(),
+        'Retained native execution checkout changed')
+    require(set(now)==set(old),'Source/runtime categories changed')
+    for category in old:
+        if category not in ('native_kernel','orchestrator'):
+            require(old[category]==now[category],'Native scientific dependency changed: '+category)
+    require(set(old['orchestrator'])==set(now['orchestrator']),'Python module inventory changed')
+    changes={}
+    for path,value in old['orchestrator'].items():
+        require(digest(before/path)==value,'Retained native Python module changed: '+path)
+        if value!=now['orchestrator'][path]:changes[path]=dict(old=value,new=now['orchestrator'][path])
+    require(set(changes)==PRESSURE_METADATA_FILES,'Metadata changes exceeded explicit pressure review')
+    # Original verifier algorithms are preserved. Each existing adoption
+    # function may gain ONLY one leading dispatch for this explicit profile.
+    allowed={'review_clock_source','publish_clock_native_review','verify_clock_native_review',
+        'run_native_compatibility','certify_clock','verify_clock_certificate'}
+    a=ast.parse((before/'src/ranr/gama/adoption.py').read_text())
+    b=ast.parse((ROOT/'src/ranr/gama/adoption.py').read_text())
+    af={x.name:x for x in a.body if isinstance(x,(ast.FunctionDef,ast.ClassDef))}
+    bf={x.name:x for x in b.body if isinstance(x,(ast.FunctionDef,ast.ClassDef))}
+    for name,node in af.items():
+        current=bf[name]
+        if name in allowed:
+            position=1 if isinstance(current.body[0],ast.Expr) and isinstance(current.body[0].value,ast.Constant) and isinstance(current.body[0].value.value,str) else 0
+            dispatch=current.body[position]
+            require(isinstance(dispatch,ast.If) and len(dispatch.body)==1
+                and isinstance(dispatch.body[0],ast.Return) and isinstance(dispatch.body[0].value,ast.Call)
+                and isinstance(dispatch.body[0].value.func,ast.Name)
+                and dispatch.body[0].value.func.id.startswith('pressure_'),'Only explicit profile dispatch is permitted')
+            del current.body[position]
+        require(ast.dump(node,include_attributes=False)==ast.dump(current,include_attributes=False),
+            'Legacy adoption function changed: '+name)
+    require(all(name.startswith('pressure_') for name in bf.keys()-af.keys()),'Unexpected new adoption API')
+    def module_state(tree):
+        nodes=[]
+        for node in tree.body:
+            if isinstance(node,(ast.FunctionDef,ast.ClassDef)):continue
+            if isinstance(node,ast.Assign) and all(isinstance(x,ast.Name) and x.id.startswith('PRESSURE_') for x in node.targets):continue
+            nodes.append(node)
+        return ast.dump(ast.Module(body=nodes,type_ignores=[]),include_attributes=False)
+    require(module_state(a)==module_state(b),'Legacy adoption imports/constants changed')
+    # Exact controller projection removes the declared metadata-only additions.
+    controller=(ROOT/'src/ranr/gama/controller.py').read_text()
+    controller=controller.replace(',energy_profile,pressure_profile',',energy_profile')
+    controller=controller.replace('if energy_profile() or pressure_profile():','if energy_profile():')
+    controller=controller.replace("if Path(reg['validation_root']).resolve()!=ROOT.resolve() and not pressure_profile():", "if Path(reg['validation_root']).resolve()!=ROOT.resolve():")
+    controller=controller.replace("        task_order=[tuple(x) for x in reg.get('task_order',clock_tasks())]\n        require(len(task_order)==20 and set(task_order)==set(clock_tasks()),'Registered physical task grid changed')\n",'')
+    controller=controller.replace('for method,step in task_order:','for method,step in clock_tasks():')
+    controller=controller.replace(PRESSURE_BUDGET_CHECK,'')
+    controller=controller.replace("Path(reg.get('research_pointer',str(task.parent/'ACTIVE_PHYSICAL_CLOCK_RESEARCH.json')))","task.parent/'ACTIVE_PHYSICAL_CLOCK_RESEARCH.json'")
+    controller=controller.replace("    for actions in reg.get('after_job_analysis',{}).values():\n        for action in actions:verify_reference(action['script'])\n",'')
+    controller=controller.replace("        for actions in reg.get('after_job_analysis',{}).values():\n            for action in actions:verify_reference(action['script'])\n",'')
+    controller=controller.replace("            completed_fixture_jobs=[{k:x[k] for k in ('id','status','result')} for x in summary['jobs']],\n",'')
+    require(controller==(before/'src/ranr/gama/controller.py').read_text(),'Controller changed outside reviewed metadata additions')
+    # Reuse an identical compiled bundle, with an honest producer reference.
+    require(old['native_kernel']['sha256']==now['native_kernel']['sha256'] and
+        Path(old['native_kernel']['jar']).read_bytes()==Path(now['native_kernel']['jar']).read_bytes(),
+        'Compiled native code changed after native execution')
+    previous={Path(x['path']).name:x['sha256'] for x in old['native_kernel']['artifacts']}
+    require(previous=={Path(x['path']).name:x['sha256'] for x in now['native_kernel']['artifacts']},
+        'Native Java/build dependency changed')
+    reuse=load(ROOT.parent/'kernel/build.json')
+    require(reuse['kind']=='exact_compiled_native_bundle_reuse' and reuse['producer']==reg['pressure_kernel_producer'],
+        'Retained compiled bundle producer missing')
+    verify_reference(reuse['producer'])
+    dependency=load(verify_reference(reg['pressure_dependencies']))
+    require(dependency['status']=='PASS' and dependency['source']==old and dependency['native_fixtures']==182
+        and dependency['controlled_microfixture_cases']==65 and dependency['certificate_issued'] is False,
+        'Fresh affected native/conditional dependencies required')
+    require(len(dependency['native_bindings'])==4 and all(x['passed'] for x in dependency['native_bindings'])
+        and {x['method'] for x in dependency['native_bindings']}=={'RANR-AW','No-P2P','No-Prediction','Fixed-Weights'},
+        'Four current native calibration bindings required')
+    require(len(dependency['finite_default_forecast_domains'])==2 and
+        {x['step_seconds'] for x in dependency['finite_default_forecast_domains']}=={1,60} and
+        all(x['cases']==7883 and x['exact'] for x in dependency['finite_default_forecast_domains']) and
+        dependency['mc32']['contexts']==165 and dependency['mc32']['exact'] and dependency['mc32']['seed']==900001,
+        'Finite calibration/MC32 controls incomplete')
+    # Verify every linked raw artifact, not just the summary booleans.
+    def refs(value):
+        if isinstance(value,dict):
+            if set(value)=={'path','sha256'}:verify_reference(value)
+            else:
+                for item in value.values():refs(item)
+        elif isinstance(value,list):
+            for item in value:refs(item)
+    refs(dependency)
+    regression=load(verify_reference(reg['pressure_regression']));refs(regression)
+    require(regression['passed'] and regression['source']==old and len(regression['rows'])==32
+        and regression['default_forecast_controls_exact']==14 and regression['physical_service_events_all_exact']
+        and regression['compiled_and_GAML_physical_pressure_match'],'Physical pressure regression incomplete')
+    projection=load(verify_reference(reg['pressure_projection']));refs(projection)
+    require(projection['status']=='PASS' and projection['Java_default_path_projection_equals_parent']
+        and projection['GAML_default_path_projection_equals_parent'] and projection['global_source_equivalence'] is False,
+        'Exact default forecast path review required')
+    cutoff=load(verify_reference(reg['pressure_cutoff']));refs(cutoff)
+    require(cutoff['status']=='PASS' and cutoff['source']==old and cutoff['horizon_minutes']==200
+        and cutoff['first_below_after_cutoff'] and not cutoff['need_records'],
+        'Native full-fleet observational prefix review incomplete')
+    require(Path(reg['research_pointer']).resolve()==Path(reg['history_root'])/'event_recovery_20261110/ACTIVE_PHYSICAL_CLOCK_RESEARCH.json',
+        'Research pointer cannot target canonical or unrelated state')
+    require([tuple(x) for x in reg['task_order']]==[(m,dt) for dt in (1,60,5,10,30)
+        for m in ('RANR-AW','No-P2P','No-Prediction','Fixed-Weights')], 'Bounded validation priority grid changed')
+    timing=load(verify_reference(reg['wall_estimate_source']))
+    expected={k:x['strict_wall_seconds'] for k,x in timing['completed_jobs'].items()}
+    require(reg['strict_wall_estimates']==expected and len(expected)==20 and all(x>0 for x in expected.values()),
+        'Measured walltime estimates changed or incomplete')
+    return dict(kind='exact_physical_pressure_execution_metadata_review',native_execution_source=old,
+        metadata_changes=changes,native_validation=reg['pressure_native_validation'],
+        default_forecast_projection=reg['pressure_projection'],dependency_review=reg['pressure_dependencies'],
+        pressure_regression=reg['pressure_regression'],full_fleet_prefix=reg['pressure_cutoff'],
+        source_equivalence_scope='Native GAML/Java unchanged from verified pressure execution; only two metadata modules differ',
+        global_source_equivalence=False,empirical_distribution_equivalence=False)
+
+
+def pressure_publish_native_review():
+    review=pressure_source_review();reg=clock_registration()
+    write_json(ROOT.parent/'clock_source_review.json',dict(passed=True,source=provenance(),review=review))
+    original=load(verify_reference(reg['pressure_native_validation']))
+    record={**original,'kind':CLOCK_NATIVE_KIND,'source':provenance(),'repair_profile':PRESSURE_PROFILE,
+        'execution_source':original['source'],'original_native_validation':reg['pressure_native_validation'],
+        'source_transition':reference(ROOT.parent/'clock_source_review.json')}
+    pressure_verify_native_review(record)
+    write_json(ROOT/'outputs/gama_ranr/validation.json',record)
+    return record
+
+
+def pressure_verify_native_review(record):
+    review=pressure_source_review();reg=clock_registration();original=load(verify_reference(reg['pressure_native_validation']))
+    transition=load(verify_reference(record['source_transition']))
+    require(transition==dict(passed=True,source=provenance(),review=review),'Pressure source-transition proof changed')
+    expected={**original,'kind':CLOCK_NATIVE_KIND,'source':provenance(),'repair_profile':PRESSURE_PROFILE,
+        'execution_source':original['source'],'original_native_validation':reg['pressure_native_validation'],
+        'source_transition':record['source_transition']}
+    require(record==expected,'Native pressure review changed execution results or identity')
+    return record
+
+
+def pressure_compatibility(history,workers=2):
+    review=pressure_source_review()
+    return dict(passed=True,source=provenance(),fresh_native_dependency_review=review['dependency_review'],
+        scope='Existing fresh native dependencies verified; no Collect/duplicate simulations or scientific gate adoption')
+
+
+def pressure_certify(history):
+    reg=clock_registration();parent=Path(history)/'physical_fifo_recovery_20261102/certificate.json';prior=load(parent)
+    proof=dict(kind=CLOCK_KIND,passed=True,repair_profile=PRESSURE_PROFILE,source=provenance(),scope=CLOCK_SCOPE,
+        source_review=pressure_source_review(),parent_certificate=reference(parent),calibration=prior['calibration'],runs=prior['runs'],
+        authorization=reg['authorization'],user_task=reg['user_task'],task_budget=reg['task_budget'],
+        historical_verification=reference(ROOT.parent/'historical_verification.json'),
+        native_validation=reference(ROOT/'outputs/gama_ranr/validation.json'),
+        pressure_dependencies=reg['pressure_dependencies'],pressure_regression=reg['pressure_regression'],
+        pressure_projection=reg['pressure_projection'],pressure_cutoff=reg['pressure_cutoff'])
+    proof['dependencies']=[proof[k] for k in ['parent_certificate','calibration','authorization','user_task','task_budget',
+        'historical_verification','native_validation','pressure_dependencies','pressure_regression','pressure_projection','pressure_cutoff']]
+    pressure_verify_certificate(proof,Path(proof['calibration']['path']))
+    write_json(ROOT.parent/'certificate.json',proof)
+    write_json(ROOT.parent/'compatibility_acceptance.json',dict(kind='scoped_pressure_prior_compatibility',passed=True,
+        source=provenance(),scope=CLOCK_SCOPE,dependencies=[reference(ROOT.parent/'certificate.json')]))
+    return proof
+
+
+def pressure_verify_certificate(proof,calibration_path=None):
+    reg=clock_registration()
+    require(proof.get('kind')==CLOCK_KIND and proof.get('passed') is True and proof.get('repair_profile')==PRESSURE_PROFILE
+        and proof.get('source')==provenance() and proof.get('scope')==CLOCK_SCOPE,'Current-source scoped pressure certificate required')
+    require(proof['source_review']==pressure_source_review(),'Pressure certificate source review changed')
+    for record in proof['dependencies']:verify_reference(record)
+    calibration=verify_reference(proof['calibration'])
+    require(digest(calibration)=='c7056b7177116b4a21203f6fb401d893187c85efeb64df31a2aabc121d82d878','Original unchanged v5 required')
+    if calibration_path is not None:require(Path(calibration_path).resolve()==calibration.resolve(),'Calibration path changed')
+    parent=load(verify_reference(proof['parent_certificate']))
+    require(Path(proof['parent_certificate']['path']).resolve()==Path(reg['history_root'])/'physical_fifo_recovery_20261102/certificate.json',
+        'Frozen historical parent certificate substituted')
+    expected_keys=['parent_certificate','calibration','authorization','user_task','task_budget','historical_verification',
+        'native_validation','pressure_dependencies','pressure_regression','pressure_projection','pressure_cutoff']
+    require(proof['dependencies']==[proof[k] for k in expected_keys],'Certificate dependency inventory changed')
+    require(proof['runs']==parent['runs'] and proof['calibration']==parent['calibration'],'Historical inputs/calibration changed')
+    historical=load(verify_reference(proof['historical_verification']))
+    require(historical['passed'] and historical['certificate']==proof['parent_certificate'],'Frozen parent verification missing')
+    for record in historical['dependencies']:verify_reference(record)
+    for path,expected in proof['runs'].items():require(digest(Path(path)/'manifest.json')==expected,'Historical Collect manifest changed')
+    require(proof['authorization']==reg['authorization'] and proof['user_task']==reg['user_task']
+        and proof['task_budget']==reg['task_budget'],'Certificate authorization/budget lineage changed')
+    for field in ['pressure_dependencies','pressure_regression','pressure_projection','pressure_cutoff']:
+        require(proof[field]==reg[field],'Pressure certificate dependency substitution: '+field)
+    pressure_verify_native_review(load(verify_reference(proof['native_validation'])))
+    return proof
