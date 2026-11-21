@@ -1401,7 +1401,13 @@ def pressure_source_review():
     # Verify every linked raw artifact, not just the summary booleans.
     def refs(value):
         if isinstance(value,dict):
-            if set(value)=={'path','sha256'}:verify_reference(value)
+            if set(value)=={'path','sha256'}:
+                path=Path(value['path'])
+                if path.is_absolute():verify_reference(value)
+                else:
+                    resolved=(before/path).resolve()
+                    require(resolved.is_relative_to(before.resolve()),'Relative native dependency escaped execution source')
+                    verify_reference(dict(path=str(resolved),sha256=value['sha256']))
             else:
                 for item in value.values():refs(item)
         elif isinstance(value,list):
