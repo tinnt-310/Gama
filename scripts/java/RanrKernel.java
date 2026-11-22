@@ -263,7 +263,7 @@ public final class RanrKernel {
         int offset=backlog.size();backlog.addAll(sourceJobs);
         Schedule result=scheduleRaw(get(payload,"step",60)/60.0,get(payload,"efficiency",.9),get(payload,"capacity",60),
             powers,backlog,get(snapshot,"aggregate_kw",sum(scope,powers)),1e6,
-            array(payload.get("taper_soc")),array(payload.get("taper_factors")));
+            array(payload.get("taper_soc")),array(payload.get("taper_factors")),Boolean.TRUE.equals(payload.get("physical_forecast_clearance")));
         double[] waits=Arrays.copyOfRange(result.waits,offset,result.waits.length);
         double[] services=Arrays.copyOfRange(result.services,offset,result.services.length);
         return new Shadow(waits,services,sum(scope,waits));

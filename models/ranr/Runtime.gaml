@@ -11,6 +11,10 @@ global {
     float ranr_next_flush <- 0.0;
     list<charging_station> ranr_stations <- [];
     list<map<string,unknown>> ranr_message_queue <- [];
+    // Diagnostic observer only, isolated from the active executable.
+    bool ranr_recovery_trace <- false;
+    string ranr_recovery_trace_file <- "";
+    list<int> ranr_recovery_witnesses <- [20534];
     int ranr_tick_epoch <- 0;
     int ranr_progress_requests <- 0;
     string ranr_progress_request_id <- "";
@@ -57,7 +61,8 @@ global {
     map<string,unknown> ranr_live_settings {
         // Snapshot inputs, not evolving populations/caches. Copy lists to detect in-place edits.
         // Rendering and icon size are intentionally adjustable while running.
-        return ranr_record(["enabled"::ranr_enabled,"method"::ranr_method,"case"::ranr_case,
+        return ranr_record(["prediction_physical_clock"::ranr_prediction_physical_clock,"recovery_trace"::ranr_recovery_trace,
+            "enabled"::ranr_enabled,"method"::ranr_method,"case"::ranr_case,
             "seed"::float(seed),"rng"::rng,"master_seed"::ranr_master_seed,"mobility_seed"::mobility_master_seed,
             "step_seconds"::step,"coupled_physics"::ranr_coupled_physics,"physical_substep_seconds"::ranr_physical_substep,
             "decision_clock"::"world_tick","p2p_clock"::"world_tick_epoch","event_clock"::(ranr_coupled_physics ? "physical_boundary" : "world_tick"),"warmup_minutes"::ranr_warmup,"measure_minutes"::ranr_measure,"deadline_minutes"::ranr_deadline,
@@ -343,7 +348,8 @@ global {
         save "release_fraction,energy_fraction\n" to: ranr_output+"/calibration_fractions.csv" format: "text";
         save "request_id,at,reason,required_kwh,target_soc,soc\n" to:ranr_output+"/demand_energy_updates.csv" format:"text";
         do ranr_initialize_fleet;
-        map<string,unknown> run_configuration <- ["backend"::"GAMA","run_id"::ranr_run_id,"method"::ranr_method,"case"::ranr_case,
+        map<string,unknown> run_configuration <- ["prediction_physical_clock"::ranr_prediction_physical_clock,"recovery_trace"::ranr_recovery_trace,
+            "backend"::"GAMA","run_id"::ranr_run_id,"method"::ranr_method,"case"::ranr_case,
             "seed"::seed,"initial_hour"::initial_hour,"step_seconds"::step,"coupled_physics"::ranr_coupled_physics,"physical_substep_seconds"::ranr_physical_substep,
             "decision_clock"::"world_tick","p2p_clock"::"world_tick_epoch","event_clock"::(ranr_coupled_physics ? "physical_boundary" : "world_tick"),"warmup_minutes"::ranr_warmup,"measure_minutes"::ranr_measure,
             "deadline_minutes"::ranr_deadline,"scenarios"::ranr_samples,"development"::ranr_development,"gui_preview"::ranr_gui_preview_active,"environment_version"::ranr_environment_version,"calibrating"::ranr_calibrating,
@@ -453,6 +459,13 @@ global {
         if participate {
             ask station { do ranr_capture(at); }
             observation <- station.ranr_observe(at,ranr_public_priors);
+            if ranr_recovery_trace and ev.mobility_id in ranr_recovery_witnesses {
+                assert ranr_recovery_trace_file!="";
+                save to_json(["event"::"before_estimate","run_id"::ranr_run_id,"seed"::seed,"step"::step,"at"::at,
+                    "vehicle_id"::ev.mobility_id,"intent_id"::ev.charging_intent_id,"request_id"::ev.request_id,
+                    "request"::request,"observation"::observation,"prediction_physical_clock"::ranr_prediction_physical_clock])+"\n"
+                    to:ranr_recovery_trace_file format:"text" rewrite:false;
+            }
             if ranr_calibrating {
                 // Registered randomized measurement intervention, not a learned fifth policy.
                 request["travel"] <- ranr_feasible_travel(request,observation);
@@ -501,6 +514,12 @@ global {
             }
         }
         list<float> probability <- list<float>(result["probabilities"]);
+        if ranr_recovery_trace and ev.mobility_id in ranr_recovery_witnesses {
+            save to_json(["event"::"after_estimate","run_id"::ranr_run_id,"step"::step,"at"::at,
+                "vehicle_id"::ev.mobility_id,"intent_id"::ev.charging_intent_id,"key"::ev.ranr_demand_key,"leg"::ev.ranr_leg,
+                "outside_draw"::outside_draw,"compliance_draw"::"UNKNOWN_NOT_EXPORTED","result"::result,"chosen"::chosen])+"\n"
+                to:ranr_recovery_trace_file format:"text" rewrite:false;
+        }
         float entropy <- -sum(probability collect (each>0.0 ? each*ln(each) : 0.0));
         if participate and at>=ranr_warmup and at<ranr_warmup+ranr_measure {
             ranr_weight_h_sum <- ranr_weight_h_sum+list<float>(result["weights"])[3];

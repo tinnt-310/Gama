@@ -7,6 +7,8 @@ global {
     bool ranr_compiled_scheduler <- true;
     bool ranr_compiled_future <- true;
     bool ranr_compiled_estimate <- true;
+    // Opt-in research hypothesis only; default preserves registered forecasts.
+    bool ranr_prediction_physical_clock <- false;
     float charge_efficiency <- 0.9;
     list<float> zero_vector(int count) { list<float> result <- []; if count>0 { loop k from:0 to:count-1 { result << 0.0; } } return result; }
     string ranr_method <- "RANR-AW";
@@ -497,7 +499,7 @@ global {
         list<map<string,unknown>> backlog <- [];
         loop job over:list<map<string,unknown>>(snapshot["busy"]) { backlog << ranr_record(job); }
         int offset <- length(backlog); backlog <- backlog+jobs;
-        map<string,unknown> result <- ranr_service_schedule(list<float>(snapshot["powers"]),backlog,aggregate_kw,1e6);
+        map<string,unknown> result <- ranr_service_schedule_clock(list<float>(snapshot["powers"]),backlog,aggregate_kw,1e6,ranr_prediction_physical_clock);
         loop field_name over:["starts","finishes","delivered","remaining","services","waits","nominal_services"] {
             list<float> values <- result[field_name]; list<float> retained <- [];
             if offset<length(values) { loop j from:offset to:length(values)-1 { retained << values[j]; } }
@@ -512,7 +514,7 @@ global {
             if releases[port_id]>1e-9 { backlog << ["port"::port_id,"at"::0.0,"energy"::(charge_efficiency*powers[port_id]*releases[port_id]/60.0),"max_kw"::powers[port_id]]; }
         }
         int offset <- length(backlog); backlog <- backlog+jobs;
-        map<string,unknown> result <- ranr_service_schedule(powers,backlog,aggregate_kw,1e6);
+        map<string,unknown> result <- ranr_service_schedule_clock(powers,backlog,aggregate_kw,1e6,ranr_prediction_physical_clock);
         loop field_name over:["starts","finishes","delivered","remaining","services","waits","nominal_services"] {
             list<float> values <- result[field_name]; list<float> retained <- [];
             if offset<length(values) { loop j from:offset to:length(values)-1 { retained << values[j]; } } result[field_name] <- retained;
