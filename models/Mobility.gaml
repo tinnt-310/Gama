@@ -1,6 +1,8 @@
 model mobility
 
 global {
+    bool ranr_phase_trace <- false;
+    action ranr_phase_record(vehicle observed,string phase) {}
     float step <- 1.0 #s;
     bool keyed_driving <- false;
     bool ranr_coupled_physics <- false;
@@ -172,6 +174,8 @@ species vehicle skills: [driving] parallel:false {
         return keyed_driving ? candidates[min(length(candidates)-1,int(world.keyed_uniform(mobility_seed,703,mobility_id,int(round(time))*31+draw)*length(candidates)))] : one_of(candidates);
     }
     reflex work_vehicle_behavior when: is_work_car and !ranr_inbound and !ranr_stranded {
+        if world.ranr_phase_trace { ask world { do ranr_phase_record(myself,"work_before"); } }
+
 
         // Morning commute (6h–9h)
         if (day_start_time and target = nil and final_target = nil and !needs_charging) {
@@ -230,6 +234,7 @@ species vehicle skills: [driving] parallel:false {
             target <- nil;
         }
 
+        if world.ranr_phase_trace { ask world { do ranr_phase_record(myself,"work_after"); } }
     }
 
     reflex entertainment_behavior when: is_entertainment_car and !ranr_inbound and !ranr_stranded {
@@ -284,6 +289,8 @@ species vehicle skills: [driving] parallel:false {
         schedule_day <- day_counter;
     }
     reflex update_schedule {
+        if world.ranr_phase_trace { ask world { do ranr_phase_record(myself,"schedule_before"); } }
+
         if schedule_day != day_counter { do reset_daily_schedule; }
         if (simulation_hour > day_start and day_start_time = false){
             day_start_time <- true;
@@ -293,11 +300,15 @@ species vehicle skills: [driving] parallel:false {
             day_end_time <- true;
             day_start_time <- false;
         }
+        if world.ranr_phase_trace { ask world { do ranr_phase_record(myself,"schedule_after"); } }
     }
 
     reflex move {
+        if world.ranr_phase_trace { ask world { do ranr_phase_record(myself,"move_before"); } }
+
         ranr_motion_armed <- final_target!=nil and !ranr_stranded;
         if !ranr_coupled_physics and ranr_motion_armed { do ranr_move_interval(step,time); }
+        if world.ranr_phase_trace { ask world { do ranr_phase_record(myself,"move_after"); } }
     }
     action ranr_move_interval(float seconds,float physical_begin) {
         if final_target=nil or ranr_stranded { return nil; }

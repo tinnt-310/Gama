@@ -512,8 +512,11 @@ species elecar parent: vehicle {
         do unregister; final_target <- nil; ranr_stranded <- true;
     }
     reflex move {
+        if world.ranr_phase_trace { ask world { do ranr_phase_record(myself,"ev_move_before"); } }
+
         ranr_motion_armed <- final_target!=nil and battery_level>0.0 and !is_charging and !ranr_stranded;
         if !ranr_coupled_physics and ranr_motion_armed { do ranr_move_interval(step,time); }
+        if world.ranr_phase_trace { ask world { do ranr_phase_record(myself,"ev_move_after"); } }
     }
     action ranr_move_interval(float seconds,float physical_begin) {
         if final_target=nil or battery_level<=0.0 or is_charging or ranr_stranded { return nil; }
@@ -601,6 +604,8 @@ species elecar parent: vehicle {
             intersection activity_node <- world.ranr_activity_destination(int(activity["node"]));
             do compute_path graph:road_network source:world.ranr_vehicle_origin(self) target:activity_node;
             activity_prepared <- true; charging_activity_event <- true;
+        if world.ranr_phase_trace { ask world { do ranr_phase_record(myself,"activity_prepared"); } }
+
             ask world { do ranr_activity_event(myself,"prepared"); }
             if world.ranr_trip_requirement(self)>battery_capacity_kwh {
                 ask world { do ranr_activity_event(myself,"trip_exceeds_battery_capacity"); }
@@ -618,6 +623,7 @@ species elecar parent: vehicle {
         // This adds no activity/policy opportunity and consumes no RNG.
         if ranr_coupled_physics { ranr_motion_armed <- final_target!=nil and battery_level>0.0 and !is_charging and !ranr_stranded; }
         if activity["kind"]="exit" { ranr_exiting <- true; }
+        if world.ranr_phase_trace { ask world { do ranr_phase_record(myself,"activity_departed"); } }
         ask world { do ranr_activity_event(myself,"departed"); }
     }
 

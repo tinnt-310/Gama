@@ -277,6 +277,7 @@ global {
         else if kind="private" { create private_ev with:[location::origin.location,home::central_target,all_stations::list(charging_station)] { v <- self; } }
         else { create taxi_ev with:[location::origin.location,home::central_target,all_stations::list(charging_station)] { v <- self; } }
         do ranr_configure_vehicle(v,id,kind,true);
+        if ranr_phase_trace { do ranr_phase_record(v,"spawn_after_configure"); }
         v.ranr_exit_id <- gate; v.ranr_depart_at <- float(entry["depart"]); v.target <- central_target;
         if kind="car" { ask v { do compute_path graph:road_network target:central_target.closest_intersection; } }
         else { elecar(v).activity_schedule <- ranr_mobility_plans[id]; }
