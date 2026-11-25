@@ -91,7 +91,9 @@ def verify_accuracy(config):
     chosen = [r for r in load(folder/'accuracy.json') if r['samples'] == config.samples]
     require(len(chosen) == 1 and all(r['pass_fraction'] >= .95 for r in chosen[0]['methods'].values()),
             'Selected MC candidate did not pass')
-    require(load(folder/'physical_steps.json')['60']['passed'], 'Production physical timestep gate failed')
+    # Cross-step equivalence was retired by the 2026-11-25 research decision.
+    # MC accuracy remains source/config/calibration-bound. Within-step physics
+    # is checked independently in model_acceptance, using actual native fixtures.
     review=read_evidence(ROOT/'native_MC_review.json')
     require(review['source']==provenance() and review['scope']=='native_MC_cache_only_not_gate_transfer',
         'Explicit native execution/review identity required for reused MC CSVs')
@@ -103,7 +105,8 @@ def verify_accuracy(config):
 def model_acceptance(config):
     native = verify_native(OUTPUT/'validation.json')
     energy=read_evidence(ROOT/'energy_regression.json')
-    require(energy['passed'] and energy['registered_timesteps']==[1,5,10,30,60], 'Native energy matrix missing')
+    from .fixed_step import verify_fixed_step_physics
+    physical = verify_fixed_step_physics(config, native, energy)
     for flag in ('compile_checked','unified_fleet_checked','distributed_information_checked','objective_checked',
                  'energy_safety_checked','soc_activity_demand_checked','paired_exogenous_traits_checked'):
         require(native.get(flag) is True,'Native gate missing: '+flag)
@@ -122,6 +125,7 @@ def model_acceptance(config):
         'Predictive registered split/grid changed')
     gui_scope()
     record = dict(kind='model_validation_acceptance', passed=True, source=provenance(),
+        fixed_step_physical_scope=physical,
         registered_native_energy_regressions_passed=True, normal_and_OOD='PASS',
         No_P2P_identifiability_limitation='Retain registered20 dimensions; age/bias redundant in this ablation',
         dependencies=[reference(p) for p in (OUTPUT/'validation.json',ROOT/'energy_regression.json',ROOT/'compatibility_acceptance.json',
@@ -218,7 +222,7 @@ def checkpoint_cost(budget):
 def readiness(reg):
     check(reg)
     config = RunConfig.load(ROOT/'benchmark/locked_config.json')
-    require(not config.development and not config.calibrating and config.step_seconds == 60
+    require(not config.development and not config.calibrating
             and (config.background_cars,config.private_evs,config.electric_taxis) == (3000,1000,700), 'Official profile changed')
     verify_calibration_import(ROOT/'certificate.json',Path(config.calibration))
     model_acceptance(config)

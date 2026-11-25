@@ -328,6 +328,7 @@ global {
 experiment "Run me" type: gui{
     parameter "Experimental coupled physics (not canonical)" category:"Research clock" var:ranr_coupled_physics;
     parameter "Maximum physical substep seconds" category:"Research clock" var:ranr_physical_substep;
+    parameter "Continuous time prediction (P01; restart required)" category:"Research clock" var:ranr_prediction_physical_clock;
     parameter "Auto GUI preview when no trained model (restart required)" category:"RANR" var:ranr_gui_preview <- true;
     parameter "Method (restart required)" category:"RANR" var:ranr_method among:["RANR-AW","No-P2P","No-Prediction","Fixed-Weights"];
     parameter "Scenario (restart required)" category:"RANR" var:ranr_case among:["normal","high","burst","low_compliance","delayed","combined"];
