@@ -248,6 +248,171 @@ public final class RanrKernel {
             this.cleared=cleared;this.iterations=iterations;
         }
     }
+    /** Complete mutable DES state. No random draws or shared mutable branch arrays. */
+    private static final class EventState {
+        final double tick,eta,capacity,aggregate,until;final boolean physical;
+        final double[] powers,taperSoc,taperFactors,at,stop,maxKw,soc,energy,starts,finishes,received,remaining,freeAfter,rates;
+        final int n,ports;final int[] owner;final boolean[] observed;final Integer[] arrivalOrder;
+        final List<Integer> cancellable=new ArrayList<>();final List<?> jobs;final ReadyQueue ready;
+        double clock=0;int iterations=0,nextArrival=0,unfinishedCount=0,energyCount=0;boolean terminal=false;
+        EventState(double tick,double eta,double capacity,double[] powers,List<?> jobs,double aggregate,double until,
+                   double[] taperSoc,double[] taperFactors,boolean physical) {
+            this.tick=tick;this.eta=eta;this.capacity=capacity;this.powers=powers;this.jobs=jobs;
+            this.aggregate=aggregate;this.until=until;this.taperSoc=taperSoc;this.taperFactors=taperFactors;this.physical=physical;
+            n=jobs.size();ports=powers.length;
+            at=new double[n];stop=new double[n];maxKw=new double[n];soc=new double[n];energy=new double[n];
+            starts=new double[n];finishes=new double[n];received=new double[n];remaining=new double[n];
+            Arrays.fill(starts,-1.0);Arrays.fill(finishes,-1.0);
+            owner=new int[ports];Arrays.fill(owner,-1);observed=new boolean[ports];freeAfter=new double[ports];rates=new double[ports];
+            arrivalOrder=new Integer[n];ready=new ReadyQueue(n);
+            for(int j=0;j<n;j++) {
+                Map<?,?> job=(Map<?,?>)jobs.get(j);
+                at[j]=physical?Math.max(0.0,get(job,"at",0)):Math.max(0.0,tick*Math.ceil(get(job,"at",0)/tick-1e-10));
+                stop[j]=get(job,"service_until",1e100);maxKw[j]=get(job,"max_kw",0);soc[j]=get(job,"soc",0);
+                energy[j]=get(job,"energy",0);remaining[j]=energy[j];
+                if(!(energy[j]>=0))throw new IllegalArgumentException("Negative battery energy");
+                if(stop[j]<=until+1e-9)cancellable.add(j);arrivalOrder[j]=j;
+            }
+            Arrays.sort(arrivalOrder,Comparator.comparingDouble(j->at[j]));
+            for(int j=0;j<n;j++) {
+                Map<?,?> job=(Map<?,?>)jobs.get(j);
+                if(job.containsKey("port")) {
+                    int p=((Number)job.get("port")).intValue();
+                    if(observed[p])throw new IllegalArgumentException("Duplicate observed port");
+                    observed[p]=true;starts[j]=0.0;if(remaining[j]==0.0)finishes[j]=0.0;else owner[p]=j;
+                }
+            }
+            for(int j=0;j<n;j++){if(finishes[j]<0.0)unfinishedCount++;if(remaining[j]>1e-9)energyCount++;}
+            terminal=n==0;
+        }
+        /** Left limit: integrate to the fork, defer cancellations/arrivals there. */
+        void advance(double boundary) {
+            while(!terminal && clock<Math.min(until,boundary)-1e-10 && iterations<100000) {
+                iterations++;
+                for(int j:cancellable)if(finishes[j]<0.0 && clock>=stop[j]-1e-9) {
+                    finishes[j]=clock;unfinishedCount--;
+                    for(int p=0;p<ports;p++)if(owner[p]==j){owner[p]=-1;freeAfter[p]=clock;}
+                }
+                while(nextArrival<n) {
+                    int j=arrivalOrder[nextArrival];
+                    if(starts[j]>=0.0 || finishes[j]>=0.0){nextArrival++;continue;}
+                    if(at[j]>clock+1e-9)break;
+                    ready.add(j);nextArrival++;
+                }
+                while(ready.size>0) {
+                    int j=ready.peek();if(finishes[j]>=0.0){ready.poll();continue;}
+                    int selected=-1;
+                    for(int p=0;p<ports;p++)if(owner[p]<0 && freeAfter[p]<=clock+1e-9 && powers[p]>0.0
+                        && (selected<0 || powers[p]>powers[Math.max(0,selected)]))selected=p;
+                    if(selected<0)break;
+                    ready.poll();starts[j]=clock;
+                    if(remaining[j]==0.0){finishes[j]=clock;unfinishedCount--;}else owner[selected]=j;
+                }
+                double demand=0;
+                for(int p=0;p<ports;p++) {
+                    int j=owner[p];double limit=0;
+                    if(j>=0){double factor=taperFactors[0];for(int k=0;k<taperSoc.length;k++)if(soc[j]>=taperSoc[k]-1e-9)factor=taperFactors[k];limit=Math.max(0.0,maxKw[j]*factor);}
+                    rates[p]=Math.max(0.0,Math.min(powers[p],limit));demand+=rates[p];
+                }
+                if(demand>aggregate && demand>0.0)for(int p=0;p<ports;p++)rates[p]=rates[p]*aggregate/demand;
+                double interval=until-clock;boolean future=false;
+                for(int j:cancellable)if(finishes[j]<0.0 && stop[j]>clock+1e-9 && stop[j]<until){interval=Math.min(interval,stop[j]-clock);future=true;}
+                if(nextArrival<n){interval=Math.min(interval,at[arrivalOrder[nextArrival]]-clock);future=true;}
+                for(int p=0;p<ports;p++) {
+                    if(freeAfter[p]>clock+1e-9){interval=Math.min(interval,freeAfter[p]-clock);future=true;}
+                    int j=owner[p];double rate=rates[p];
+                    if(j>=0 && rate>0.0){future=true;interval=Math.min(interval,60.0*remaining[j]/(eta*rate));
+                        for(double b:taperSoc)if(b>soc[j]+1e-7)interval=Math.min(interval,60.0*(b-soc[j])*capacity/(100.0*eta*rate));}
+                }
+                if(!future || interval<=0.0){terminal=true;break;}
+                interval=Math.min(interval,boundary-clock);
+                for(int p=0;p<ports;p++) {
+                    int j=owner[p];if(j<0)continue;
+                    double delivered=Math.min(remaining[j],eta*rates[p]*interval/60.0),before=remaining[j];remaining[j]-=delivered;
+                    if(before>1e-9 && remaining[j]<=1e-9)energyCount--;
+                    received[j]+=delivered;soc[j]+=100.0*delivered/capacity;
+                    if(remaining[j]==0.0 || (energy[j]>1e-9 && remaining[j]<=1e-9)) {
+                        finishes[j]=clock+interval;unfinishedCount--;owner[p]=-1;
+                        freeAfter[p]=physical?clock+interval:tick*Math.ceil((clock+interval)/tick-1e-10);
+                        if(!physical && freeAfter[p]<=clock)freeAfter[p]=tick*(Math.floor(clock/tick)+1.0);
+                    }
+                }
+                clock+=interval;if(energyCount==0 && unfinishedCount==0)terminal=true;
+            }
+        }
+        EventState fork(List<?> inserted,int index) {
+            EventState copy=new EventState(tick,eta,capacity,powers,inserted,aggregate,until,taperSoc,taperFactors,physical);
+            boolean[] processed=new boolean[n+1];
+            for(int j=0;j<n;j++) {
+                int k=j<index?j:j+1;
+                copy.soc[k]=soc[j];copy.starts[k]=starts[j];copy.finishes[k]=finishes[j];copy.received[k]=received[j];copy.remaining[k]=remaining[j];
+            }
+            for(int k=0;k<nextArrival;k++){int j=arrivalOrder[k];processed[j<index?j:j+1]=true;}
+            while(copy.nextArrival<n+1 && processed[copy.arrivalOrder[copy.nextArrival]])copy.nextArrival++;
+            for(int k=copy.nextArrival;k<n+1;k++)if(processed[copy.arrivalOrder[k]])throw new IllegalArgumentException("Noncontiguous arrival cursor at fork");
+            for(int p=0;p<ports;p++) {
+                int j=owner[p];copy.owner[p]=j<0?-1:j<index?j:j+1;
+                copy.observed[p]=observed[p];copy.freeAfter[p]=freeAfter[p];copy.rates[p]=rates[p];
+            }
+            copy.ready.size=ready.size;
+            for(int k=0;k<ready.size;k++){int j=ready.heap[k];copy.ready.heap[k]=j<index?j:j+1;}
+            copy.clock=clock;copy.iterations=iterations;copy.unfinishedCount=unfinishedCount+1;
+            copy.energyCount=energyCount+(copy.energy[index]>1e-9?1:0);copy.terminal=false;
+            return copy;
+        }
+        Schedule finish() {
+            advance(until);double[] waits=new double[n],services=new double[n];boolean cleared=true;double total=0;
+            for(int j=0;j<n;j++) {
+                if(finishes[j]<0.0 || remaining[j]>1e-9 || (energy[j]<=1e-9 && remaining[j]>0.0))cleared=false;
+                waits[j]=starts[j]>=0.0?Math.max(0.0,starts[j]-at[j]):Math.max(0.0,(finishes[j]>=0.0?finishes[j]:Math.min(until,clock))-at[j]);
+                services[j]=finishes[j]>=0.0?Math.max(0.0,finishes[j]-starts[j]):(starts[j]>=0.0?Math.max(0.0,clock-starts[j]):0.0);total+=waits[j];
+            }
+            return new Schedule(starts,finishes,received,remaining,services,waits,total,clock,cleared,iterations);
+        }
+    }
+    private static final class ForkedPair {
+        final Schedule baseline,inserted;final int probeIndex,sharedIterations;final boolean fallback;
+        ForkedPair(Schedule baseline,Schedule inserted,int probeIndex,int sharedIterations,boolean fallback) {
+            this.baseline=baseline;this.inserted=inserted;this.probeIndex=probeIndex;this.sharedIterations=sharedIterations;this.fallback=fallback;
+        }
+    }
+    private static ForkedPair pairedSchedule(double tick,double eta,double capacity,double[] powers,List<?> jobs,
+            Map<String,Object> probe,int offset,double aggregate,double until,double[] taperSoc,double[] taperFactors,boolean physical) {
+        List<Object> tail=new ArrayList<>(jobs.subList(offset,jobs.size()));tail.add(probe);
+        tail.sort(Comparator.comparingDouble(j->get((Map<?,?>)j,"at",0)));
+        int index=offset+tail.indexOf(probe);List<Object> inserted=new ArrayList<>(jobs.subList(0,offset));inserted.addAll(tail);
+        boolean ordered=true;
+        for(int j=offset+1;j<jobs.size();j++)if(get((Map<?,?>)jobs.get(j),"at",0)<get((Map<?,?>)jobs.get(j-1),"at",0))ordered=false;
+        double raw=get(probe,"at",0),arrival=physical?Math.max(0.0,raw):Math.max(0.0,tick*Math.ceil(raw/tick-1e-10));
+        if(ordered && arrival<until-1e-10) {
+            EventState shared=new EventState(tick,eta,capacity,powers,jobs,aggregate,until,taperSoc,taperFactors,physical);
+            shared.advance(arrival);int sharedIterations=shared.iterations;
+            EventState with;
+            try {with=shared.fork(inserted,index);} catch(IllegalArgumentException ambiguous) {
+                return new ForkedPair(scheduleRaw(tick,eta,capacity,powers,jobs,aggregate,until,taperSoc,taperFactors,physical),
+                    scheduleRaw(tick,eta,capacity,powers,inserted,aggregate,until,taperSoc,taperFactors,physical),index,0,true);
+            }
+            Schedule baseline=shared.finish(),candidate=with.finish();
+            if(baseline.iterations<100000 && candidate.iterations<100000)
+                return new ForkedPair(baseline,candidate,index,sharedIterations,false);
+        }
+        return new ForkedPair(scheduleRaw(tick,eta,capacity,powers,jobs,aggregate,until,taperSoc,taperFactors,physical),
+            scheduleRaw(tick,eta,capacity,powers,inserted,aggregate,until,taperSoc,taperFactors,physical),index,0,true);
+    }
+    private static Shadow[] shadowPair(IScope scope,Map<?,?> snapshot,double[] releases,List<?> jobs,Map<String,Object> probe,IMap<String,Object> payload) {
+        double[] powers=array(snapshot.get("powers"));List<Object> all=new ArrayList<>();
+        if(snapshot.containsKey("busy"))all.addAll(values(snapshot.get("busy")));
+        else for(int p=0;p<powers.length;p++)if(releases[p]>1e-9){Map<String,Object> busy=new LinkedHashMap<>();
+            busy.put("port",p);busy.put("at",0.0);busy.put("energy",get(payload,"efficiency",.9)*powers[p]*releases[p]/60.0);busy.put("max_kw",powers[p]);all.add(busy);}
+        int offset=all.size();all.addAll(jobs);
+        ForkedPair pair=pairedSchedule(get(payload,"step",60)/60.0,get(payload,"efficiency",.9),get(payload,"capacity",60),powers,all,probe,offset,
+            get(snapshot,"aggregate_kw",sum(scope,powers)),1e6,array(payload.get("taper_soc")),array(payload.get("taper_factors")),Boolean.TRUE.equals(payload.get("physical_forecast_clearance")));
+        Schedule[] schedules={pair.baseline,pair.inserted};Shadow[] result=new Shadow[2];
+        for(int k=0;k<2;k++){double[] waits=Arrays.copyOfRange(schedules[k].waits,offset,schedules[k].waits.length);
+            result[k]=new Shadow(waits,Arrays.copyOfRange(schedules[k].services,offset,schedules[k].services.length),sum(scope,waits));}
+        return result;
+    }
+
     private static final class Shadow {
         final double[] waits,services;final double total;
         Shadow(double[] waits,double[] services,double total) {this.waits=waits;this.services=services;this.total=total;}
@@ -337,7 +502,13 @@ public final class RanrKernel {
             probe.put("service_until",1e100);probe.put("probe",true);
             IList<IMap<String,Object>> withProbe=GamaListFactory.create(Types.MAP);withProbe.addAll(jobs);withProbe.add(probe);
             withProbe.sort(Comparator.comparingDouble(row->get(row,"at",0)));int probeIndex=withProbe.indexOf(probe);
-            Shadow inserted=shadow(scope,snapshot,releases,withProbe,payload);queueCalls++;
+            Shadow inserted,baseline=null;
+            if(Boolean.TRUE.equals(payload.get("incremental_externality")) && !method.equals("No-Prediction")) {
+                long pairedStart=System.nanoTime();
+                Shadow[] pair=shadowPair(scope,snapshot,releases,jobs,probe,payload);baseline=pair[0];inserted=pair[1];
+                externalNanos+=System.nanoTime()-pairedStart;
+            } else inserted=shadow(scope,snapshot,releases,withProbe,payload);
+            queueCalls++;
             double waiting=inserted.waits[probeIndex];waits[sample]=waiting;
             if(waiting>5.0)congested++;
             double nominal=inserted.services[probeIndex];double maxPower=powers[0];
@@ -347,7 +518,7 @@ public final class RanrKernel {
             workloads[sample]=sum(scope,energies);
             if(method.equals("No-Prediction"))externalities[sample]=0.0;
             else {
-                long start=System.nanoTime();Shadow baseline=shadow(scope,snapshot,releases,jobs,payload);queueCalls++;
+                long start=System.nanoTime();if(baseline==null)baseline=shadow(scope,snapshot,releases,jobs,payload);queueCalls++;
                 externalities[sample]=inserted.total-waiting-baseline.total;externalNanos+=System.nanoTime()-start;
             }
         }

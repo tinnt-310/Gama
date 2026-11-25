@@ -61,7 +61,7 @@ global {
     map<string,unknown> ranr_live_settings {
         // Snapshot inputs, not evolving populations/caches. Copy lists to detect in-place edits.
         // Rendering and icon size are intentionally adjustable while running.
-        return ranr_record(["prediction_physical_clock"::ranr_prediction_physical_clock,"recovery_trace"::ranr_recovery_trace,
+        return ranr_record(["incremental_externality"::ranr_incremental_externality,"prediction_physical_clock"::ranr_prediction_physical_clock,"recovery_trace"::ranr_recovery_trace,
             "enabled"::ranr_enabled,"method"::ranr_method,"case"::ranr_case,
             "seed"::float(seed),"rng"::rng,"master_seed"::ranr_master_seed,"mobility_seed"::mobility_master_seed,
             "step_seconds"::step,"coupled_physics"::ranr_coupled_physics,"physical_substep_seconds"::ranr_physical_substep,
@@ -348,7 +348,7 @@ global {
         save "release_fraction,energy_fraction\n" to: ranr_output+"/calibration_fractions.csv" format: "text";
         save "request_id,at,reason,required_kwh,target_soc,soc\n" to:ranr_output+"/demand_energy_updates.csv" format:"text";
         do ranr_initialize_fleet;
-        map<string,unknown> run_configuration <- ["prediction_physical_clock"::ranr_prediction_physical_clock,"recovery_trace"::ranr_recovery_trace,
+        map<string,unknown> run_configuration <- ["incremental_externality"::ranr_incremental_externality,"prediction_physical_clock"::ranr_prediction_physical_clock,"recovery_trace"::ranr_recovery_trace,
             "backend"::"GAMA","run_id"::ranr_run_id,"method"::ranr_method,"case"::ranr_case,
             "seed"::seed,"initial_hour"::initial_hour,"step_seconds"::step,"coupled_physics"::ranr_coupled_physics,"physical_substep_seconds"::ranr_physical_substep,
             "decision_clock"::"world_tick","p2p_clock"::"world_tick_epoch","event_clock"::(ranr_coupled_physics ? "physical_boundary" : "world_tick"),"warmup_minutes"::ranr_warmup,"measure_minutes"::ranr_measure,

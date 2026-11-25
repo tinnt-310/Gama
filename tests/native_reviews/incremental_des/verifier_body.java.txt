@@ -1,0 +1,79 @@
+ private static Map<String,Object> job(double at,double energy,double kw) {
+  Map<String,Object> j=new LinkedHashMap<>();j.put("at",at);j.put("energy",energy);j.put("max_kw",kw);j.put("probe",false);return j;
+ }
+ private static double maximum=0,maximumH=0;private static int tested=0,fallbacks=0;private static long shared=0;
+ private static double difference(double a,double b){return Double.doubleToLongBits(a)==Double.doubleToLongBits(b)?0:Math.abs(a-b);}
+ private static void equal(Schedule expected,Schedule actual,String name) {
+  double[][] a={expected.starts,expected.finishes,expected.received,expected.remaining,expected.services,expected.waits};
+  double[][] b={actual.starts,actual.finishes,actual.received,actual.remaining,actual.services,actual.waits};
+  for(int k=0;k<a.length;k++)for(int i=0;i<a[k].length;i++){
+   double delta=difference(a[k][i],b[k][i]);maximum=Math.max(maximum,delta);
+   if(!Double.isFinite(delta)||delta>1e-7)throw new AssertionError(name+" field="+k+" job="+i+" expected="+a[k][i]+" actual="+b[k][i]);
+  }
+  maximum=Math.max(maximum,difference(expected.total,actual.total));
+  if(difference(expected.total,actual.total)>1e-7 || expected.cleared!=actual.cleared)throw new AssertionError(name+" total/cleared");
+ }
+ private static ForkedPair verify(double tick,double[] power,List<Object> jobs,Map<String,Object> probe,int offset,double aggregate,double until,boolean physical,double[] taper,double[] factors){
+  List<Object> tail=new ArrayList<>(jobs.subList(offset,jobs.size()));tail.add(probe);tail.sort(Comparator.comparingDouble(j->get((Map<?,?>)j,"at",0)));
+  int pi=offset+tail.indexOf(probe);List<Object> with=new ArrayList<>(jobs.subList(0,offset));with.addAll(tail);
+  String before=jobs.toString()+probe.toString();
+  Schedule baseline=scheduleRaw(tick,.9,60,power,jobs,aggregate,until,taper,factors,physical);
+  Schedule inserted=scheduleRaw(tick,.9,60,power,with,aggregate,until,taper,factors,physical);
+  ForkedPair pair=pairedSchedule(tick,.9,60,power,jobs,probe,offset,aggregate,until,taper,factors,physical);
+  equal(baseline,pair.baseline,"baseline case"+tested);equal(inserted,pair.inserted,"inserted case"+tested);
+  double oldH=inserted.total-inserted.waits[pi]-baseline.total;
+  double newH=pair.inserted.total-pair.inserted.waits[pi]-pair.baseline.total;
+  maximumH=Math.max(maximumH,Math.abs(oldH-newH));
+  if(Math.abs(oldH-newH)>1e-7)throw new AssertionError("H mismatch case"+tested);
+  if(!before.equals(jobs.toString()+probe.toString()))throw new AssertionError("Input scenario mutated");
+  tested++;if(pair.fallback)fallbacks++;shared+=pair.sharedIterations;return pair;
+ }
+ private static void checks(){
+  Random rng=new Random(20261125L);
+  for(int c=0;c<4000;c++) {
+   int ports=c%6;double[] powers=new double[ports];for(int p=0;p<ports;p++)powers[p]=p%3==0?30:p%3==1?60:120;
+   List<Object> jobs=new ArrayList<>();int offset=ports==0?0:c%3==0?1:0;
+   if(offset==1){Map<String,Object> busy=job(0,c%11==0?0:8+rng.nextDouble()*20,90);busy.put("port",0);busy.put("soc",65.);jobs.add(busy);}
+   int n=c%81;double at=0;
+   for(int i=0;i<n;i++) {
+    if(i%3!=0)at+=rng.nextDouble()*3;
+    Map<String,Object> j=job(at,c%13==0?0:rng.nextDouble()*35,15+15*(i%8));j.put("soc",rng.nextDouble()*100);
+    if(c%7==0)j.put("service_until",Math.max(0,at+(i%5-1)*2.));jobs.add(j);
+   }
+   if(c%17==0)Collections.reverse(jobs.subList(offset,jobs.size()));
+   Map<String,Object> probe=job(c%4==0?0:c%4==1?at/2:c%4==2?at:at+20,c%19==0?0:20,90);probe.put("probe",true);
+   double sum=Arrays.stream(powers).sum(),aggregate=c%9==0?0:c%3==0?sum*.45:sum;
+   verify(c%2==0?1.:1./60.,powers,jobs,probe,offset,aggregate,c%5==0?15:1e6,c%3==0,new double[]{0,80,95},new double[]{1,.5,.2});
+  }
+  // Simultaneous arrivals/completions/cancellations at the fork; negative H
+  // from a zero-power probe under a shared aggregate cap remains permitted.
+  for(boolean physical:new boolean[]{false,true})for(double arrival:new double[]{0,1,10,10+1e-10,20}) {
+   List<Object> jobs=new ArrayList<>();Map<String,Object> busy=job(0,9,60);busy.put("port",0);jobs.add(busy);
+   for(int i=0;i<4;i++){Map<String,Object> j=job(10,9,60);if(i==1)j.put("service_until",10.);jobs.add(j);}
+   Map<String,Object> p=job(arrival,9,30);p.put("probe",true);
+   verify(1,new double[]{60,30},jobs,p,1,60,100,physical,new double[]{0,80},new double[]{1,1});
+  }
+ }
+ private static volatile double sink;
+ private static long time(boolean incremental,List<Object> jobs,Map<String,Object> probe,double[] powers,int repeat){
+  List<Object> inserted=new ArrayList<>(jobs);inserted.add(probe);inserted.sort(Comparator.comparingDouble(j->get((Map<?,?>)j,"at",0)));
+  long start=System.nanoTime();double total=0;
+  for(int i=0;i<repeat;i++){
+   if(incremental){ForkedPair p=pairedSchedule(1,.9,60,powers,jobs,probe,0,Arrays.stream(powers).sum(),1e6,new double[]{0,80},new double[]{1,1},false);total+=p.inserted.total-p.baseline.total;}
+   else {Schedule b=scheduleRaw(1,.9,60,powers,jobs,Arrays.stream(powers).sum(),1e6,new double[]{0,80},new double[]{1,1},false);Schedule w=scheduleRaw(1,.9,60,powers,inserted,Arrays.stream(powers).sum(),1e6,new double[]{0,80},new double[]{1,1},false);total+=w.total-b.total;}
+  }
+  sink=total;return System.nanoTime()-start;
+ }
+ public static void main(String[] args){
+  checks();System.out.println("{\"kind\":\"PARITY\",\"cases\":"+tested+",\"max_array_error\":"+maximum+",\"max_H_error\":"+maximumH+",\"fallbacks\":"+fallbacks+",\"shared_iterations\":"+shared+"}");
+  for(int n:new int[]{20,100,500})for(double fraction:new double[]{0,.5,.95}) {
+   List<Object> jobs=new ArrayList<>();for(int i=0;i<n;i++)jobs.add(job(i,2+(i%7),30+(i%3)*30));
+   Map<String,Object> probe=job(n*fraction,15,60);probe.put("probe",true);double[] powers={30,60,120,60};
+   int repeat=n<100?500:n<500?150:40;
+   for(int k=0;k<3;k++){time(false,jobs,probe,powers,repeat);time(true,jobs,probe,powers,repeat);}
+   long[] old=new long[7],fast=new long[7];
+   for(int k=0;k<7;k++)if(k%2==0){old[k]=time(false,jobs,probe,powers,repeat);fast[k]=time(true,jobs,probe,powers,repeat);}else{fast[k]=time(true,jobs,probe,powers,repeat);old[k]=time(false,jobs,probe,powers,repeat);}
+   Arrays.sort(old);Arrays.sort(fast);
+   System.out.println("{\"kind\":\"BENCHMARK\",\"jobs\":"+n+",\"arrival_fraction\":"+fraction+",\"repetitions\":"+repeat+",\"legacy_median_ns\":"+old[3]+",\"incremental_median_ns\":"+fast[3]+",\"speedup\":"+((double)old[3]/fast[3])+"}");
+  }
+ }

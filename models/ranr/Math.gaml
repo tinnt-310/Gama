@@ -9,6 +9,8 @@ global {
     bool ranr_compiled_estimate <- true;
     // Opt-in research hypothesis only; default preserves registered forecasts.
     bool ranr_prediction_physical_clock <- false;
+    // Experimental shared-prefix queue DES; default preserves the registered kernel.
+    bool ranr_incremental_externality <- false;
     float charge_efficiency <- 0.9;
     list<float> zero_vector(int count) { list<float> result <- []; if count>0 { loop k from:0 to:count-1 { result << 0.0; } } return result; }
     string ranr_method <- "RANR-AW";
