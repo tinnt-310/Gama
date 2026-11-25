@@ -13,6 +13,16 @@ def write(p,x):
  t=p.with_suffix(p.suffix+'.tmp');t.write_text(x if isinstance(x,str) else json.dumps(x,indent=2)+'\n');t.replace(p)
 def finish(state):
  write(D/'STATUS.json',state)
+ queuefile=E/'exploratory_preparation_20261121/autonomy/TASK_QUEUE.json'
+ if queuefile.exists():
+  with (queuefile.parent/'.queue.lock').open('a') as stream:
+   fcntl.flock(stream,fcntl.LOCK_EX);queue=json.loads(queuefile.read_text())
+   for task in queue['tasks']:
+    if task['id']=='incremental_externality_des':
+     task.update(state=state['status'],next_action='Read actual Java parity/benchmark; retain legacy where slower. GAML/native forecast and full-episode comparison need separate source-bound registration before canonical integration.' if state['status']=='ENGINEERING PASS' else 'Inspect engineering logs and registered source; fix the demonstrated failure before one bounded rerun. Preserve active/historical native evidence.')
+     task['evidence']=list(dict.fromkeys(task['evidence']+[str(D/'STATUS.json'),str(D/'RESULTS.md')]))
+   write(queuefile,queue)
+
  subprocess.run(['systemctl','--user','stop',unit+'.timer'],capture_output=True,text=True)
 def command(argv,log,env=None):
  with log.open('w') as stream:subprocess.run(argv,stdout=stream,stderr=subprocess.STDOUT,check=True,timeout=120,env=env)
@@ -44,7 +54,7 @@ def main():
   command(['/opt/gama-platform/jdk/bin/java','-Xms32m','-Xmx256m','-cp',str(eng),'IncrementalDesVerification'],eng/'RESULTS.jsonl')
   rows=[json.loads(line) for line in (eng/'RESULTS.jsonl').read_text().splitlines() if line.startswith('{')]
   parity=next(row for row in rows if row['kind']=='PARITY');bench=[row for row in rows if row['kind']=='BENCHMARK']
-  assert parity['cases']==4010 and len(bench)==9
+  assert parity['cases']==4012 and len(bench)==9
   env={**os.environ,'RANR_WORKSPACE':str(D/'source'),'PYTHONPATH':str(D/'source/src'),'PYTHONDONTWRITEBYTECODE':'1','OPENBLAS_NUM_THREADS':'1','OMP_NUM_THREADS':'1','MPLCONFIGDIR':'/tmp/ranr_incremental_mpl'}
   env.pop('RANR_EXPERIMENTAL_KERNEL_JAR',None);env['JAVA_TOOL_OPTIONS']='-Xmx512m'
   command([sys.executable,'-B','-m','ranr.gama.native_kernel','--build'],eng/'kernel_build.log',env)
@@ -52,7 +62,7 @@ def main():
    writer=csv.DictWriter(stream,fieldnames=list(bench[0]));writer.writeheader();writer.writerows(bench)
   result=dict(status='ENGINEERING PASS',at=time.time(),source_commit=config['source_commit'],parity=parity,benchmarks=bench,
    scope='Extracted actual Java queue methods, untouched original scheduler oracle; full GAMA/episode/policy speedup NOT RUN',native_GAMA_jobs=0,
-   canonical_integrated=False,MODEL=False,official_training=False,all_cases_faster=all(r['speedup']>1 for r in bench))
+   canonical_integrated=False,MODEL=False,official_training=False,performance_acceptance='NOT_GRANTED_MICROBENCHMARK_ONLY',all_cases_faster=all(r['speedup']>1 for r in bench))
   text='# Incremental DES — Java results\n\n'+json.dumps(parity)+'\n\n|Jobs|Arrival fraction|Original ns|Incremental ns|Speedup|\n|---|---|---|---|---|\n'
   for b in bench:text+=f"|{b['jobs']}|{b['arrival_fraction']}|{b['legacy_median_ns']}|{b['incremental_median_ns']}|{b['speedup']:.3f}|\n"
   text+='\nActual compiled queue-method microbenchmark, seven alternated timing rounds after warmup. Includes copying/sorting/setup; not full-episode speedup. Slow cases remain in the table. No canonical integration, no synthetic fitness or GAMA simulation.\n'

@@ -13,3 +13,5 @@ Floating point: splitting one energy integration interval at the fork may change
 Timing: legacy `externality_ms` covered only the separate baseline call; opt-in paired execution covers both branches in that counter. These two telemetry scopes must not be compared as a speedup. The paired-method benchmark times both computations for both implementations. Full forecast/operator and full-episode native performance remain NOT STARTED until separate source-bound native registration/budget is available.
 
 Canonical integration requires actual parity results, a measured benefit for representative forecast workloads, GAML compilation, native forecasts/results agreement and a controlled performance comparison. No MODEL/official-training gate is closed by this branch.
+
+[Live engineering status](../STATUS.json) · [Actual Java results](../RESULTS.md). Both update independently after C completion; no speedup is claimed before those results exist.

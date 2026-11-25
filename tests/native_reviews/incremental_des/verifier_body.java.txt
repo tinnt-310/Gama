@@ -53,8 +53,15 @@
    double sum=Arrays.stream(powers).sum(),aggregate=c%9==0?0:c%3==0?sum*.45:sum;
    verify(c%2==0?1.:1./60.,powers,jobs,probe,offset,aggregate,c%5==0?15:1e6,c%3==0,new double[]{0,80,95},new double[]{1,.5,.2});
   }
-  // Simultaneous arrivals/completions/cancellations at the fork; negative H
-  // from a zero-power probe under a shared aggregate cap remains permitted.
+  // A short probe occupies the fast port, so a slow-only EV uses the slow
+  // port and leaves the fast port for subsequent EVs: signed H is negative.
+  for(boolean physical:new boolean[]{false,true}) {
+   List<Object> jobs=new ArrayList<>();jobs.add(job(1,30,30));jobs.add(job(2,30,120));jobs.add(job(3,1,120));
+   Map<String,Object> probe=job(0,3,120);probe.put("probe",true);
+   ForkedPair value=verify(1,new double[]{120,30},jobs,probe,0,150,1e6,physical,new double[]{0,80},new double[]{1,1});
+   if(value.inserted.total-value.inserted.waits[value.probeIndex]-value.baseline.total>=0)throw new AssertionError("Negative H fixture");
+  }
+  // Simultaneous arrivals/completions/cancellations at the fork.
   for(boolean physical:new boolean[]{false,true})for(double arrival:new double[]{0,1,10,10+1e-10,20}) {
    List<Object> jobs=new ArrayList<>();Map<String,Object> busy=job(0,9,60);busy.put("port",0);jobs.add(busy);
    for(int i=0;i<4;i++){Map<String,Object> j=job(10,9,60);if(i==1)j.put("service_until",10.);jobs.add(j);}
