@@ -5,7 +5,8 @@
  private static String json(Object value) {
   if(value==null)return "null";
   if(value instanceof String)return "\""+value.toString().replace("\\","\\\\").replace("\"","\\\"").replace("\n","\\n")+"\"";
-  if(value instanceof Number || value instanceof Boolean)return value.toString();
+  if(value instanceof Number number)return Double.isFinite(number.doubleValue())?value.toString():json(value.toString());
+  if(value instanceof Boolean)return value.toString();
   List<String> parts=new ArrayList<>();
   if(value instanceof Map<?,?> map){for(var e:map.entrySet())parts.add(json(e.getKey().toString())+":"+json(e.getValue()));return "{"+String.join(",",parts)+"}";}
   if(value instanceof Iterable<?> items){for(Object x:items)parts.add(json(x));return "["+String.join(",",parts)+"]";}
