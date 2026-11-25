@@ -340,20 +340,38 @@ public final class RanrKernel {
                 clock+=interval;if(energyCount==0 && unfinishedCount==0)terminal=true;
             }
         }
-        EventState fork(List<?> inserted,int index) {
-            EventState copy=new EventState(tick,eta,capacity,powers,inserted,aggregate,until,taperSoc,taperFactors,physical);
-            boolean[] processed=new boolean[n+1];
-            for(int j=0;j<n;j++) {
-                int k=j<index?j:j+1;
-                copy.soc[k]=soc[j];copy.starts[k]=starts[j];copy.finishes[k]=finishes[j];copy.received[k]=received[j];copy.remaining[k]=remaining[j];
+        private static double[] insert(double[] old,int index,double value) {
+            double[] copy=new double[old.length+1];System.arraycopy(old,0,copy,0,index);copy[index]=value;
+            System.arraycopy(old,index,copy,index+1,old.length-index);return copy;
+        }
+        /** O(n) snapshot copy: do not parse/sort the whole scenario again. */
+        EventState(EventState old,List<?> inserted,int index) {
+            tick=old.tick;eta=old.eta;capacity=old.capacity;aggregate=old.aggregate;until=old.until;physical=old.physical;
+            powers=old.powers;taperSoc=old.taperSoc;taperFactors=old.taperFactors;jobs=inserted;n=old.n+1;ports=old.ports;
+            Map<?,?> probe=(Map<?,?>)inserted.get(index);double raw=get(probe,"at",0);
+            at=insert(old.at,index,physical?Math.max(0.0,raw):Math.max(0.0,tick*Math.ceil(raw/tick-1e-10)));
+            stop=insert(old.stop,index,get(probe,"service_until",1e100));maxKw=insert(old.maxKw,index,get(probe,"max_kw",0));
+            soc=insert(old.soc,index,get(probe,"soc",0));energy=insert(old.energy,index,get(probe,"energy",0));
+            if(!(energy[index]>=0))throw new IllegalArgumentException("Negative battery energy");
+            starts=insert(old.starts,index,-1);finishes=insert(old.finishes,index,-1);
+            received=insert(old.received,index,0);remaining=insert(old.remaining,index,energy[index]);
+            owner=old.owner.clone();for(int p=0;p<ports;p++)if(owner[p]>=index)owner[p]++;
+            observed=old.observed.clone();freeAfter=old.freeAfter.clone();rates=old.rates.clone();ready=new ReadyQueue(n);
+            arrivalOrder=new Integer[n];int cursor=0;boolean added=false;
+            for(int k=0;k<n;k++) {
+                int next=cursor<old.n?old.arrivalOrder[cursor]:-1;int mapped=next<index?next:next+1;
+                int comparison=next<0?-1:Double.compare(at[index],old.at[next]);
+                if(!added && (next<0 || comparison<0 || (comparison==0 && index<mapped))){arrivalOrder[k]=index;added=true;}
+                else{arrivalOrder[k]=mapped;cursor++;}
             }
+            for(int j=0;j<n;j++)if(stop[j]<=until+1e-9)cancellable.add(j);
+        }
+        EventState fork(List<?> inserted,int index) {
+            EventState copy=new EventState(this,inserted,index);
+            boolean[] processed=new boolean[n+1];
             for(int k=0;k<nextArrival;k++){int j=arrivalOrder[k];processed[j<index?j:j+1]=true;}
             while(copy.nextArrival<n+1 && processed[copy.arrivalOrder[copy.nextArrival]])copy.nextArrival++;
             for(int k=copy.nextArrival;k<n+1;k++)if(processed[copy.arrivalOrder[k]])throw new IllegalArgumentException("Noncontiguous arrival cursor at fork");
-            for(int p=0;p<ports;p++) {
-                int j=owner[p];copy.owner[p]=j<0?-1:j<index?j:j+1;
-                copy.observed[p]=observed[p];copy.freeAfter[p]=freeAfter[p];copy.rates[p]=rates[p];
-            }
             copy.ready.size=ready.size;
             for(int k=0;k<ready.size;k++){int j=ready.heap[k];copy.ready.heap[k]=j<index?j:j+1;}
             copy.clock=clock;copy.iterations=iterations;copy.unfinishedCount=unfinishedCount+1;
