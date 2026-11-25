@@ -465,6 +465,18 @@ def rescore_components(components):
 
 def validate_configuration(actual, config):
     """GUI/headless identity, including explicit experimental clock metadata."""
+    # Old sealed configs did not carry the P01 field. Their missing key means
+    # legacy false; true can never inherit an absent or false native identity.
+    prediction_clock = config.get('prediction_physical_clock', False)
+    actual_prediction_clock = actual.get('prediction_physical_clock', False)
+    if (type(prediction_clock) is not bool or type(actual_prediction_clock) is not bool
+            or actual_prediction_clock != prediction_clock):
+        raise ValueError('Prediction physical clock identity mismatch')
+    coupled_clock = config.get('coupled_physics', False)
+    actual_coupled_clock = actual.get('coupled_physics', False)
+    if (type(coupled_clock) is not bool or type(actual_coupled_clock) is not bool
+            or actual_coupled_clock != coupled_clock):
+        raise ValueError('Physical clock identity mismatch')
     if config.get("coupled_physics", False):
         expected_clock = {"coupled_physics": True, "physical_substep_seconds": config["physical_substep_seconds"], "decision_clock": "world_tick", "p2p_clock": "world_tick_epoch", "event_clock": "physical_boundary"}
         if any(actual.get(k) != v for k, v in expected_clock.items()):

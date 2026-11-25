@@ -39,6 +39,7 @@ class RunConfig:
     car_speed_kmh: float = 50
     coupled_physics: bool = False
     physical_substep_seconds: float = 1.0
+    prediction_physical_clock: bool = False
     step_seconds: float = 60
     samples: int = 32
     background_cars: int = ENVIRONMENT["cars"]
@@ -78,8 +79,8 @@ class RunConfig:
     def __post_init__(self):
         if type(self.coupled_physics) is not bool or not math.isfinite(self.physical_substep_seconds) or not 0 < self.physical_substep_seconds <= 1:
             raise ValueError("Invalid physical clock")
-        if self.coupled_physics and not self.development:
-            raise ValueError("Experimental physical clock has no canonical acceptance")
+        if type(self.prediction_physical_clock) is not bool:
+            raise ValueError("Invalid prediction physical clock")
         if self.calibration_import_certificate and not self.calibration:
             raise ValueError('A calibration import certificate requires its original calibration')
         if self.objective_config_hash != OBJECTIVE_CONFIG_HASH or ENVIRONMENT["objective_config_hash"] != OBJECTIVE_CONFIG_HASH:
@@ -159,10 +160,13 @@ class RunConfig:
         ):
             if type(getattr(self, name)) is not int or getattr(self, name) < 0:
                 raise ValueError(f"{name} must be an integer")
-        if not self.development and (self.warmup_minutes,self.measure_minutes,self.deadline_minutes,self.step_seconds)!=(360,3600,360,60):
-            raise ValueError("Official protocol requires 6h/60h/6h and 60-second steps")
+        if not self.development and (self.warmup_minutes,self.measure_minutes,self.deadline_minutes)!=(360,3600,360):
+            raise ValueError("Official protocol requires 6h/60h/6h")
         if not self.development and not self.calibration:
             raise ValueError("Official runs require train-only GAMA calibration")
+        if not self.development and (self.coupled_physics or self.prediction_physical_clock or self.step_seconds != 60):
+            from .fixed_step import verify_canonical_temporal_profile
+            verify_canonical_temporal_profile(self)
 
     @classmethod
     def load(cls, path: Path) -> RunConfig:
@@ -624,6 +628,7 @@ def run(
                 "rush_extra_percent": config.rush_extra_percent,
                 "ranr_coupled_physics": config.coupled_physics,
                 "ranr_physical_substep": config.physical_substep_seconds,
+                "ranr_prediction_physical_clock": config.prediction_physical_clock,
                 "step": config.step_seconds,
                 "initial_hour": config.initial_hour,
                 "ranr_ev_speed": config.ev_speed_kmh,
