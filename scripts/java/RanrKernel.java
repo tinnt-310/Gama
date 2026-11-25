@@ -466,7 +466,7 @@ public final class RanrKernel {
         double[] releaseFractions=array(payload.get("release_fractions")),energyFractions=array(payload.get("energy_fractions"));
         double[] waits=new double[samples],externalities=new double[samples],charges=new double[samples],workloads=new double[samples];
         ContextMemo memo=new ContextMemo(map(payload.get("response_prior")),get(payload,"defer",.05),get(payload,"comply",.6));
-        int generations=0,futureCalls=0,queueCalls=0,congested=0;long externalNanos=0;
+        int generations=0,futureCalls=0,queueCalls=0,congested=0;long externalNanos=0,pairedNanos=0;
         for(int sample=0;sample<samples;sample++) {
             Map<?,?> snapshot=supplied;
             if("prior".equals(snapshot.get("source"))) {
@@ -520,12 +520,14 @@ public final class RanrKernel {
             probe.put("service_until",1e100);probe.put("probe",true);
             IList<IMap<String,Object>> withProbe=GamaListFactory.create(Types.MAP);withProbe.addAll(jobs);withProbe.add(probe);
             withProbe.sort(Comparator.comparingDouble(row->get(row,"at",0)));int probeIndex=withProbe.indexOf(probe);
+            long insertedStart=System.nanoTime();
             Shadow inserted,baseline=null;
             if(Boolean.TRUE.equals(payload.get("incremental_externality")) && !method.equals("No-Prediction")) {
                 long pairedStart=System.nanoTime();
                 Shadow[] pair=shadowPair(scope,snapshot,releases,jobs,probe,payload);baseline=pair[0];inserted=pair[1];
                 externalNanos+=System.nanoTime()-pairedStart;
             } else inserted=shadow(scope,snapshot,releases,withProbe,payload);
+            pairedNanos+=System.nanoTime()-insertedStart;
             queueCalls++;
             double waiting=inserted.waits[probeIndex];waits[sample]=waiting;
             if(waiting>5.0)congested++;
@@ -536,8 +538,8 @@ public final class RanrKernel {
             workloads[sample]=sum(scope,energies);
             if(method.equals("No-Prediction"))externalities[sample]=0.0;
             else {
-                long start=System.nanoTime();if(baseline==null)baseline=shadow(scope,snapshot,releases,jobs,payload);queueCalls++;
-                externalities[sample]=inserted.total-waiting-baseline.total;externalNanos+=System.nanoTime()-start;
+                boolean separateBaseline=baseline==null;long start=System.nanoTime();if(separateBaseline)baseline=shadow(scope,snapshot,releases,jobs,payload);queueCalls++;
+                externalities[sample]=inserted.total-waiting-baseline.total;long elapsed=System.nanoTime()-start;externalNanos+=elapsed;if(separateBaseline)pairedNanos+=elapsed;
             }
         }
         double meanWait=mean(scope,waits);double[] squared=new double[samples];
@@ -552,7 +554,7 @@ public final class RanrKernel {
         result.put("source",method.equals("No-Prediction")?"snapshot_fifo_zero":supplied.get("source"));
         IMap<String,Object> output=GamaMapFactory.create(Types.STRING,Types.NO_TYPE);
         output.put("result",result);output.put("queue_calls",queueCalls);output.put("future_calls",futureCalls);
-        output.put("generations",generations);output.put("externality_ms",externalNanos/1e6);return output;
+        output.put("generations",generations);output.put("paired_schedule_ms",pairedNanos/1e6);output.put("externality_ms",externalNanos/1e6);return output;
     }
 
     private static double uniform(double master,int domain,int entity,int draw) {

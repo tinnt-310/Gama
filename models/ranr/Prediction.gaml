@@ -126,6 +126,7 @@ global {
             ranr_future_calls <- ranr_future_calls+int(output["future_calls"]);
             ranr_scenario_generations <- ranr_scenario_generations+int(output["generations"]);
             ranr_externality_ms <- ranr_externality_ms+float(output["externality_ms"]);
+            ranr_paired_schedule_ms <- ranr_paired_schedule_ms+float(output["paired_schedule_ms"]);
             ranr_prediction_ms <- ranr_prediction_ms+machine_time-started;
             return output["result"];
         }

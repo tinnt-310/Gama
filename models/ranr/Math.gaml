@@ -109,6 +109,7 @@ global {
     int ranr_future_calls <- 0;
     float ranr_prediction_ms <- 0.0;
     float ranr_externality_ms <- 0.0;
+    float ranr_paired_schedule_ms <- 0.0;
     float ranr_route_ms <- 0.0;
     float ranr_movement_ms <- 0.0;
     float ranr_busy_port_minutes <- 0.0;

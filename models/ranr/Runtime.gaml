@@ -647,7 +647,7 @@ global {
             "mean_active_weight_mass"::(ranr_method="No-Prediction" ? 1.0-ranr_weight_h_sum/max(1,ranr_measured_recommendations) : 1.0),
             "mean_recommendation_entropy"::(ranr_entropy_sum/max(1,ranr_measured_recommendations)),"received_messages"::ranr_received_count,"future_calls"::ranr_future_calls,"scenario_generations"::ranr_scenario_generations,"queue_calls"::ranr_queue_calls,
             "init_ms"::ranr_init_ms,"gis_ms"::ranr_gis_ms,"movement_ms"::ranr_movement_ms,"route_ms"::ranr_route_ms,"route_cache_hits"::ranr_route_hits,
-            "prediction_ms"::ranr_prediction_ms,"externality_ms"::ranr_externality_ms,"policy_ms"::ranr_policy_ms,"information_ms"::ranr_information_ms];
+            "paired_schedule_ms"::ranr_paired_schedule_ms,"prediction_ms"::ranr_prediction_ms,"externality_ms"::ranr_externality_ms,"policy_ms"::ranr_policy_ms,"information_ms"::ranr_information_ms];
         metrics <- ranr_record(metrics);
         metrics["objective_components"] <- components;
         metrics["objective_config_hash"] <- ranr_objective_config_hash;
@@ -676,6 +676,7 @@ global {
         metrics["mean_charging_min"] <- empty(measured) ? 0.0 : mean(measured collect float(each["charging_min"]));
         metrics["recommendation_latency_mean_ms"] <- empty(ranr_policy_latencies) ? 0.0 : mean(ranr_policy_latencies);
         metrics["recommendation_latency_p95_ms"] <- empty(ranr_policy_latencies) ? 0.0 : ranr_quantile(ranr_policy_latencies,0.95);
+        metrics["recommendation_latency_p99_ms"] <- empty(ranr_policy_latencies) ? 0.0 : ranr_quantile(ranr_policy_latencies,0.99);
         metrics["recommendation_latency_max_ms"] <- empty(ranr_policy_latencies) ? 0.0 : max(ranr_policy_latencies);
         metrics["event_broadcasts"] <- ranr_event_broadcasts; metrics["periodic_broadcasts"] <- ranr_periodic_broadcasts;
         metrics["duplicate_packets"] <- sum(ranr_stations collect each.ranr_duplicate_packets);
