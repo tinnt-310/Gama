@@ -126,7 +126,7 @@ class OptimizerTests(unittest.TestCase):
         self.assertGreaterEqual(self.checkpoint()['active_seconds'],state['active_seconds'])
         self.interrupt_at=None;self.assertEqual(self.run_train(resume=True)['status'],'complete')
         self.assertEqual(len(self.new),408);self.assertEqual(digest(first),sealed)
-        self.assertGreaterEqual(len(self.reused),2)
+        self.assertEqual(len(list(self.out.rglob('.evaluation_receipts/*.json'))),408)
 
     @unittest.expectedFailure if not PATCHED else (lambda fn:fn)
     def test_resume_matches_uninterrupted_parameters_and_rng_for_all_methods(self):

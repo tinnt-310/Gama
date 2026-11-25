@@ -14,8 +14,14 @@ def output_lock(folder):
         yield
 
 
-def ordered_results(fn,items,workers=2,before_launch=lambda:None):
-    if workers not in (1,2):raise ValueError('Registered native concurrency is one or two')
+def ordered_results(fn,items,workers=2,before_launch=lambda:None,*,standing_authority=None):
+    if type(workers) is not int or workers < 1:
+        raise ValueError('Positive integer native concurrency required')
+    if standing_authority is None:
+        if workers not in (1,2):raise ValueError('Registered native concurrency is one or two')
+    else:
+        from .standing_authority import verify_authority
+        verify_authority(standing_authority)
     items=list(items);submitted=0;returned=0;pending={};ready={}
     with ThreadPoolExecutor(max_workers=workers) as pool:
         def fill():
@@ -23,6 +29,8 @@ def ordered_results(fn,items,workers=2,before_launch=lambda:None):
             while submitted<len(items) and len(pending)<workers:
                 for future in pending:
                     if future.done() and future.exception() is not None:future.result()
+                if standing_authority is not None:
+                    verify_authority(standing_authority)
                 before_launch()
                 pending[pool.submit(fn,items[submitted])]=submitted
                 submitted+=1
@@ -39,8 +47,8 @@ def ordered_results(fn,items,workers=2,before_launch=lambda:None):
                 returned+=1
 
 
-def ordered_map(fn,items,workers=2,before_launch=lambda:None):
-    return list(ordered_results(fn,items,workers,before_launch))
+def ordered_map(fn,items,workers=2,before_launch=lambda:None,*,standing_authority=None):
+    return list(ordered_results(fn,items,workers,before_launch,standing_authority=standing_authority))
 
 
 def ordered_batches(fn,items,workers=2,before_launch=lambda:None):

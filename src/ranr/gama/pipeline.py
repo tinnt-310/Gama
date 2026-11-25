@@ -30,6 +30,7 @@ def jobs(
     seeds: list[int],
     workers: int = 1,
     cases: tuple[str, ...] = CASES,
+    *, dispatcher=None,
 ) -> list[dict]:
     if (
         workers < 1
@@ -54,7 +55,7 @@ def jobs(
             "seed": c.seed,
         }
 
-    result = ordered_map(execute,work,workers)
+    result = dispatcher.map(work,workers) if dispatcher is not None else ordered_map(execute,work,workers)
     for case in cases:
         for seed in seeds:
             hashes = {
