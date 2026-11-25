@@ -21,6 +21,8 @@ def main():
  current=json.loads((C/'execution/STATE.json').read_text()) if (C/'execution/STATE.json').exists() else {}
  prior=json.loads((D/'STATUS.json').read_text()) if (D/'STATUS.json').exists() else {}
  if prior.get('status') in ('ENGINEERING PASS','FAIL','COMPLETED'):return
+ if prior.get('stage')=='JAVA_PARITY_AND_MICROBENCHMARK':
+  finish(dict(status='FAIL',at=now,reason='Prior engineering service interrupted; no automatic retry',native_GAMA_jobs=0));return
  if current.get('status')!='COMPLETE':
   if now>config['idle_wait_deadline_epoch']:finish(dict(status='BLOCKED',at=now,reason='C did not complete before bounded engineering wait; no Java launched'))
   else:write(D/'STATUS.json',dict(status='RUNNING',stage='WAITING_FOR_C_COMPLETE',at=now,C_status=current.get('status'),native_GAMA_jobs=0))
@@ -44,7 +46,7 @@ def main():
   parity=next(row for row in rows if row['kind']=='PARITY');bench=[row for row in rows if row['kind']=='BENCHMARK']
   assert parity['cases']==4010 and len(bench)==9
   env={**os.environ,'RANR_WORKSPACE':str(D/'source'),'PYTHONPATH':str(D/'source/src'),'PYTHONDONTWRITEBYTECODE':'1','OPENBLAS_NUM_THREADS':'1','OMP_NUM_THREADS':'1','MPLCONFIGDIR':'/tmp/ranr_incremental_mpl'}
-  env.pop('RANR_EXPERIMENTAL_KERNEL_JAR',None)
+  env.pop('RANR_EXPERIMENTAL_KERNEL_JAR',None);env['JAVA_TOOL_OPTIONS']='-Xmx512m'
   command([sys.executable,'-B','-m','ranr.gama.native_kernel','--build'],eng/'kernel_build.log',env)
   with (eng/'BENCHMARK.csv').open('w') as stream:
    writer=csv.DictWriter(stream,fieldnames=list(bench[0]));writer.writeheader();writer.writerows(bench)
@@ -58,4 +60,9 @@ def main():
  except BaseException as error:
   finish(dict(status='FAIL',at=time.time(),stage='ENGINEERING_VERIFICATION',error=repr(error),native_GAMA_jobs=0,canonical_integrated=False,automatic_retry=False));raise
  finally:fcntl.flock(lock,fcntl.LOCK_UN);lock.close()
-if __name__=='__main__':main()
+if __name__=='__main__':
+ try:main()
+ except BaseException as error:
+  existing=json.loads((D/'STATUS.json').read_text()) if (D/'STATUS.json').exists() else {}
+  if existing.get('status')!='FAIL':finish(dict(status='FAIL',at=time.time(),stage='ENGINEERING_ADMISSION',error=repr(error),automatic_retry=False,native_GAMA_jobs=0))
+  raise

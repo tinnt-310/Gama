@@ -56,11 +56,10 @@
  }
  private static volatile double sink;
  private static long time(boolean incremental,List<Object> jobs,Map<String,Object> probe,double[] powers,int repeat){
-  List<Object> inserted=new ArrayList<>(jobs);inserted.add(probe);inserted.sort(Comparator.comparingDouble(j->get((Map<?,?>)j,"at",0)));
   long start=System.nanoTime();double total=0;
   for(int i=0;i<repeat;i++){
    if(incremental){ForkedPair p=pairedSchedule(1,.9,60,powers,jobs,probe,0,Arrays.stream(powers).sum(),1e6,new double[]{0,80},new double[]{1,1},false);total+=p.inserted.total-p.baseline.total;}
-   else {Schedule b=scheduleRaw(1,.9,60,powers,jobs,Arrays.stream(powers).sum(),1e6,new double[]{0,80},new double[]{1,1},false);Schedule w=scheduleRaw(1,.9,60,powers,inserted,Arrays.stream(powers).sum(),1e6,new double[]{0,80},new double[]{1,1},false);total+=w.total-b.total;}
+   else {List<Object> inserted=new ArrayList<>(jobs);inserted.add(probe);inserted.sort(Comparator.comparingDouble(j->get((Map<?,?>)j,"at",0)));Schedule b=scheduleRaw(1,.9,60,powers,jobs,Arrays.stream(powers).sum(),1e6,new double[]{0,80},new double[]{1,1},false);Schedule w=scheduleRaw(1,.9,60,powers,inserted,Arrays.stream(powers).sum(),1e6,new double[]{0,80},new double[]{1,1},false);total+=w.total-b.total;}
   }
   sink=total;return System.nanoTime()-start;
  }
@@ -73,7 +72,7 @@
    for(int k=0;k<3;k++){time(false,jobs,probe,powers,repeat);time(true,jobs,probe,powers,repeat);}
    long[] old=new long[7],fast=new long[7];
    for(int k=0;k<7;k++)if(k%2==0){old[k]=time(false,jobs,probe,powers,repeat);fast[k]=time(true,jobs,probe,powers,repeat);}else{fast[k]=time(true,jobs,probe,powers,repeat);old[k]=time(false,jobs,probe,powers,repeat);}
-   Arrays.sort(old);Arrays.sort(fast);
-   System.out.println("{\"kind\":\"BENCHMARK\",\"jobs\":"+n+",\"arrival_fraction\":"+fraction+",\"repetitions\":"+repeat+",\"legacy_median_ns\":"+old[3]+",\"incremental_median_ns\":"+fast[3]+",\"speedup\":"+((double)old[3]/fast[3])+"}");
+   long[] oldOrder=old.clone(),fastOrder=fast.clone();Arrays.sort(old);Arrays.sort(fast);
+   System.out.println("{\"kind\":\"BENCHMARK\",\"jobs\":"+n+",\"arrival_fraction\":"+fraction+",\"repetitions\":"+repeat+",\"legacy_median_ns\":"+old[3]+",\"incremental_median_ns\":"+fast[3]+",\"speedup\":"+((double)old[3]/fast[3])+",\"legacy_rounds_ns\":"+Arrays.toString(oldOrder)+",\"incremental_rounds_ns\":"+Arrays.toString(fastOrder)+"}");
   }
  }
