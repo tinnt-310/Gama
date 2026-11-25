@@ -88,7 +88,8 @@
    List<Object> jobs=new ArrayList<>();jobs.add(job(1,30,30));jobs.add(job(2,30,120));jobs.add(job(3,1,120));
    Map<String,Object> probe=job(0,3,120);probe.put("probe",true);
    ForkedPair value=verify(1,new double[]{120,30},jobs,probe,0,150,1e6,physical,new double[]{0,80},new double[]{1,1});
-   if(value.inserted.total-value.inserted.waits[value.probeIndex]-value.baseline.total>=0)throw new AssertionError("Negative H fixture");
+   double H=value.inserted.total-value.inserted.waits[value.probeIndex]-value.baseline.total;
+   if(Math.abs(H+49.0)>1e-7)throw new AssertionError("Independent analytical H must equal -49min");
   }
   // Simultaneous arrivals/completions/cancellations at the fork.
   for(boolean physical:new boolean[]{false,true})for(double arrival:new double[]{0,1,10,10+1e-10,20}) {
