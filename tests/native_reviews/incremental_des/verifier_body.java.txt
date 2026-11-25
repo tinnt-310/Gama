@@ -37,7 +37,7 @@
    if(!Double.isFinite(delta)||delta>1e-7)throw new AssertionError(name+" field="+k+" job="+i+" expected="+a[k][i]+" actual="+b[k][i]);
   }
   maximum=Math.max(maximum,difference(expected.total,actual.total));
-  if(difference(expected.total,actual.total)>1e-7 || expected.cleared!=actual.cleared)throw new AssertionError(name+" total/cleared");
+  if(difference(expected.total,actual.total)>1e-7 || difference(expected.clock,actual.clock)>1e-7 || expected.cleared!=actual.cleared)throw new AssertionError(name+" total/cleared");
  }
  private static ForkedPair verify(double tick,double[] power,List<Object> jobs,Map<String,Object> probe,int offset,double aggregate,double until,boolean physical,double[] taper,double[] factors){
   List<Object> tail=new ArrayList<>(jobs.subList(offset,jobs.size()));tail.add(probe);tail.sort(Comparator.comparingDouble(j->get((Map<?,?>)j,"at",0)));
