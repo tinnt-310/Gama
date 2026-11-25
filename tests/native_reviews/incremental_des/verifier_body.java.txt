@@ -1,6 +1,7 @@
  private static Map<String,Object> job(double at,double energy,double kw) {
   Map<String,Object> j=new LinkedHashMap<>();j.put("at",at);j.put("energy",energy);j.put("max_kw",kw);j.put("probe",false);return j;
  }
+ private static final List<Double> oldWaits=new ArrayList<>(),newWaits=new ArrayList<>(),oldHs=new ArrayList<>(),newHs=new ArrayList<>();
  private static double maximum=0,maximumH=0;private static int tested=0,fallbacks=0;private static long shared=0;
  private static double difference(double a,double b){return Double.doubleToLongBits(a)==Double.doubleToLongBits(b)?0:Math.abs(a-b);}
  private static void equal(Schedule expected,Schedule actual,String name) {
@@ -23,12 +24,19 @@
   equal(baseline,pair.baseline,"baseline case"+tested);equal(inserted,pair.inserted,"inserted case"+tested);
   double oldH=inserted.total-inserted.waits[pi]-baseline.total;
   double newH=pair.inserted.total-pair.inserted.waits[pi]-pair.baseline.total;
+  oldWaits.add(inserted.waits[pi]);newWaits.add(pair.inserted.waits[pi]);oldHs.add(oldH);newHs.add(newH);
   maximumH=Math.max(maximumH,Math.abs(oldH-newH));
   if(Math.abs(oldH-newH)>1e-7)throw new AssertionError("H mismatch case"+tested);
   if(!before.equals(jobs.toString()+probe.toString()))throw new AssertionError("Input scenario mutated");
   tested++;if(pair.fallback)fallbacks++;shared+=pair.sharedIterations;return pair;
  }
  private static void checks(){
+  List<Object> initial=new ArrayList<>();initial.add(job(0,20,60));initial.add(job(10,10,30));
+  Map<String,Object> insertedProbe=job(15,5,60);insertedProbe.put("probe",true);List<Object> augmented=new ArrayList<>(initial);augmented.add(insertedProbe);
+  EventState original=new EventState(1,.9,60,new double[]{60,30},initial,90,1e6,new double[]{0,80},new double[]{1,1},true);
+  original.advance(15);EventState branch=original.fork(augmented,2);
+  if(original.soc==branch.soc || original.remaining==branch.remaining || original.owner==branch.owner || original.ready.heap==branch.ready.heap || original.freeAfter==branch.freeAfter)throw new AssertionError("Mutable branch alias");
+  double saved=original.remaining[0];branch.remaining[0]+=1;if(original.remaining[0]!=saved)throw new AssertionError("Branch mutation leaked");
   Random rng=new Random(20261125L);
   for(int c=0;c<4000;c++) {
    int ports=c%6;double[] powers=new double[ports];for(int p=0;p<ports;p++)powers[p]=p%3==0?30:p%3==1?60:120;
@@ -64,7 +72,13 @@
   sink=total;return System.nanoTime()-start;
  }
  public static void main(String[] args){
-  checks();System.out.println("{\"kind\":\"PARITY\",\"cases\":"+tested+",\"max_array_error\":"+maximum+",\"max_H_error\":"+maximumH+",\"fallbacks\":"+fallbacks+",\"shared_iterations\":"+shared+"}");
+  checks();
+  double[] ow=oldWaits.stream().mapToDouble(Double::doubleValue).toArray(),nw=newWaits.stream().mapToDouble(Double::doubleValue).toArray();
+  double meanDelta=Math.abs(Arrays.stream(ow).average().orElse(0)-Arrays.stream(nw).average().orElse(0));
+  double tailDelta=Math.abs(quantile(ow,.95)-quantile(nw,.95));
+  double HDelta=Math.abs(oldHs.stream().mapToDouble(Double::doubleValue).average().orElse(0)-newHs.stream().mapToDouble(Double::doubleValue).average().orElse(0));
+  if(Math.max(meanDelta,Math.max(tailDelta,HDelta))>1e-7)throw new AssertionError("Aggregate forecast mismatch");
+  System.out.println("{\"kind\":\"PARITY\",\"cases\":"+tested+",\"max_array_error\":"+maximum+",\"max_H_error\":"+maximumH+",\"fallbacks\":"+fallbacks+",\"shared_iterations\":"+shared+",\"forecast_mean_error\":"+meanDelta+",\"forecast_P95_error\":"+tailDelta+",\"mean_H_error\":"+HDelta+"}");
   for(int n:new int[]{20,100,500})for(double fraction:new double[]{0,.5,.95}) {
    List<Object> jobs=new ArrayList<>();for(int i=0;i<n;i++)jobs.add(job(i,2+(i%7),30+(i%3)*30));
    Map<String,Object> probe=job(n*fraction,15,60);probe.put("probe",true);double[] powers={30,60,120,60};

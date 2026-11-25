@@ -17,6 +17,7 @@ public final class IncrementalDesVerification {
 '''
 tests=(Path(__file__).parent/'verifier_body.java.txt').read_text()
 p=D/'engineering/IncrementalDesVerification.java';p.parent.mkdir(exist_ok=True)
-p.write_text(header+classes+'\n'+legacy+'\n'+tests+'\n}\n')
+qstart=s.index('    private static double quantile(');qend=s.index('    /** Per-estimate',qstart)
+p.write_text(header+s[qstart:qend]+classes+'\n'+legacy+'\n'+tests+'\n}\n')
 (D/'engineering/EXTRACTION.json').write_text(json.dumps(dict(source=str(source),source_sha256=hashlib.sha256(source.read_bytes()).hexdigest(),generated=str(p),generated_sha256=hashlib.sha256(p.read_bytes()).hexdigest(),oracle='Untouched production scheduleRaw; complete State and pairedSchedule method bodies extracted verbatim',full_GAMA=False),indent=2)+'\n')
 print(p)
