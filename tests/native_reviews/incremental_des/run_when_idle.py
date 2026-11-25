@@ -51,7 +51,7 @@ def main():
   eng=D/'engineering';eng.mkdir(exist_ok=True)
   command([sys.executable,'-B',str(Path(__file__).parent/'generate_verifier.py')],eng/'generate.log')
   command(['/opt/gama-platform/jdk/bin/javac','-J-Xmx256m','-d',str(eng),str(eng/'IncrementalDesVerification.java')],eng/'javac.log')
-  command(['/opt/gama-platform/jdk/bin/java','-Xms32m','-Xmx256m','-cp',str(eng),'IncrementalDesVerification'],eng/'RESULTS.jsonl')
+  command(['/opt/gama-platform/jdk/bin/java','-Xms32m','-Xmx256m','-Dranr.failure.path='+str(eng/'FAILING_CASE.json'),'-cp',str(eng),'IncrementalDesVerification'],eng/'RESULTS.jsonl')
   rows=[json.loads(line) for line in (eng/'RESULTS.jsonl').read_text().splitlines() if line.startswith('{')]
   parity=next(row for row in rows if row['kind']=='PARITY');bench=[row for row in rows if row['kind']=='BENCHMARK']
   assert parity['cases']==4012 and len(bench)==9

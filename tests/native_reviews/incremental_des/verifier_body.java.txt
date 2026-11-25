@@ -2,6 +2,30 @@
   Map<String,Object> j=new LinkedHashMap<>();j.put("at",at);j.put("energy",energy);j.put("max_kw",kw);j.put("probe",false);return j;
  }
  private static final List<Double> oldWaits=new ArrayList<>(),newWaits=new ArrayList<>(),oldHs=new ArrayList<>(),newHs=new ArrayList<>();
+ private static String json(Object value) {
+  if(value==null)return "null";
+  if(value instanceof String)return "\""+value.toString().replace("\\","\\\\").replace("\"","\\\"").replace("\n","\\n")+"\"";
+  if(value instanceof Number || value instanceof Boolean)return value.toString();
+  List<String> parts=new ArrayList<>();
+  if(value instanceof Map<?,?> map){for(var e:map.entrySet())parts.add(json(e.getKey().toString())+":"+json(e.getValue()));return "{"+String.join(",",parts)+"}";}
+  if(value instanceof Iterable<?> items){for(Object x:items)parts.add(json(x));return "["+String.join(",",parts)+"]";}
+  if(value.getClass().isArray()){for(int i=0;i<java.lang.reflect.Array.getLength(value);i++)parts.add(json(java.lang.reflect.Array.get(value,i)));return "["+String.join(",",parts)+"]";}
+  return json(value.toString());
+ }
+ private static Map<String,Object> describe(Schedule x){
+  Map<String,Object> r=new LinkedHashMap<>();if(x==null)return r;
+  r.put("starts",x.starts);r.put("finishes",x.finishes);r.put("received",x.received);r.put("remaining",x.remaining);
+  r.put("services",x.services);r.put("waits",x.waits);r.put("total",x.total);r.put("clock",x.clock);r.put("cleared",x.cleared);return r;
+ }
+ private static void capture(double tick,double[] powers,List<Object> jobs,Map<String,Object> probe,int offset,double aggregate,double until,boolean physical,double[] taper,double[] factors,Schedule base,Schedule inserted,ForkedPair actual,Throwable error){
+  try {
+   Map<String,Object> r=new LinkedHashMap<>();r.put("case_index",tested);r.put("fixture_seed",20261125L);r.put("error",error.toString());
+   r.put("tick",tick);r.put("powers",powers);r.put("jobs",jobs);r.put("probe",probe);r.put("offset",offset);r.put("aggregate",aggregate);r.put("until",until);r.put("physical",physical);r.put("taper_soc",taper);r.put("taper_factors",factors);
+   r.put("expected_baseline",describe(base));r.put("expected_inserted",describe(inserted));
+   if(actual!=null){r.put("actual_baseline",describe(actual.baseline));r.put("actual_inserted",describe(actual.inserted));r.put("shared_iterations",actual.sharedIterations);}
+   java.nio.file.Files.writeString(java.nio.file.Path.of(System.getProperty("ranr.failure.path","FAILING_CASE.json")),json(r));
+  }catch(Exception captureError){System.err.println("Failure capture error: "+captureError);}
+ }
  private static double maximum=0,maximumH=0;private static int tested=0,fallbacks=0;private static long shared=0;
  private static double difference(double a,double b){return Double.doubleToLongBits(a)==Double.doubleToLongBits(b)?0:Math.abs(a-b);}
  private static void equal(Schedule expected,Schedule actual,String name) {
@@ -20,7 +44,10 @@
   String before=jobs.toString()+probe.toString();
   Schedule baseline=scheduleRaw(tick,.9,60,power,jobs,aggregate,until,taper,factors,physical);
   Schedule inserted=scheduleRaw(tick,.9,60,power,with,aggregate,until,taper,factors,physical);
-  ForkedPair pair=pairedSchedule(tick,.9,60,power,jobs,probe,offset,aggregate,until,taper,factors,physical);
+  ForkedPair pair;
+  try {pair=pairedSchedule(tick,.9,60,power,jobs,probe,offset,aggregate,until,taper,factors,physical);}
+  catch(RuntimeException error){capture(tick,power,jobs,probe,offset,aggregate,until,physical,taper,factors,baseline,inserted,null,error);throw error;}
+  try {
   equal(baseline,pair.baseline,"baseline case"+tested);equal(inserted,pair.inserted,"inserted case"+tested);
   double oldH=inserted.total-inserted.waits[pi]-baseline.total;
   double newH=pair.inserted.total-pair.inserted.waits[pi]-pair.baseline.total;
@@ -28,6 +55,7 @@
   maximumH=Math.max(maximumH,Math.abs(oldH-newH));
   if(Math.abs(oldH-newH)>1e-7)throw new AssertionError("H mismatch case"+tested);
   if(!before.equals(jobs.toString()+probe.toString()))throw new AssertionError("Input scenario mutated");
+  }catch(AssertionError error){capture(tick,power,jobs,probe,offset,aggregate,until,physical,taper,factors,baseline,inserted,pair,error);throw error;}
   tested++;if(pair.fallback)fallbacks++;shared+=pair.sharedIterations;return pair;
  }
  private static void checks(){
