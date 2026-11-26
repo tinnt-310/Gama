@@ -97,6 +97,11 @@ class AdapterIntegrity(unittest.TestCase):
         item.write_text('{"changed":true}')
         with self.assertRaisesRegex(ValueError,'Evidence changed'):adapter.read(ref)
 
+    def test_rehashed_foreign_evidence_cannot_replace_reviewed_roots(self):
+        foreign={name:{'path':'/unread/foreign.json','sha256':'newhash'} for name in adapter.TRUSTED_EVIDENCE}
+        with self.assertRaisesRegex(ValueError,'Foreign/unreviewed evidence root'):
+            adapter.inspect(foreign)
+
 
 class ExistingAcceptanceHooks(unittest.TestCase):
     def test_selected_step_adapter_is_optional_explicit(self):

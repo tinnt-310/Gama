@@ -27,6 +27,14 @@ TRUSTED_COMMITS = {
     'full_native': 'ea40fd6a8f5b11e8aa05a01e06721626b8e6742b',
 }
 CALIBRATION_SHA256 = 'c7056b7177116b4a21203f6fb401d893187c85efeb64df31a2aabc121d82d878'
+# These are the independently reviewed immutable evidence roots, not a whitelist
+# of target source hashes. Each future target recomputes its dependency projection.
+TRUSTED_EVIDENCE = {
+    'binding': 'efffe199fc9191720a4e9b2b8c08fe278041a77ea1e782dd13c2181bd4b2b712',
+    'finite_native': 'b6a86a3881fa9630a7e8ab54051e4850134cc51996e9e61a260adc101e2c479a',
+    'finite_energy': '1cd04997e641fceb485ae0f18ef27fa786c37f6305e85aebbfd3a987a89469fc',
+    'ab_registration': '5e49f61a040420fe06ad33168c52b9d45ce7ef2b5dfe1ef094e6a08507758a1c',
+}
 SCOPES = ('selected_step_finite_physics', 'native_temporal_configuration_binding', 'observed_full_native_F04')
 
 
@@ -218,6 +226,10 @@ def inspect(inputs):
     from .headless import provenance, validate_native_result
     from .contracts import validate_configuration, validate_fitness, rescore_components, TERMINAL
     from .fixed_step import verify_fixed_step_physics
+    require(set(inputs)==set(TRUSTED_EVIDENCE), 'Missing reviewed evidence root')
+    for name,item in inputs.items():
+        require(item.get('sha256')==TRUSTED_EVIDENCE[name], 'Foreign/unreviewed evidence root: '+name)
+        verify_reference(item)
     current=provenance()
     finite=read(inputs['finite_native']);energy=read(inputs['finite_energy']);binding=read(inputs['binding'])
     require(finite.get('passed') is True and energy.get('passed') is True
@@ -258,7 +270,9 @@ def inspect(inputs):
             require(digest(folder/name)==sha,'Full-native sealed artifact changed: '+name)
         require(job['parameters']['ranr_prediction_physical_clock']==['BOOL','true'], 'Registered P01 mode changed')
         config={**job['config'],'prediction_physical_clock':True};native=folder/'native'
-        validate_configuration(load(native/'configuration.json'),config)
+        actual_config=load(native/'configuration.json')
+        validate_configuration(actual_config,config)
+        require(actual_config['incremental_externality'] is job['incremental'], 'Registered DES execution mode differs')
         actual=validate_native_result(native,config);record=load(folder/'F04.json')
         require(record['passed'] is True and record['before_fitness'] is True and actual==record['proof'],'Full-native raw F04 mismatch')
         verify_reference(record['validator'])
