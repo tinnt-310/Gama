@@ -102,11 +102,12 @@ def verify_accuracy(config):
 
 
 
-def model_acceptance(config):
+def model_acceptance(config, *, physical_compatibility=None):
     native = verify_native(OUTPUT/'validation.json')
-    energy=read_evidence(ROOT/'energy_regression.json')
+    energy=read_evidence(ROOT/'energy_regression.json') if physical_compatibility is None else None
     from .fixed_step import verify_fixed_step_physics
-    physical = verify_fixed_step_physics(config, native, energy)
+    physical = verify_fixed_step_physics(config, native, energy, compatibility=physical_compatibility)
+    physical_dependency = Path(physical_compatibility) if physical_compatibility is not None else ROOT/'energy_regression.json'
     for flag in ('compile_checked','unified_fleet_checked','distributed_information_checked','objective_checked',
                  'energy_safety_checked','soc_activity_demand_checked','paired_exogenous_traits_checked'):
         require(native.get(flag) is True,'Native gate missing: '+flag)
@@ -128,7 +129,7 @@ def model_acceptance(config):
         fixed_step_physical_scope=physical,
         registered_native_energy_regressions_passed=True, normal_and_OOD='PASS',
         No_P2P_identifiability_limitation='Retain registered20 dimensions; age/bias redundant in this ablation',
-        dependencies=[reference(p) for p in (OUTPUT/'validation.json',ROOT/'energy_regression.json',ROOT/'compatibility_acceptance.json',
+        dependencies=[reference(p) for p in (OUTPUT/'validation.json',physical_dependency,ROOT/'compatibility_acceptance.json',
             ROOT/'certificate.json',ROOT/'benchmark/accuracy_gate.json',ROOT/'predictive/acceptance.json',ROOT/'gui_scope.json')])
     write_json(ROOT/'model_acceptance.json',record)
     return record

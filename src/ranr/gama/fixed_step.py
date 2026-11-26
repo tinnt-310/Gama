@@ -48,8 +48,17 @@ def verify_canonical_temporal_profile(config):
     binding_ref = freeze.get('temporal_binding')
     if not binding_ref or binding_ref not in freeze.get('dependencies', []):
         raise ValueError('Canonical temporal freeze lacks linked native configuration binding')
-    binding = read_evidence(verify_reference(binding_ref))
-    verify_temporal_binding(binding, temporal_profile(config))
+    compatibility_ref = freeze.get('temporal_binding_compatibility')
+    if compatibility_ref is not None:
+        if compatibility_ref not in freeze.get('dependencies', []):
+            raise ValueError('Canonical temporal compatibility is not hash linked')
+        from .scoped_evidence import verify_compatibility
+        compatible = verify_compatibility(verify_reference(compatibility_ref), config=config)
+        if compatible['binding'] != binding_ref:
+            raise ValueError('Canonical temporal compatibility covers a different native binding')
+    else:
+        binding = read_evidence(verify_reference(binding_ref))
+        verify_temporal_binding(binding, temporal_profile(config))
     return freeze
 
 
@@ -106,13 +115,16 @@ def _load(reference):
     return json.loads(verify_reference(reference).read_text())
 
 
-def verify_fixed_step_physics(config, native, energy):
+def verify_fixed_step_physics(config, native=None, energy=None, *, compatibility=None):
     """Check the selected timestep in already verified current-source evidence.
 
     Callers must first use verify_native/read_evidence. A registered step or a
     PASS boolean alone cannot replace actual native fixture/energy-ledger proof.
     Extra historical steps are accepted but never required or compared.
     """
+    if compatibility is not None:
+        from .scoped_evidence import verify_compatibility
+        return verify_compatibility(compatibility, config=config)['finite_physics']
     step = config.step_seconds
     if not math.isfinite(step) or step <= 0 or energy.get('passed') is not True:
         raise ValueError('Invalid canonical timestep/native energy evidence')
