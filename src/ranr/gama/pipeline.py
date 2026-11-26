@@ -489,8 +489,12 @@ def benchmark_budget(
     workers: int,
     hours: float = 72,
     parallel_speedup: float | None = None,
+    *, standing_authority=None,
 ) -> dict:
-    if workers < 1 or not math.isfinite(hours) or not 0 < hours <= 72:
+    if standing_authority is not None:
+        from .standing_authority import verify_authority
+        verify_authority(standing_authority)
+    if type(workers) is not int or workers < 1 or not math.isfinite(hours) or hours <= 0 or (standing_authority is None and hours > 72):
         raise ValueError(
             "Positive worker count and a budget of at most 72 hours required"
         )
