@@ -11,6 +11,7 @@ from ranr.paths import write_json, digest
 from ranr.gama.headless import RunConfig, METHODS
 from ranr.gama.gui_collection import select_collections
 from ranr.gama.benchmarking import PROBE_KEYS, probe_errors, _probes, physical_comparison
+from ranr.gama.mc_probes import read_probe_csv
 from ranr.gama.evidence import validate_compatibility_sources, read_evidence, reference
 from ranr.gama.design import variants, unique_variants, freeze_design, checked_grid
 from ranr.gama.training import train, training_limit
@@ -23,6 +24,8 @@ class ReleaseContracts(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         self.root = Path(self.tmp.name)
+        guard=patch('ranr.gama.headless._launch',side_effect=AssertionError('Native launch forbidden in release engineering tests'))
+        guard.start();self.addCleanup(guard.stop)
 
     def collection(self,seed,suffix,status='complete',finished=1):
         folder = self.root/'runs'/f'collect_{seed}_{suffix}'
@@ -81,7 +84,7 @@ class ReleaseContracts(unittest.TestCase):
             writer=csv.writer(stream);writer.writerow(['method','station','probe','mean','p95','externality'])
             for key in sorted(PROBE_KEYS):writer.writerow([*key,0,0,0])
             writer.writerow([*next(iter(PROBE_KEYS)),0,0,0])
-        with self.assertRaisesRegex(ValueError,'duplicate'):_probes('',self.root,32)
+        with self.assertRaisesRegex(ValueError,'duplicate'):read_probe_csv(path)
 
     def test_empty_physical_probe_is_informative_failure(self):
         row=dict(mean_travel_min=0.,mean_wait_min=None,p95_wait_min=None,intent_count=0,waiting_sample_count=0,
@@ -141,8 +144,8 @@ class ReleaseContracts(unittest.TestCase):
         def expired(*args,**kwargs):
             now[0]=3601.
             raise TimeoutError('budget ended')
-        with patch('ranr.gama.training.time.monotonic',side_effect=lambda:now[0]), patch('ranr.gama.training.run',side_effect=expired), patch('ranr.gama.training.cma.CMAEvolutionStrategy.tell',autospec=True) as tell:
-            result=train(RunConfig(development=True),self.root/'train',budget,smoke=True)
+        with patch('ranr.gama.training.time.monotonic',side_effect=lambda:now[0]), patch('ranr.gama.training.cma.CMAEvolutionStrategy.tell',autospec=True) as tell:
+            result=train(RunConfig(development=True),self.root/'train',budget,smoke=True,native_runner=expired)
         self.assertEqual(result['status'],'budget_limited');tell.assert_not_called()
         import pickle
         state=pickle.loads((self.root/'train/checkpoint.pkl').read_bytes())
