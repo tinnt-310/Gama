@@ -165,7 +165,8 @@ def timed_run(config, parameters, target, folder, source):
 
 
 def benchmark(config: RunConfig, folder: Path, worker_options: list[int], hours: float, stage="all", *,
-              standing_authority=None, fixed_step_energy=None, before_launch=lambda:None):
+              standing_authority=None, fixed_step_energy=None, before_launch=lambda:None,
+              research_accuracy=False, fixed_step_compatibility=None):
     from .evidence import read_evidence, reference
     if stage not in {"all","accuracy","performance"}: raise ValueError("Unknown benchmark stage")
     authority=None
@@ -174,9 +175,33 @@ def benchmark(config: RunConfig, folder: Path, worker_options: list[int], hours:
         authority=bind_authority(standing_authority)
     if not worker_options or any(type(w) is not int or w < 1 for w in worker_options) or not math.isfinite(hours) or hours <= 0 or (authority is None and hours > 72):
         raise ValueError("Positive workers and a training allowance of at most 72 hours required")
-    if config.development or config.calibrating: raise ValueError("Official benchmark needs GAMA train calibration")
+    if type(research_accuracy) is not bool:
+        raise ValueError('Explicit boolean research accuracy mode required')
+    if research_accuracy:
+        if stage != 'accuracy' or not config.development or config.calibrating or authority is None:
+            raise ValueError('Research accuracy requires accuracy-only development mode and active standing authority')
+        from .research_accuracy import verify_matched_train_calibration
+        matched_calibration=verify_matched_train_calibration(config)
+    elif config.development or config.calibrating:
+        raise ValueError("Official benchmark needs GAMA train calibration")
+    if fixed_step_compatibility is not None and not research_accuracy:
+        raise ValueError('Pre-freeze physical compatibility is research accuracy only')
     from .evidence import verify_native
-    validation = verify_native(ROOT / "outputs/gama_ranr/validation.json")
+    native_path=ROOT / 'outputs/gama_ranr/validation.json'
+    if fixed_step_compatibility is None:
+        validation = verify_native(native_path)
+    else:
+        from .scoped_evidence import verify_compatibility
+        from .fixed_step import temporal_profile
+        compatibility=verify_compatibility(fixed_step_compatibility)
+        if compatibility['temporal_profile'] != temporal_profile(config):
+            raise ValueError('Research physical compatibility temporal profile differs')
+        # The adapter already recomputes immutable raw evidence/projections.
+        # Its v5 load binding is not transferred to the new calibration: the
+        # candidate's three matched collections were independently checked.
+        from .evidence import verify_reference
+        native_path=verify_reference(compatibility['inputs']['finite_native'])
+        validation=json.loads(native_path.read_text())
     if not validation.get("compile_checked") or not validation.get("unified_fleet_checked"):
         raise ValueError("Validate frozen GAMA source before benchmark")
     source = provenance()
@@ -185,11 +210,21 @@ def benchmark(config: RunConfig, folder: Path, worker_options: list[int], hours:
                     "config": config.__dict__, "hours": hours, "worker_options": worker_options}
     if authority is not None:
         from .fixed_step import verify_fixed_step_physics, CROSS_TIMESTEP_EQUIVALENCE
-        if fixed_step_energy is None:raise ValueError('Selected-step native energy/physics evidence required with standing authority')
-        energy=read_evidence(fixed_step_energy)
-        within_step=verify_fixed_step_physics(config,validation,energy)
-        registration.update(standing_authority=authority,fixed_step_energy=reference(fixed_step_energy),
+        if fixed_step_compatibility is None:
+            if fixed_step_energy is None:raise ValueError('Selected-step native energy/physics evidence required with standing authority')
+            energy=read_evidence(fixed_step_energy)
+            within_step=verify_fixed_step_physics(config,validation,energy)
+            physical_dependencies=[reference(native_path),reference(fixed_step_energy)]
+            registration.update(fixed_step_energy=reference(fixed_step_energy))
+        else:
+            within_step=compatibility['finite_physics']
+            physical_dependencies=[reference(fixed_step_compatibility)]
+            registration.update(fixed_step_compatibility=reference(fixed_step_compatibility))
+        registration.update(standing_authority=authority,
             within_step_physics=within_step,cross_timestep_equivalence=CROSS_TIMESTEP_EQUIVALENCE)
+    if research_accuracy:
+        registration.update(research_accuracy=True,matched_train_calibration=matched_calibration,
+                            MODEL=False,official_training=False)
     # Each stage has its own immutable registration: accuracy chooses samples;
     # performance accepts exactly that locked configuration after design freeze.
     reg_path = folder / ("accuracy_registration.json" if stage != "performance" else "performance_registration.json")
@@ -205,14 +240,12 @@ def benchmark(config: RunConfig, folder: Path, worker_options: list[int], hours:
             before_launch()
         accuracy = estimator_accuracy(config, folder, before_probe=admit_probe)
         locked = replace(config,samples=accuracy["selected_samples"])
-        physical_dependencies=[]
+        physical_dependencies=[] if authority is None else physical_dependencies
         if authority is None:
             physical_accuracy(locked,folder)
             physical_dependencies=[reference(folder/'physical_steps.json')]+[reference(path) for directory in ('physical_reference','physical_steps') for path in sorted((folder/directory).rglob('manifest.json'))]
-        else:
-            # Existing selected-step native suite/energy evidence replaces only
-            # the retired cross-step comparison; MODEL/accuracy remain separate.
-            physical_dependencies=[reference(ROOT/'outputs/gama_ranr/validation.json'),reference(fixed_step_energy)]
+        # With standing authority, source-bound selected-step evidence was
+        # verified before dispatch instead of the retired cross-step comparison.
         from .mc_probes import profile as probe_profile
         gate = {"passed":True,"source":source,"temporal_profile":probe_profile(locked),**accuracy,"locked_config":locked.__dict__,
                 "calibration_sha256":digest(Path(config.calibration)), "thresholds":THRESHOLDS,
@@ -220,10 +253,17 @@ def benchmark(config: RunConfig, folder: Path, worker_options: list[int], hours:
                 "dependencies":[reference(folder/name) for name in ("accuracy.json","reference_stability.json")]
                     + [reference(path) for path in sorted(folder.glob("probes_*/receipt.json"))]
                     + physical_dependencies}
+        if research_accuracy:
+            gate.update(kind='research_mc_accuracy_prerequisite',research_accuracy=True,
+                        matched_train_calibration=matched_calibration,standing_authority=authority,
+                        MODEL=False,official_training=False)
+            gate['dependencies'].extend([authority,*matched_calibration['dependencies']])
         if provenance()!=source: raise ValueError("Source changed during accuracy benchmark")
+        write_json(reg_path,{**registration,"status":"complete","passed":True})
+        if research_accuracy:
+            gate['dependencies'].append(reference(reg_path))
         write_json(folder/"accuracy_gate.json",gate)
         write_json(folder/"accuracy_config.json",locked.__dict__)
-        write_json(reg_path,{**registration,"status":"complete","passed":True})
         if stage=="accuracy": return gate
     else:
         accuracy = read_evidence(folder/"accuracy_gate.json")
