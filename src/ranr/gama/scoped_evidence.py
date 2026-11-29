@@ -187,7 +187,7 @@ def scientific_projection(binding_source, finite_source, ab_source, current, exe
         require(current[category]==binding_source[category], 'Target scientific/runtime context changed: '+category)
     require(current['native_kernel']['sha256']==binding_source['native_kernel']['sha256']==ab_source['native_kernel']['sha256'], 'Target native bundle differs from validated execution')
     for relative in binding_source['gaml']:
-        native_model_projection(rows,binding_old,relative,executed_models)
+        native_model_projection(rows,binding_old,relative,executed_models['binding'])
     for name in ('RanrKernel.java','RanrGamlAdditions.java','NativeRoadDriving.java','NativeMobil.java',
                  'GAMA_TRAFFIC_LICENSE.txt','GAMA_TRAFFIC_SOURCE.md'):
         projection(rows,binding_old,'scripts/java/'+name)
@@ -229,7 +229,7 @@ def scientific_projection(binding_source, finite_source, ab_source, current, exe
             text=(ROOT/relative).read_text();require(text.count(line)==1,'Expected explicit P01 GUI parameter')
             projection(rows,ab_old,relative,(ab_old/relative).read_text(),text.replace(line,''),'GUI parameter addition only')
         else:
-            native_model_projection(rows,ab_old,relative,executed_models)
+            native_model_projection(rows,ab_old,relative,executed_models['full_native'])
     return rows
 
 
@@ -282,9 +282,10 @@ def inspect(inputs):
     require(len(ab.get('jobs',[]))==2, 'Registered full-native AB pair missing')
     ab_source=load(Path(ab['jobs'][0]['output'])/'RESULT.json')['source']
     # Use actual immutable fixture receipts, not a caller-supplied exclusion list.
-    executed_models={read(row['native_fixture'])['model'] for row in binding['rows']}
-    executed_models.update(read(item)['model'] for item in finite['dependencies'])
-    executed_models.update(job['model'] for job in ab['jobs'])
+    # Each historical checkout only needs roots it actually executed; later
+    # temporal fixtures need not exist in an earlier full-native checkout.
+    executed_models=dict(binding={read(row['native_fixture'])['model'] for row in binding['rows']},
+                         full_native={job['model'] for job in ab['jobs']})
     rows=scientific_projection(binding['source'],finite['source'],ab_source,current,executed_models)
     binding=verify_binding(inputs,rows)
     step=binding['temporal_profile']['step_seconds']
