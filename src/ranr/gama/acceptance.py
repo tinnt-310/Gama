@@ -102,7 +102,7 @@ def verify_accuracy(config):
 
 
 
-def model_acceptance(config, *, physical_compatibility=None):
+def model_acceptance(config, *, physical_compatibility=None, protocol_path=None, execution_design_path=None):
     native = verify_native(OUTPUT/'validation.json')
     energy=read_evidence(ROOT/'energy_regression.json') if physical_compatibility is None else None
     from .fixed_step import verify_fixed_step_physics
@@ -114,8 +114,10 @@ def model_acceptance(config, *, physical_compatibility=None):
     verify_calibration_import(ROOT/'certificate.json',Path(config.calibration))
     verify_accuracy(config)
     predictive = read_evidence(ROOT/'predictive/acceptance.json')
-    require(predictive['protocol'] == reference(BASE/'R01_R03_PREREGISTRATION.json')
-            and predictive['execution_design'] == reference(BASE/'R01_EXECUTION_DESIGN.json'), 'Scientific protocol changed')
+    from .predictive import protocol_inputs
+    protocol_path,design_path,_=protocol_inputs(protocol_path,execution_design_path)
+    require(predictive['protocol'] == reference(protocol_path)
+            and predictive['execution_design'] == reference(design_path), 'Scientific protocol changed')
     require(predictive['normal_status'] == 'PASS' and predictive['ood_status'] == {'high':'PASS','burst':'PASS'},
             'Predictive normal/OOD needs scientific review')
     registration = load(verify_reference(predictive['registration']))
@@ -127,10 +129,12 @@ def model_acceptance(config, *, physical_compatibility=None):
     gui_scope()
     record = dict(kind='model_validation_acceptance', passed=True, source=provenance(),
         fixed_step_physical_scope=physical,
+        protocol=reference(protocol_path),execution_design=reference(design_path),
         registered_native_energy_regressions_passed=True, normal_and_OOD='PASS',
         No_P2P_identifiability_limitation='Retain registered20 dimensions; age/bias redundant in this ablation',
         dependencies=[reference(p) for p in (OUTPUT/'validation.json',physical_dependency,ROOT/'compatibility_acceptance.json',
-            ROOT/'certificate.json',ROOT/'benchmark/accuracy_gate.json',ROOT/'predictive/acceptance.json',ROOT/'gui_scope.json')])
+            ROOT/'certificate.json',ROOT/'benchmark/accuracy_gate.json',ROOT/'predictive/acceptance.json',ROOT/'gui_scope.json',
+            protocol_path,design_path)])
     write_json(ROOT/'model_acceptance.json',record)
     return record
 

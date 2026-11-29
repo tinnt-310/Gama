@@ -14,19 +14,35 @@ from ranr.paths import ROOT
 BASE=ROOT.parent.parent
 
 
-def execute(config,folder,status,check,workers=2):
-    folder=Path(folder);folder.mkdir(parents=True,exist_ok=True)
-    protocol_path=BASE/'R01_R03_PREREGISTRATION.json'
-    design_path=BASE/'R01_EXECUTION_DESIGN.json'
+def protocol_inputs(protocol_path=None, execution_design_path=None):
+    """Resolve explicitly registered artifacts without changing scientific scope.
+
+    Historical checkouts keep their original relative defaults. Relocated
+    research checkouts must pass the authoritative files explicitly; the design
+    must still reference the exact preregistration path and bytes.
+    """
+    protocol_path=Path(protocol_path) if protocol_path is not None else BASE/'R01_R03_PREREGISTRATION.json'
+    design_path=Path(execution_design_path) if execution_design_path is not None else BASE/'R01_EXECUTION_DESIGN.json'
     protocol=json.loads(protocol_path.read_text())
-    if (protocol['validation_seeds']!=list(range(920001,920007)) or protocol['cases']!=['normal','high','burst']
+    if (protocol.get('kind')!='preregistered_physical_predictive_validation'
+            or protocol['validation_seeds']!=list(range(920001,920007)) or protocol['cases']!=['normal','high','burst']
             or protocol['methods']!=['RANR-AW','No-Prediction']):
         raise ValueError('Registered predictive split/methods/scenarios changed')
+    design=json.loads(design_path.read_text())
+    if design.get('kind')!='locked_execution_design' or design.get('protocol')!=reference(protocol_path):
+        raise ValueError('Predictive execution design must bind the exact preregistration')
+    return protocol_path,design_path,protocol
+
+
+def execute(config,folder,status,check,workers=2,*,protocol_path=None,execution_design_path=None):
+    folder=Path(folder);folder.mkdir(parents=True,exist_ok=True)
+    protocol_path,design_path,protocol=protocol_inputs(protocol_path,execution_design_path)
     settings=[replace(config,seed=seed,case=case,method=method,trace=True,development=True,calibrating=False)
         for case in protocol['cases'] for seed in protocol['validation_seeds'] for method in protocol['methods']]
     registration=dict(source=provenance(),protocol=reference(protocol_path),execution_design=reference(design_path),
         configs=[asdict(c) for c in settings],parameter_policy='zero 20-dimensional pre-training vector; no fitting',
-        calibration_sha256=digest(Path(config.calibration)),calibration_import=reference(Path(config.calibration_import_certificate)))
+        calibration_sha256=digest(Path(config.calibration)),
+        calibration_import=reference(Path(config.calibration_import_certificate)) if config.calibration_import_certificate else None)
     registered=folder/'registration.json'
     if registered.exists() and json.loads(registered.read_text())!=registration:
         raise ValueError('New-source predictive registration changed')
