@@ -1,4 +1,4 @@
-"""Register/run four small native clock+v5 binding probes; no scientific freeze.
+"""Register/run four small native clock+calibration binding probes; no freeze.
 
 Registration is the default. --execute is intended for the resource-controlled
 mission dispatcher after protected A/B measurements, never during them.
@@ -69,6 +69,9 @@ def main():
         background_cars=10, private_evs=10, electric_taxis=10,
         warmup_minutes=0, measure_minutes=10, deadline_minutes=1, samples=32)
     source = provenance()
+    calibration_data=json.loads(calibration.read_text())
+    expected_counts={name:len(calibration_data[name]) for name in
+                     ('energy_samples','arrival_prior','prior_snapshots','eta_factors')}
     jobs = []
     for method in METHODS:
         folder = output/method
@@ -78,7 +81,13 @@ def main():
                 'ranr_method':['STRING', method], 'ranr_calibration_file':['STRING',str(calibration)],
                 'ranr_output':['STRING',str(folder/'native')], 'ranr_run_id':['STRING','temporal_'+method],
                 'step':['FLOAT',60], 'ranr_coupled_physics':['BOOL','true'],
-                'ranr_physical_substep':['FLOAT',1.], 'ranr_prediction_physical_clock':['BOOL','true']}))
+                'ranr_physical_substep':['FLOAT',1.], 'ranr_prediction_physical_clock':['BOOL','true'],
+                'ranr_incremental_externality':['BOOL','false'],
+                'binding_expected_energy':['INT',expected_counts['energy_samples']],
+                'binding_expected_arrivals':['INT',expected_counts['arrival_prior']],
+                'binding_expected_snapshots':['INT',expected_counts['prior_snapshots']],
+                'binding_expected_eta':['INT',expected_counts['eta_factors']],
+                'binding_identity_output':['STRING',str(folder/'binding_identity.json')]}))
     registration = dict(kind='native_temporal_binding_registration', source=source,
         source_commit=subprocess.check_output(['git','-C',str(ROOT),'rev-parse','HEAD'],text=True).strip(),
         temporal_profile=temporal_profile(config), calibration=reference(calibration),
@@ -124,7 +133,7 @@ def main():
         rows.append(row)
     proof=dict(kind='native_temporal_configuration_binding',passed=True,source=source,
         temporal_profile=temporal_profile(config),rows=rows,calibration=reference(calibration),
-        scope='Actual native clock/configuration/v5 load binding only; not prediction accuracy, model acceptance, or canonical freeze',
+        scope='Actual native clock/configuration/calibration load binding only; not prediction accuracy, model acceptance, or canonical freeze',
         MODEL=False,official_training=False,dependencies=[reference(output/'registration.json'),
             reference(calibration),*[row[key] for row in rows for key in ('configuration','native_fixture')]])
     verify_temporal_binding(proof,temporal_profile(config))
