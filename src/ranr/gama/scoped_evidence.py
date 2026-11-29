@@ -36,6 +36,7 @@ TRUSTED_EVIDENCE = {
     'ab_registration': '5e49f61a040420fe06ad33168c52b9d45ce7ef2b5dfe1ef094e6a08507758a1c',
 }
 SCOPES = ('selected_step_finite_physics', 'native_temporal_configuration_binding', 'observed_full_native_F04')
+INDEPENDENT_MC_FIXTURE = 'models/tests/RanrPredictionBenchmark.gaml'
 
 
 def require(value, reason):
@@ -138,7 +139,46 @@ def fixed_step_projection(rows, old):
         projection(rows,old,relative,ast_value(previous),ast_value(current),'unchanged fixed-step function '+name)
 
 
-def scientific_projection(binding_source, finite_source, ab_source, current):
+def import_closure(checkout, models):
+    """Resolve only literal local GAML imports; ambiguous dependencies fail closed."""
+    checkout=Path(checkout).resolve()
+    pending=list(models);visited=set()
+    while pending:
+        path=(checkout/pending.pop()).resolve()
+        require(path.is_relative_to(checkout), 'Native model import escapes checkout')
+        relative=str(path.relative_to(checkout))
+        if relative in visited:
+            continue
+        require(path.is_file(), 'Missing native model import: '+relative)
+        visited.add(relative)
+        text=re.sub(r'/\*.*?\*/|//[^\n]*', '', path.read_text(), flags=re.S)
+        for line in re.findall(r'^\s*import\b[^\n]*',text,flags=re.M):
+            match=re.fullmatch(r'\s*import\s+"([^"]+)"\s*;?\s*',line)
+            require(match is not None, 'Unsupported native model import: '+relative)
+            imported=(path.parent/match.group(1)).resolve()
+            require(imported.is_relative_to(checkout), 'Native model import escapes checkout')
+            pending.append(str(imported.relative_to(checkout)))
+    return sorted(visited)
+
+
+def native_model_projection(rows, old, relative, executed_models):
+    """Keep production/executed models exact; separate an unrelated MC fixture."""
+    left,right=Path(old)/relative,ROOT/relative
+    if relative!=INDEPENDENT_MC_FIXTURE or left.read_bytes()==right.read_bytes():
+        return projection(rows,old,relative)
+    require(bool(executed_models), 'Missing executed native model roots')
+    before=import_closure(old,executed_models)
+    after=import_closure(ROOT,executed_models)
+    require(relative not in before and relative not in after,
+            'Changed MC fixture is reachable by validated native execution')
+    rows.append(dict(file=relative,
+        scope='Independent unexecuted MC fixture; no fixture evidence transferred',
+        execution=reference(left),target=reference(right),
+        executed_models=sorted(executed_models),execution_import_closure=before,
+        target_import_closure=after,fixture_evidence_transfer=False))
+
+
+def scientific_projection(binding_source, finite_source, ab_source, current, executed_models):
     rows=[]
     binding_old=verify_origin(binding_source,'binding')
     finite_old=verify_origin(finite_source,'finite')
@@ -147,7 +187,7 @@ def scientific_projection(binding_source, finite_source, ab_source, current):
         require(current[category]==binding_source[category], 'Target scientific/runtime context changed: '+category)
     require(current['native_kernel']['sha256']==binding_source['native_kernel']['sha256']==ab_source['native_kernel']['sha256'], 'Target native bundle differs from validated execution')
     for relative in binding_source['gaml']:
-        projection(rows,binding_old,relative)
+        native_model_projection(rows,binding_old,relative,executed_models)
     for name in ('RanrKernel.java','RanrGamlAdditions.java','NativeRoadDriving.java','NativeMobil.java',
                  'GAMA_TRAFFIC_LICENSE.txt','GAMA_TRAFFIC_SOURCE.md'):
         projection(rows,binding_old,'scripts/java/'+name)
@@ -189,7 +229,7 @@ def scientific_projection(binding_source, finite_source, ab_source, current):
             text=(ROOT/relative).read_text();require(text.count(line)==1,'Expected explicit P01 GUI parameter')
             projection(rows,ab_old,relative,(ab_old/relative).read_text(),text.replace(line,''),'GUI parameter addition only')
         else:
-            projection(rows,ab_old,relative)
+            native_model_projection(rows,ab_old,relative,executed_models)
     return rows
 
 
@@ -241,7 +281,11 @@ def inspect(inputs):
     require(ab.get('source_commit')==TRUSTED_COMMITS['full_native'], 'Foreign full-native execution source')
     require(len(ab.get('jobs',[]))==2, 'Registered full-native AB pair missing')
     ab_source=load(Path(ab['jobs'][0]['output'])/'RESULT.json')['source']
-    rows=scientific_projection(binding['source'],finite['source'],ab_source,current)
+    # Use actual immutable fixture receipts, not a caller-supplied exclusion list.
+    executed_models={read(row['native_fixture'])['model'] for row in binding['rows']}
+    executed_models.update(read(item)['model'] for item in finite['dependencies'])
+    executed_models.update(job['model'] for job in ab['jobs'])
+    rows=scientific_projection(binding['source'],finite['source'],ab_source,current,executed_models)
     binding=verify_binding(inputs,rows)
     step=binding['temporal_profile']['step_seconds']
     physical=verify_fixed_step_physics(SimpleNamespace(step_seconds=step),finite,energy)

@@ -39,3 +39,13 @@ protocol and execution-design files before the legacy canonical runner is used.
 Those files are in `work_end_to_end`, whereas legacy modules derive `BASE` from
 the checkout's parents. This adapter does not repair location assumptions,
 copy historical data, or override `RANR_WORKSPACE` to import foreign modules.
+
+The independently run `models/tests/RanrPredictionBenchmark.gaml` fixture may
+differ after MC mode-binding work without invalidating these physical scopes.
+That one exception is permitted only when import closures computed from the
+actual immutable temporal, finite-physics and full-native receipts demonstrate
+that neither historical nor target native execution reaches the fixture.
+The proof retains both fixture hashes and both import closures and explicitly
+transfers no MC-fixture evidence. Other GAML files and executed dependencies
+still require their existing exact projections. Missing/ambiguous imports,
+imports escaping the checkout, or making this fixture reachable are rejected.

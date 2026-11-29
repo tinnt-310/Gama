@@ -153,3 +153,72 @@ class ExistingAcceptanceHooks(unittest.TestCase):
         with patch.object(adapter,'functions',side_effect=[adapter.functions(path),altered]):
             with self.assertRaisesRegex(ValueError,'Scientific dependency projection'):
                 adapter.fixed_step_projection([],before)
+
+
+class IndependentMCFixtureScope(unittest.TestCase):
+    def setUp(self):
+        temporary=tempfile.TemporaryDirectory();self.addCleanup(temporary.cleanup)
+        self.folder=Path(temporary.name);self.old=self.folder/'old';self.target=self.folder/'target'
+        for root in (self.old,self.target):
+            (root/'models/tests').mkdir(parents=True)
+            (root/'models/main.gaml').write_text('model main\nimport "core.gaml"\n')
+            (root/'models/core.gaml').write_text('model core\n')
+            (root/adapter.INDEPENDENT_MC_FIXTURE).write_text('model fixture\n')
+        (self.target/adapter.INDEPENDENT_MC_FIXTURE).write_text('model changed_fixture\n')
+
+    def project(self,relative=None,roots=None):
+        rows=[]
+        with patch.object(adapter,'ROOT',self.target):
+            adapter.native_model_projection(rows,self.old,relative or adapter.INDEPENDENT_MC_FIXTURE,
+                {'models/main.gaml'} if roots is None else roots)
+        return rows
+
+    def test_unexecuted_fixture_is_separate_hashed_scope(self):
+        rows=self.project();self.assertEqual(len(rows),1)
+        self.assertIs(rows[0]['fixture_evidence_transfer'],False)
+        self.assertNotEqual(rows[0]['execution']['sha256'],rows[0]['target']['sha256'])
+        self.assertEqual(rows[0]['target_import_closure'],['models/core.gaml','models/main.gaml'])
+
+    def test_target_transitive_import_rejects_exclusion(self):
+        (self.target/'models/core.gaml').write_text('model core\nimport "tests/RanrPredictionBenchmark.gaml"\n')
+        with self.assertRaisesRegex(ValueError,'reachable'):
+            self.project()
+
+    def test_historical_transitive_import_rejects_exclusion(self):
+        (self.old/'models/core.gaml').write_text('model core\nimport "tests/RanrPredictionBenchmark.gaml"\n')
+        with self.assertRaisesRegex(ValueError,'reachable'):
+            self.project()
+
+    def test_executed_fixture_cannot_be_excluded(self):
+        with self.assertRaisesRegex(ValueError,'reachable'):
+            self.project(roots={adapter.INDEPENDENT_MC_FIXTURE})
+
+    def test_missing_executed_roots_rejected(self):
+        with self.assertRaisesRegex(ValueError,'Missing executed'):
+            self.project(roots=set())
+
+    def test_production_difference_still_rejected(self):
+        (self.target/'models/core.gaml').write_text('model changed_core\n')
+        with self.assertRaisesRegex(ValueError,'Scientific dependency projection changed'):
+            self.project(relative='models/core.gaml')
+
+    def test_other_unexecuted_fixture_difference_still_rejected(self):
+        for root in (self.old,self.target):
+            (root/'models/tests/OtherFixture.gaml').write_text(str(root))
+        with self.assertRaisesRegex(ValueError,'Scientific dependency projection changed'):
+            self.project(relative='models/tests/OtherFixture.gaml')
+
+    def test_escaping_import_rejected(self):
+        (self.target/'models/main.gaml').write_text('model main\nimport "../../outside.gaml"\n')
+        with self.assertRaisesRegex(ValueError,'escapes checkout'):
+            self.project()
+
+    def test_unknown_import_syntax_rejected(self):
+        (self.target/'models/main.gaml').write_text('model main\nimport dynamic_name\n')
+        with self.assertRaisesRegex(ValueError,'Unsupported native model import'):
+            self.project()
+
+    def test_missing_model_import_rejected(self):
+        (self.target/'models/main.gaml').write_text('model main\nimport "missing.gaml"\n')
+        with self.assertRaisesRegex(ValueError,'Missing native model import'):
+            self.project()
