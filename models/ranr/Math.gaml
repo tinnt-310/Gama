@@ -368,7 +368,7 @@ global {
     map<string,unknown> ranr_service_schedule_clock(list<float> powers,list<map<string,unknown>> source_jobs,float aggregate_kw,float until_min,bool physical_clearance) {
         if ranr_compiled_scheduler {
             map<string,unknown> result <- ranr_kernel_schedule(["step"::step,"efficiency"::charge_efficiency,
-                "capacity"::float(ranr_environment["battery_capacity_kwh"]),"powers"::powers,"jobs"::source_jobs,
+                "capacity"::float(ranr_environment["battery_capacity_kwh"]),"powers"::powers,"jobs"::source_jobs,"audit_state"::true,
                 "aggregate"::aggregate_kw,"until"::until_min,"taper_soc"::ranr_taper_soc,"taper_factors"::ranr_taper_factors,"physical_clearance"::physical_clearance]);
             ranr_queue_calls <- ranr_queue_calls+1;
             return result;

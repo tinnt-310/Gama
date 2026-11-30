@@ -752,6 +752,28 @@ public final class RanrKernel {
         result.put("starts",list(value.starts));result.put("finishes",list(value.finishes));result.put("delivered",list(value.received));
         result.put("remaining",list(value.remaining));result.put("services",list(value.services));result.put("nominal_services",list(value.services));
         result.put("waits",list(value.waits));result.put("total",value.total);result.put("cleared",value.cleared);
+        if(Boolean.TRUE.equals(input.get("audit_state"))) {
+            IList<Object> audit=GamaListFactory.create(Types.NO_TYPE);
+            List<?> auditJobs=values(input.get("jobs"));
+            for(int j=0;j<auditJobs.size();j++) {
+                Map<?,?> job=(Map<?,?>)auditJobs.get(j);
+                IMap<String,Object> row=GamaMapFactory.create(Types.STRING,Types.NO_TYPE);
+                double requested=get(job,"requested_total",0), before=get(job,"delivered_total",0);
+                row.put("identity",job.get("identity"));
+                row.put("requested_hex",Double.toHexString(requested));
+                row.put("before_delivered_hex",Double.toHexString(before));
+                row.put("input_energy_hex",Double.toHexString(get(job,"energy",0)));
+                row.put("received_hex",Double.toHexString(value.received[j]));
+                row.put("remaining_hex",Double.toHexString(value.remaining[j]));
+                row.put("post_delivered_hex",Double.toHexString(before+value.received[j]));
+                row.put("post_subtracted_remaining_hex",Double.toHexString(requested-(before+value.received[j])));
+                row.put("finish_hex",Double.toHexString(value.finishes[j]));
+                row.put("from_hex",Double.toHexString(get(job,"absolute_from",0)));
+                row.put("to_hex",Double.toHexString(get(job,"absolute_until",0)));
+                audit.add(row);
+            }
+            result.put("state_audit",audit);
+        }
         result.put("duration",value.clock);result.put("iterations",value.iterations);return result;
     }
     private static Schedule scheduleRaw(double tick,double eta,double capacity,double[] powers,List<?> jobs,

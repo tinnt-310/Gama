@@ -147,7 +147,7 @@ global {
         do trace_snapshot("after_operations",at);
         ask paired_replay_ev where (each.session_state in ["completed","abandoned"]) { do die; }
         if operation_cursor=length(operations) and empty(paired_replay_ev) {
-            save ["starts"::starts,"trace"::trace_rows,"waits"::waits,"statuses"::statuses,"terminals"::terminals,"finished_min"::at,
+            save ["integration_audits"::(list<charging_station>(charging_station) collect ["station"::each.ranr_sid,"rows"::each.ranr_integration_audits]),"starts"::starts,"trace"::trace_rows,"waits"::waits,"statuses"::statuses,"terminals"::terminals,"finished_min"::at,
                 "input_identity"::specification["input_identity"]] to:replay_output format:"json";
             replay_done <- true;
             write "RANR_PAIRED_PHYSICAL_REPLAY_PASS jobs="+length(waits)+" finished_min="+at;

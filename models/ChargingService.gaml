@@ -49,6 +49,7 @@ global {
 }
 
 species charging_station parent:ranr_station_agent {
+    list<map<string,unknown>> ranr_integration_audits <- [];
     list<float> ranr_release_observed_fractions <- [];
     list<float> ranr_energy_observed_fractions <- [];
     intersection closest_intersection;
@@ -262,7 +263,7 @@ species charging_station parent:ranr_station_agent {
     list<map<string,unknown>> ranr_active_jobs {
         list<map<string,unknown>> jobs <- [];
         loop ev over:charging_vehicles {
-            jobs << ["port"::ev.ranr_port_id,"at"::0.0,"energy"::max(0.0,ev.requested_energy-ev.delivered_energy),"max_kw"::ev.ranr_max_kw,"soc"::ev.battery_level];
+            jobs << ["port"::ev.ranr_port_id,"at"::0.0,"energy"::max(0.0,ev.requested_energy-ev.delivered_energy),"max_kw"::ev.ranr_max_kw,"soc"::ev.battery_level,"requested_total"::ev.requested_energy,"delivered_total"::ev.delivered_energy,"identity"::ev.request_id,"absolute_from"::ranr_service_clock,"absolute_until"::ranr_event_minutes];
         }
         return jobs;
     }
@@ -287,6 +288,7 @@ species charging_station parent:ranr_station_agent {
         list<elecar> owners <- copy(charging_vehicles);
         if !empty(owners) and elapsed>0.0 {
             map<string,unknown> integrated <- world.ranr_service_schedule_clock(ranr_physical_powers(),ranr_active_jobs(),ranr_aggregate_limit(),elapsed,true);
+            ranr_integration_audits <- ranr_integration_audits+list<map<string,unknown>>(integrated["state_audit"]);
             list<float> energies <- integrated["delivered"]; list<float> finishes <- integrated["finishes"];
             loop j from:0 to:length(owners)-1 {
                 elecar ev <- owners[j]; float energy <- energies[j];
