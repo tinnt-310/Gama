@@ -317,17 +317,17 @@ species charging_station parent:ranr_station_agent {
             list<string> exact_remaining <- integrated["remaining_q"]; list<float> durations <- integrated["services"];
             list<int> applied <- [];
             float saved_context <- world.ranr_physical_event_at;
-            loop event over:list<map<string,unknown>>(integrated["events"]) {
-                int j <- int(event["job"]); elecar ev <- cohort[j];
-                world.ranr_physical_event_at <- float(event["at"]);
-                if event["kind"]="start" {
+            loop exact_transition over:list<map<string,unknown>>(integrated["events"]) {
+                int j <- int(exact_transition["job"]); elecar ev <- cohort[j];
+                world.ranr_physical_event_at <- float(exact_transition["at"]);
+                if exact_transition["kind"]="start" {
                     if ev.session_state="waiting" { do process_queue; }
-                    assert ev.session_state="charging" and ev.ranr_port_id=int(event["port"]);
+                    assert ev.session_state="charging" and ev.ranr_port_id=int(exact_transition["port"]);
                 } else {
                     assert ev.session_state="charging";
                     do ranr_apply_exact_energy(ev,energies[j],durations[j],residuals[j],exact_remaining[j],at);
                     applied << j;
-                    ev.service_finish <- float(event["at"]); ev.completion_pending <- true;
+                    ev.service_finish <- float(exact_transition["at"]); ev.completion_pending <- true;
                     ask ev { do stop_charging; }
                 }
             }
