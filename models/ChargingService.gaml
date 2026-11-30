@@ -2,6 +2,9 @@ model charging_service
 import "ranr/Policy.gaml"
 
 global {
+    map<string,unknown> ranr_exact_owned_schedule(list<float> powers,list<map<string,unknown>> jobs,float aggregate_kw,float begin_at,float end_at) {
+        return ranr_kernel_schedule(["exact_owned_physics"::true,"powers"::powers,"jobs"::jobs,"aggregate"::aggregate_kw,"absolute_begin"::begin_at,"absolute_end"::end_at,"efficiency"::charge_efficiency,"taper_factors"::ranr_taper_factors]);
+    }
     float battery_capacity_kwh <- float(ranr_environment["battery_capacity_kwh"]);
     float consumption_kwh_km <- float(ranr_environment["consumption_kwh_km"]);
     float reference_power_kw <- 60.0;
@@ -265,7 +268,7 @@ species charging_station parent:ranr_station_agent {
     list<map<string,unknown>> ranr_active_jobs {
         list<map<string,unknown>> jobs <- [];
         loop ev over:charging_vehicles {
-            jobs << ["port"::ev.ranr_port_id,"at"::0.0,"energy"::ev.ranr_remaining_demand(),"max_kw"::ev.ranr_max_kw,"soc"::ev.battery_level,"requested_total"::ev.requested_energy,"delivered_total"::ev.delivered_energy,"identity"::ev.request_id,"absolute_from"::ranr_service_clock,"absolute_until"::ranr_event_minutes];
+            jobs << ["remaining_q"::ev.ranr_exact_remaining,"port"::ev.ranr_port_id,"at"::0.0,"energy"::ev.ranr_remaining_demand(),"max_kw"::ev.ranr_max_kw,"soc"::ev.battery_level,"requested_total"::ev.requested_energy,"delivered_total"::ev.delivered_energy,"identity"::ev.request_id,"absolute_from"::ranr_service_clock,"absolute_until"::ranr_event_minutes];
         }
         return jobs;
     }
@@ -289,13 +292,14 @@ species charging_station parent:ranr_station_agent {
         float elapsed <- max(0.0,at-ranr_service_clock);
         list<elecar> owners <- copy(charging_vehicles);
         if !empty(owners) and elapsed>0.0 {
-            map<string,unknown> integrated <- world.ranr_service_schedule_clock(ranr_physical_powers(),ranr_active_jobs(),ranr_aggregate_limit(),elapsed,true);
+            map<string,unknown> integrated <- world.ranr_exact_owned_schedule(ranr_physical_powers(),ranr_active_jobs(),ranr_aggregate_limit(),ranr_service_clock,at);
             ranr_integration_audits <- ranr_integration_audits+list<map<string,unknown>>(integrated["state_audit"]);
             list<float> energies <- integrated["delivered"]; list<float> finishes <- integrated["finishes"]; list<float> residuals <- integrated["remaining"];
             loop j from:0 to:length(owners)-1 {
                 elecar ev <- owners[j]; float energy <- energies[j];
                 float active_duration <- finishes[j]>=0.0 ? finishes[j] : elapsed;
                 ev.ranr_service_remaining <- residuals[j];
+                ev.ranr_exact_remaining <- string(list<string>(integrated["remaining_q"])[j]);
                 ev.delivered_energy <- ev.delivered_energy+energy;
                 ev.ranr_lifetime_charged_kwh <- ev.ranr_lifetime_charged_kwh+energy;
                 ev.battery_level <- ev.battery_level+100.0*energy/battery_capacity_kwh;
@@ -307,7 +311,7 @@ species charging_station parent:ranr_station_agent {
                 ranr_busy_port_minutes <- ranr_busy_port_minutes+busy; ranr_station_busy_minutes <- ranr_station_busy_minutes+busy;
                 ev.ranr_last_integrated <- at;
                 if finishes[j]>=0.0 {
-                    ev.service_finish <- ranr_service_clock+finishes[j]; ev.completion_pending <- true;
+                    ev.service_finish <- list<float>(integrated["finishes_absolute"])[j]; ev.completion_pending <- true;
                     ask ev { do stop_charging; }
                 }
             }
@@ -320,6 +324,7 @@ species charging_station parent:ranr_station_agent {
 
 // Electric vehicles and their charging-session lifecycle.
 species elecar parent: vehicle {
+    string ranr_exact_remaining <- "";
     bool is_ev <- true;
     float vehicle_length <- 4.5 #m;
     int num_lanes_occupied <- 1;
@@ -438,6 +443,7 @@ species elecar parent: vehicle {
     }
 
     action begin_request {
+        ranr_exact_remaining <- "";
         if needs_charging { return nil; }
 
         assert reference_efficiency > 0.0 and reference_efficiency <= 1.0 and reference_power_kw > 0.0;
