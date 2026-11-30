@@ -107,6 +107,7 @@ global {
         return result;
     }
     map<string,unknown> ranr_estimate(map<string,unknown> supplied_snapshot,map<string,unknown> observation,map<string,unknown> request) {
+        assert !ranr_stratified_priors or ranr_compiled_estimate;
         float started <- machine_time;
         if !("snapshots" in observation.keys) { observation <- ranr_record(observation); observation["origin"] <- supplied_snapshot["issued"]; }
         string cache_key <- to_json([observation,request,ranr_method,ranr_horizon,ranr_assumed_defer,ranr_assumed_compliance,ranr_samples,ranr_response_prior,ranr_calibration_source,ranr_arrival_probability,step,ranr_prediction_physical_clock,ranr_incremental_externality]);
@@ -114,6 +115,7 @@ global {
         if ranr_compiled_estimate {
             map<string,unknown> output <- ranr_kernel_estimate(["snapshot"::supplied_snapshot,"observation"::observation,"request"::request,
                 "samples"::ranr_samples,"method"::ranr_method,"priors"::ranr_priors_by_sid,
+                "stratified_priors"::ranr_stratified_priors,"report_prior_counts"::ranr_prior_sampling_diagnostics,
                 "scenario_cache"::ranr_scenario_cache,"reuse"::ranr_reuse_scenarios,"release_fractions"::ranr_release_fractions,
                 "energy_fractions"::ranr_energy_fractions,"seed"::(ranr_master_seed>=0.0 ? ranr_master_seed : float(seed)),
                 "step"::step,"physical_forecast_clearance"::ranr_prediction_physical_clock,"incremental_externality"::ranr_incremental_externality,"efficiency"::charge_efficiency,"capacity"::float(ranr_environment["battery_capacity_kwh"]),
@@ -128,7 +130,9 @@ global {
             ranr_externality_ms <- ranr_externality_ms+float(output["externality_ms"]);
             ranr_paired_schedule_ms <- ranr_paired_schedule_ms+float(output["paired_schedule_ms"]);
             ranr_prediction_ms <- ranr_prediction_ms+machine_time-started;
-            return output["result"];
+            map<string,unknown> result <- output["result"];
+            if ranr_prior_sampling_diagnostics { result["prior_draw_counts"] <- output["prior_counts"]; }
+            return result;
         }
         list<float> waits <- []; list<float> externalities <- []; list<float> charges <- []; list<float> workloads <- [];
         int sid <- int(supplied_snapshot["sid"]); int entity <- int(request["key"]);

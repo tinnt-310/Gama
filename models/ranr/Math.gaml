@@ -7,6 +7,8 @@ global {
     bool ranr_compiled_scheduler <- true;
     bool ranr_compiled_future <- true;
     bool ranr_compiled_estimate <- true;
+    bool ranr_stratified_priors <- false; // Experimental variance reduction; no production adoption.
+    bool ranr_prior_sampling_diagnostics <- false;
     // Opt-in research hypothesis only; default preserves registered forecasts.
     bool ranr_prediction_physical_clock <- false;
     // Experimental shared-prefix queue DES; default preserves the registered kernel.

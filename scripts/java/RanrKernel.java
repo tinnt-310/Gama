@@ -452,6 +452,17 @@ public final class RanrKernel {
         return new Shadow(waits,services,sum(scope,waits));
     }
 
+    /** Independently keyed Fisher-Yates block; each complete block visits every prior once. */
+    public static int[] stratifiedPriorPermutation(double seed,int entity,int block,int size) {
+        if(size<=0 || block<0)throw new IllegalArgumentException("Invalid prior sampling block");
+        int[] permutation=new int[size];for(int j=0;j<size;j++)permutation[j]=j;
+        for(int j=size-1;j>0;j--) {
+            int chosen=Math.min(j,(int)(uniform(seed,1320,entity,block*size+j)*(j+1)));
+            int previous=permutation[j];permutation[j]=permutation[chosen];permutation[chosen]=previous;
+        }
+        return permutation;
+    }
+
     @operator(value={"ranr_kernel_estimate"}, can_be_const=false,
               type=IType.MAP,index_type=IType.STRING,content_type=IType.NONE)
     public static IMap<String,Object> estimate(IScope scope,IMap<String,Object> payload) {
@@ -467,12 +478,22 @@ public final class RanrKernel {
         double[] waits=new double[samples],externalities=new double[samples],charges=new double[samples],workloads=new double[samples];
         ContextMemo memo=new ContextMemo(map(payload.get("response_prior")),get(payload,"defer",.05),get(payload,"comply",.6));
         int generations=0,futureCalls=0,queueCalls=0,congested=0;long externalNanos=0,pairedNanos=0;
+        boolean stratify=Boolean.TRUE.equals(payload.get("stratified_priors"));
+        boolean reportCounts=Boolean.TRUE.equals(payload.get("report_prior_counts"));
+        int[] permutation=null,priorCounts=null;int priorBlock=-1;
         for(int sample=0;sample<samples;sample++) {
             Map<?,?> snapshot=supplied;
             if("prior".equals(snapshot.get("source"))) {
                 List<?> pool=priors.containsKey(sid)?values(priors.get(sid)):Collections.emptyList();
                 if(!pool.isEmpty()) {
-                    IMap<String,Object> current=record(map(pool.get(Math.min(pool.size()-1,(int)(uniform(seed,320,entity,sample)*pool.size())))));
+                    int selectedPrior;
+                    if(stratify) {
+                        int block=sample/pool.size();
+                        if(block!=priorBlock){permutation=stratifiedPriorPermutation(seed,entity,block,pool.size());priorBlock=block;}
+                        selectedPrior=permutation[sample%pool.size()];
+                    } else selectedPrior=Math.min(pool.size()-1,(int)(uniform(seed,320,entity,sample)*pool.size()));
+                    if(reportCounts){if(priorCounts==null)priorCounts=new int[pool.size()];priorCounts[selectedPrior]++;}
+                    IMap<String,Object> current=record(map(pool.get(selectedPrior)));
                     current.put("issued",observation.get("at"));current.put("source","prior");snapshot=current;
                 }
             }
@@ -554,7 +575,9 @@ public final class RanrKernel {
         result.put("source",method.equals("No-Prediction")?"snapshot_fifo_zero":supplied.get("source"));
         IMap<String,Object> output=GamaMapFactory.create(Types.STRING,Types.NO_TYPE);
         output.put("result",result);output.put("queue_calls",queueCalls);output.put("future_calls",futureCalls);
-        output.put("generations",generations);output.put("paired_schedule_ms",pairedNanos/1e6);output.put("externality_ms",externalNanos/1e6);return output;
+        output.put("generations",generations);output.put("paired_schedule_ms",pairedNanos/1e6);output.put("externality_ms",externalNanos/1e6);
+        if(reportCounts){IList<Integer> counts=GamaListFactory.create(Types.INT);if(priorCounts!=null)for(int value:priorCounts)counts.add(value);output.put("prior_counts",counts);}
+        return output;
     }
 
     private static double uniform(double master,int domain,int entity,int draw) {
