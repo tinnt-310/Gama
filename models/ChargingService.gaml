@@ -285,7 +285,7 @@ species charging_station parent:ranr_station_agent {
         do reconcile_sessions;
         float elapsed <- max(0.0,at-ranr_service_clock);
         list<elecar> owners <- copy(charging_vehicles);
-        if !empty(owners) and elapsed>1e-10 {
+        if !empty(owners) and elapsed>0.0 {
             map<string,unknown> integrated <- world.ranr_service_schedule(ranr_physical_powers(),ranr_active_jobs(),ranr_aggregate_limit(),elapsed);
             list<float> energies <- integrated["delivered"]; list<float> finishes <- integrated["finishes"];
             loop j from:0 to:length(owners)-1 {

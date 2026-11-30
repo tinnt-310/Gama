@@ -287,7 +287,7 @@ public final class RanrKernel {
         }
         /** Left limit: integrate to the fork, defer cancellations/arrivals there. */
         void advance(double boundary) {
-            while(!terminal && clock<Math.min(until,boundary)-1e-10 && iterations<100000) {
+            while(!terminal && clock<Math.min(until,boundary)-(physical?0.0:1e-10) && iterations<100000) {
                 iterations++;
                 for(int j:cancellable)if(finishes[j]<0.0 && clock>=stop[j]-1e-9) {
                     finishes[j]=clock;unfinishedCount--;
@@ -791,7 +791,7 @@ public final class RanrKernel {
         double clock=0; int iterations=0, nextArrival=0, unfinishedCount=0, energyCount=0;
         for(int j=0;j<n;j++){if(finishes[j]<0.0)unfinishedCount++;if(remaining[j]>1e-9)energyCount++;}
         ReadyQueue ready=new ReadyQueue(n);double[] rates=new double[ports];
-        while(n>0 && clock<until-1e-10 && iterations<100000) {
+        while(n>0 && clock<until-(physicalClearance?0.0:1e-10) && iterations<100000) {
             iterations++;
             for(int j:cancellable) if(finishes[j]<0.0 && clock>=stop[j]-1e-9) {
                 finishes[j]=clock;unfinishedCount--;

@@ -151,7 +151,7 @@ global {
             }
             loop station over:ranr_stations where (!empty(each.charging_vehicles)) {
                 map<string,unknown> forecast <- ranr_service_schedule(station.ranr_physical_powers(),station.ranr_active_jobs(),station.ranr_aggregate_limit(),seconds/60.0);
-                loop finish over:list<float>(forecast["finishes"]) where (each>1e-10) { seconds <- min(seconds,finish*60.0); }
+                loop finish over:list<float>(forecast["finishes"]) where (each>0.0) { seconds <- min(seconds,finish*60.0); }
             }
             assert seconds>0.0 and seconds<=1.0;
             loop v over:actors {

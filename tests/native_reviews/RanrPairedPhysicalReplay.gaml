@@ -50,6 +50,10 @@ global {
     }
     init {
         assert file_exists(replay_input);
+        // Positive duration must conserve charge even far below the old time cutoff.
+        map<string,unknown> tiny <- ranr_service_schedule([60.0],[["port"::0,"at"::0.0,"energy"::1.0,"max_kw"::60.0,"soc"::20.0]],60.0,1e-12);
+        assert float(list<float>(tiny["delivered"])[0])>0.0;
+        assert float(list<float>(tiny["finishes"])[0])<0.0;
         map<string,unknown> batch <- json_file(replay_input).contents;
         loop trial over:list<map<string,unknown>>(batch["trials"]) {
         specification <- trial;
@@ -81,7 +85,7 @@ global {
                 if operation_cursor<length(operations) { next_at <- min(next_at,float(operations[operation_cursor]["at"])); }
                 loop station over:list<charging_station>(charging_station) where (!empty(each.charging_vehicles)) {
                     map<string,unknown> forecast <- ranr_service_schedule(station.ranr_physical_powers(),station.ranr_active_jobs(),station.ranr_aggregate_limit(),next_at-at);
-                    loop finish over:list<float>(forecast["finishes"]) where (each>1e-10) { next_at <- min(next_at,at+finish); }
+                    loop finish over:list<float>(forecast["finishes"]) where (each>0.0) { next_at <- min(next_at,at+finish); }
                 }
                 assert next_at>at and next_at<=10080.0;
                 at <- next_at;
@@ -98,6 +102,10 @@ global {
         // FIFO refill and stable arrival/cancellation operations, as Runtime does.
         do trace_snapshot("before_service",at);
         ask charging_station { do ranr_advance_service(at); }
+        if (specification contains_key "probe_at") and at=float(specification["probe_at"]) {
+            paired_replay_ev probe <- first(paired_replay_ev);
+            assert probe!=nil and probe.delivered_energy>0.0 and probe.delivered_energy<probe.requested_energy;
+        }
         do trace_snapshot("after_service",at);
         loop while:operation_cursor<length(operations) and float(operations[operation_cursor]["at"])<=at and operations[operation_cursor]["operation"]="capacity" {
             map<string,unknown> change <- operations[operation_cursor]; operation_cursor <- operation_cursor+1;
