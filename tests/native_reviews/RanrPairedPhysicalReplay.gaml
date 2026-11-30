@@ -14,9 +14,25 @@ global {
     map<string,unknown> statuses <- [];
     map<string,unknown> terminals <- [];
     int replay_identity <- 0;
+    bool capture_trace <- false;
+    list<map<string,unknown>> trace_rows <- [];
+    map<string,unknown> starts <- [];
+    action trace_snapshot(string phase,float at) {
+        if capture_trace {
+            loop station over:list<charging_station>(charging_station) {
+                trace_rows << ["phase"::phase,"at"::at,"station"::station.ranr_sid,
+                    "clock"::station.ranr_service_clock,"powers"::station.ranr_physical_powers(),
+                    "active"::(station.charging_vehicles collect ["key"::paired_replay_ev(each).replay_key,
+                        "port"::each.ranr_port_id,"requested"::each.requested_energy,"delivered"::each.delivered_energy,
+                        "pending"::each.completion_pending,"finish"::each.service_finish]),
+                    "queued"::(station.waiting_queue collect paired_replay_ev(each).replay_key)];
+            }
+        }
+    }
     action record_event(elecar ev,string event_type) {
         paired_replay_ev actor <- paired_replay_ev(ev);
         if event_type="service_started" {
+            starts[actor.replay_key] <- ["at"::ev.service_start,"port"::ev.ranr_port_id,"rate"::ev.charge_port_rate];
             waits[actor.replay_key] <- ev.waiting_time;
             statuses[actor.replay_key] <- "started";
         }
@@ -33,7 +49,14 @@ global {
     }
     init {
         assert file_exists(replay_input);
-        specification <- json_file(replay_input).contents;
+        map<string,unknown> batch <- json_file(replay_input).contents;
+        loop trial over:list<map<string,unknown>>(batch["trials"]) {
+        specification <- trial;
+        replay_output <- string(trial["output"]);
+        capture_trace <- bool(trial["capture_trace"]);
+        trace_rows <- []; starts <- []; waits <- []; statuses <- []; terminals <- [];
+        operation_cursor <- 0; replay_done <- false; replay_identity <- 0;
+        ranr_physical_event_at <- -1.0;
         operations <- specification["operations"];
         charge_efficiency <- float(specification["charge_efficiency"]);
         battery_capacity_kwh <- float(specification["battery_capacity_kwh"]);
@@ -60,13 +83,18 @@ global {
                 at <- next_at;
             }
         }
+        ask charging_station { do die; }
+        assert empty(charging_station) and empty(paired_replay_ev);
+        }
         ranr_physical_event_at <- -1.0;
     }
     action replay_boundary(float at) {
         ranr_physical_event_at <- at;
         // Settle old power through t, then apply all capacity changes at t before
         // FIFO refill and stable arrival/cancellation operations, as Runtime does.
+        do trace_snapshot("before_service",at);
         ask charging_station { do ranr_advance_service(at); }
+        do trace_snapshot("after_service",at);
         loop while:operation_cursor<length(operations) and float(operations[operation_cursor]["at"])<=at and operations[operation_cursor]["operation"]="capacity" {
             map<string,unknown> change <- operations[operation_cursor]; operation_cursor <- operation_cursor+1;
             ask charging_station[int(change["station_index"])] {
@@ -98,9 +126,10 @@ global {
                 }
             }
         }
+        do trace_snapshot("after_operations",at);
         ask paired_replay_ev where (each.session_state in ["completed","abandoned"]) { do die; }
         if operation_cursor=length(operations) and empty(paired_replay_ev) {
-            save ["waits"::waits,"statuses"::statuses,"terminals"::terminals,"finished_min"::at,
+            save ["starts"::starts,"trace"::trace_rows,"waits"::waits,"statuses"::statuses,"terminals"::terminals,"finished_min"::at,
                 "input_identity"::specification["input_identity"]] to:replay_output format:"json";
             replay_done <- true;
             write "RANR_PAIRED_PHYSICAL_REPLAY_PASS jobs="+length(waits)+" finished_min="+at;
