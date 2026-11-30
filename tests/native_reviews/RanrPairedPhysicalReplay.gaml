@@ -3,6 +3,7 @@ import "../../models/ChargingService.gaml"
 global {
     geometry shape <- rectangle(100,100);
     float step <- 60.0;
+    bool ranr_coupled_physics <- true;
     string replay_input <- "";
     string replay_output <- "";
     map<string,unknown> specification <- [];
@@ -42,11 +43,26 @@ global {
                 port_60::int(counts["60"]),port_30::int(counts["30"]),port_11::int(counts["11"]),
                 ranr_station_limit_kw::float(item["aggregate_kw"])];
         }
+        float at <- 0.0;
+        loop while:!replay_done {
+            do replay_boundary(at);
+            if !replay_done {
+                float next_at <- (floor((at*60.0+1e-8))+1.0)/60.0;
+                if operation_cursor<length(operations) { next_at <- min(next_at,float(operations[operation_cursor]["at"])); }
+                loop station over:list<charging_station>(charging_station) where (!empty(each.charging_vehicles)) {
+                    map<string,unknown> forecast <- ranr_service_schedule(station.ranr_physical_powers(),station.ranr_active_jobs(),station.ranr_aggregate_limit(),next_at-at);
+                    loop finish over:list<float>(forecast["finishes"]) where (each>1e-10) { next_at <- min(next_at,at+finish); }
+                }
+                assert next_at>at and next_at<=10080.0;
+                at <- next_at;
+            }
+        }
+        ranr_physical_event_at <- -1.0;
     }
-    reflex physical_replay when:!replay_done {
-        float at <- time/60.0;
+    action replay_boundary(float at) {
+        ranr_physical_event_at <- at;
         ask charging_station { do ranr_advance_service(at); do process_queue; }
-        loop while:operation_cursor<length(operations) and float(operations[operation_cursor]["at"])<=at+1e-9 {
+        loop while:operation_cursor<length(operations) and float(operations[operation_cursor]["at"])<=at {
             map<string,unknown> item <- operations[operation_cursor]; operation_cursor <- operation_cursor+1;
             string identity <- string(item["identity"]);
             if item["operation"]="arrival" {
