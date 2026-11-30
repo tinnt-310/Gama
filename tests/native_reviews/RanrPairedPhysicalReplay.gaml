@@ -85,7 +85,7 @@ global {
                 if operation_cursor<length(operations) { next_at <- min(next_at,float(operations[operation_cursor]["at"])); }
                 loop station over:list<charging_station>(charging_station) where (!empty(each.charging_vehicles)) {
                     map<string,unknown> forecast <- ranr_service_schedule_clock(station.ranr_physical_powers(),station.ranr_active_jobs(),station.ranr_aggregate_limit(),next_at-at,true);
-                    loop finish over:list<float>(forecast["finishes"]) where (each>0.0) { next_at <- min(next_at,at+finish); }
+                    loop finish over:list<float>(forecast["finishes"]) where (each>1e-10) { next_at <- min(next_at,at+finish); }
                 }
                 assert next_at>at and next_at<=10080.0;
                 at <- next_at;
