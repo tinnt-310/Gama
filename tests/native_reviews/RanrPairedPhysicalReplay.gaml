@@ -60,6 +60,30 @@ global {
             "aggregate"::60.0,"until"::(1.0-1e-12),"taper_soc"::[0.0,100.0],"taper_factors"::[1.0,1.0],"physical_clearance"::true]);
         assert float(list<float>(residual["remaining"])[0])>0.0;
         assert float(list<float>(residual["finishes"])[0])<0.0;
+        // Public totals can be equal while the authoritative kernel remainder is positive.
+        ranr_physical_event_at <- 0.0;
+        create charging_station with:[location::{0,0},port_60::1,ranr_sid::0] { world.replay_stations[0] <- self; }
+        create paired_replay_ev with:[location::{0,0},battery_level::20.0,requested_energy::1.0,replay_key::"residual_probe"] {
+            ranr_demand_key <- 0; do begin_request;
+            current_station <- world.replay_stations[0]; do start_charging;
+            delivered_energy <- requested_energy;
+            ranr_service_remaining <- 3.0357660829594124e-18;
+        }
+        charging_station probe_station <- replay_stations[0];
+        ask probe_station {
+            do process_queue;
+            assert length(charging_vehicles)=1;
+            assert charging_vehicles[0].ranr_remaining_demand()>0.0;
+            assert float(ranr_active_jobs()[0]["energy"])>0.0;
+            do ranr_capture(0.0);
+            assert float(list<map<string,unknown>>(ranr_local_snapshot["busy"])[0]["energy"])>0.0;
+        }
+        ranr_physical_event_at <- 0.001;
+        ask probe_station { do ranr_advance_service(0.001); assert empty(charging_vehicles); }
+        assert statuses["residual_probe"]="completed";
+        ask paired_replay_ev { do die; }
+        ask charging_station { do die; }
+        write "PERSISTENT_RESIDUAL_STATE_ASSERTIONS_PASS";
         map<string,unknown> batch <- json_file(replay_input).contents;
         loop trial over:list<map<string,unknown>>(batch["trials"]) {
         specification <- trial;

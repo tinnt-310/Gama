@@ -151,12 +151,14 @@ species charging_station parent:ranr_station_agent {
             float fraction <- ev.requested_energy/ranr_energy_width-floor(ev.requested_energy/ranr_energy_width);
             ranr_energy_observed_fractions << fraction;
         }
+        // Initialize once from arrival demand; retain native remainders across service boundaries.
+        ev.ranr_service_remaining <- max(0.0,ev.requested_energy-ev.delivered_energy);
         ev.arrival_time <- ranr_event_minutes;
         ranr_arrival_times << ev.arrival_time;
         // The EV deliberately presents its protocol token on physical arrival.
         if ev.ranr_token!="" {
             do ranr_resolve(ev.ranr_token,"arrived",ev.arrival_time);
-            map<string,unknown> resolution <- world.ranr_record(ranr_resolutions[ev.ranr_token]); resolution["energy"] <- max(0.0,ev.requested_energy-ev.delivered_energy); resolution["max_kw"] <- ev.ranr_max_kw; resolution["deadline"] <- ev.ranr_deadline_at; ranr_resolutions[ev.ranr_token] <- resolution;
+            map<string,unknown> resolution <- world.ranr_record(ranr_resolutions[ev.ranr_token]); resolution["energy"] <- ev.ranr_remaining_demand(); resolution["max_kw"] <- ev.ranr_max_kw; resolution["deadline"] <- ev.ranr_deadline_at; ranr_resolutions[ev.ranr_token] <- resolution;
         }
         else { ranr_anonymous_arrivals << ev.arrival_time; }
         observed_arrivals << ["at"::ev.arrival_time,"energy"::ev.requested_energy];
@@ -175,7 +177,7 @@ species charging_station parent:ranr_station_agent {
         if waiting_queue=nil { write "NIL_QUEUE "+self+" "+species(self); assert false; }
         do reconcile_sessions;
         // Exact zero remaining demand must not retain physical port ownership.
-        loop ev over:copy(charging_vehicles) where (each.requested_energy=each.delivered_energy) {
+        loop ev over:copy(charging_vehicles) where (each.ranr_remaining_demand()=0.0) {
             ev.service_finish <- max(ev.service_start,ranr_service_clock);
             ev.completion_pending <- true;
             ask ev { do stop_charging; }
@@ -201,7 +203,7 @@ species charging_station parent:ranr_station_agent {
             total_waiting_time <- total_waiting_time + ev.waiting_time;
             physical_sessions[ev.request_id] <- world.session_snapshot(ev);
             ask world { do record_event(ev, "service_started"); }
-            if ev.requested_energy=ev.delivered_energy {
+            if ev.ranr_remaining_demand()=0.0 {
                 ev.service_finish <- ev.service_start;
                 ev.completion_pending <- true;
                 ask ev { do stop_charging; }
@@ -231,7 +233,7 @@ species charging_station parent:ranr_station_agent {
         }
         loop ev over: charging_vehicles {
             powers << (ranr_operational and !(ev.ranr_port_id in ranr_failed_ports) ? float(ev.charge_port_rate)*ranr_capacity_factor : 0.0);
-            float remaining <- max(0.0,ev.requested_energy-ev.delivered_energy);
+            float remaining <- ev.ranr_remaining_demand();
             busy << ["port"::(length(powers)-1),"physical_port"::ev.ranr_port_id,"at"::0.0,"energy"::remaining,"max_kw"::ev.ranr_max_kw,"soc"::ev.battery_level,"token"::ev.ranr_token,"service_until"::1e100];
             float live_power <- ranr_operational and !(ev.ranr_port_id in ranr_failed_ports) ? min(float(ev.charge_port_rate)*ranr_capacity_factor,ev.ranr_max_kw) : 0.0;
             float release <- live_power>0.0 ? (step/60.0)*ceil((60.0*remaining/(charge_efficiency*live_power))/(step/60.0)-1e-10) : 1e100;
@@ -241,7 +243,7 @@ species charging_station parent:ranr_station_agent {
         }
         list<map> queue <- [];
         loop ev over: waiting_queue {
-            float energy <- max(0.0,ev.requested_energy-ev.delivered_energy);
+            float energy <- ev.ranr_remaining_demand();
             float lo <- ranr_energy_width>0.0 ? ranr_energy_width*floor(energy/ranr_energy_width) : energy;
             if ranr_calibrating and at>=ranr_warmup and ranr_energy_width>0.0 { ranr_energy_observed_fractions << (energy-lo)/ranr_energy_width; }
             queue << ["low"::energy,"high"::energy,"max_kw"::ev.ranr_max_kw,"soc"::ev.battery_level,"token"::ev.ranr_token,"service_until"::1e100];
@@ -263,16 +265,16 @@ species charging_station parent:ranr_station_agent {
     list<map<string,unknown>> ranr_active_jobs {
         list<map<string,unknown>> jobs <- [];
         loop ev over:charging_vehicles {
-            jobs << ["port"::ev.ranr_port_id,"at"::0.0,"energy"::max(0.0,ev.requested_energy-ev.delivered_energy),"max_kw"::ev.ranr_max_kw,"soc"::ev.battery_level,"requested_total"::ev.requested_energy,"delivered_total"::ev.delivered_energy,"identity"::ev.request_id,"absolute_from"::ranr_service_clock,"absolute_until"::ranr_event_minutes];
+            jobs << ["port"::ev.ranr_port_id,"at"::0.0,"energy"::ev.ranr_remaining_demand(),"max_kw"::ev.ranr_max_kw,"soc"::ev.battery_level,"requested_total"::ev.requested_energy,"delivered_total"::ev.delivered_energy,"identity"::ev.request_id,"absolute_from"::ranr_service_clock,"absolute_until"::ranr_event_minutes];
         }
         return jobs;
     }
     action ranr_measure_pressure {
-        float energy <- sum(waiting_queue collect max(0.0,each.requested_energy-each.delivered_energy));
+        float energy <- sum(waiting_queue collect each.ranr_remaining_demand());
         ranr_pressure <- 0.0;
         if energy>1e-9 {
             list<map<string,unknown>> jobs <- ranr_active_jobs();
-            loop ev over:waiting_queue { jobs << ["at"::0.0,"energy"::max(0.0,ev.requested_energy-ev.delivered_energy),"max_kw"::ev.ranr_max_kw,"soc"::ev.battery_level]; }
+            loop ev over:waiting_queue { jobs << ["at"::0.0,"energy"::ev.ranr_remaining_demand(),"max_kw"::ev.ranr_max_kw,"soc"::ev.battery_level]; }
             float backlog <- sum(jobs collect float(each["energy"]));
             map<string,unknown> forecast <- world.ranr_service_schedule_clock(ranr_physical_powers(),jobs,ranr_aggregate_limit(),1e6,ranr_coupled_physics);
             float effective <- bool(forecast["cleared"]) and float(forecast["duration"])>1e-9 ? backlog*60.0/float(forecast["duration"]) : 0.0;
@@ -289,10 +291,11 @@ species charging_station parent:ranr_station_agent {
         if !empty(owners) and elapsed>0.0 {
             map<string,unknown> integrated <- world.ranr_service_schedule_clock(ranr_physical_powers(),ranr_active_jobs(),ranr_aggregate_limit(),elapsed,true);
             ranr_integration_audits <- ranr_integration_audits+list<map<string,unknown>>(integrated["state_audit"]);
-            list<float> energies <- integrated["delivered"]; list<float> finishes <- integrated["finishes"];
+            list<float> energies <- integrated["delivered"]; list<float> finishes <- integrated["finishes"]; list<float> residuals <- integrated["remaining"];
             loop j from:0 to:length(owners)-1 {
                 elecar ev <- owners[j]; float energy <- energies[j];
                 float active_duration <- finishes[j]>=0.0 ? finishes[j] : elapsed;
+                ev.ranr_service_remaining <- residuals[j];
                 ev.delivered_energy <- ev.delivered_energy+energy;
                 ev.ranr_lifetime_charged_kwh <- ev.ranr_lifetime_charged_kwh+energy;
                 ev.battery_level <- ev.battery_level+100.0*energy/battery_capacity_kwh;
@@ -385,6 +388,11 @@ species elecar parent: vehicle {
     string session_state <- "idle";
     float requested_energy <- 0.0;
     float delivered_energy <- 0.0;
+    // Negative means no physical arrival yet; never reconstruct an integrated residual.
+    float ranr_service_remaining <- -1.0;
+    float ranr_remaining_demand {
+        return ranr_service_remaining>=0.0 ? ranr_service_remaining : max(0.0,requested_energy-delivered_energy);
+    }
     float request_time <- -1.0;
     float commit_time <- -1.0;
     float assigned_eta <- -1.0;
@@ -452,6 +460,7 @@ species elecar parent: vehicle {
         service_finish <- -1.0;
         completion_pending <- false;
         delivered_energy <- 0.0;
+        ranr_service_remaining <- -1.0;
         workload <- 60.0 * requested_energy / (reference_efficiency * reference_power_kw);
         waiting_time <- 0.0;
         charging_time <- 0.0;
