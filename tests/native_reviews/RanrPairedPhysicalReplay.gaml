@@ -14,6 +14,7 @@ global {
     map<string,unknown> statuses <- [];
     map<string,unknown> terminals <- [];
     int replay_identity <- 0;
+    map<int,charging_station> replay_stations <- [];
     bool capture_trace <- false;
     list<map<string,unknown>> trace_rows <- [];
     map<string,unknown> starts <- [];
@@ -54,6 +55,7 @@ global {
         specification <- trial;
         replay_output <- string(trial["output"]);
         capture_trace <- bool(trial["capture_trace"]);
+        replay_stations <- [];
         trace_rows <- []; starts <- []; waits <- []; statuses <- []; terminals <- [];
         operation_cursor <- 0; replay_done <- false; replay_identity <- 0;
         ranr_physical_event_at <- -1.0;
@@ -67,7 +69,9 @@ global {
             create charging_station with:[location::{0,0},ranr_sid::int(item["index"]),
                 port_250::int(counts["250"]),port_180::int(counts["180"]),port_150::int(counts["150"]),
                 port_60::int(counts["60"]),port_30::int(counts["30"]),port_11::int(counts["11"]),
-                ranr_station_limit_kw::float(item["aggregate_kw"])];
+                ranr_station_limit_kw::float(item["aggregate_kw"])] {
+                world.replay_stations[ranr_sid] <- self;
+            }
         }
         float at <- 0.0;
         loop while:!replay_done {
@@ -97,7 +101,7 @@ global {
         do trace_snapshot("after_service",at);
         loop while:operation_cursor<length(operations) and float(operations[operation_cursor]["at"])<=at and operations[operation_cursor]["operation"]="capacity" {
             map<string,unknown> change <- operations[operation_cursor]; operation_cursor <- operation_cursor+1;
-            ask charging_station[int(change["station_index"])] {
+            ask replay_stations[int(change["station_index"])] {
                 ranr_operational <- bool(change["operational"]);
                 ranr_capacity_factor <- float(change["factor"]);
                 ranr_failed_ports <- list<int>(change["failed_ports"]);
@@ -112,7 +116,7 @@ global {
                     requested_energy::float(item["energy"]),replay_key::identity] {
                     ranr_demand_key <- world.replay_identity; world.replay_identity <- world.replay_identity+1;
                     ranr_max_kw <- float(item["max_kw"]); do begin_request;
-                    current_station <- charging_station[int(item["station_index"])]; do start_charging;
+                    current_station <- world.replay_stations[int(item["station_index"])]; do start_charging;
                 }
             } else {
                 assert item["operation"]="cancel";
