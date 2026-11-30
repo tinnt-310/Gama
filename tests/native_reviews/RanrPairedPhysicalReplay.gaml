@@ -74,7 +74,13 @@ global {
                 }
             } else {
                 paired_replay_ev actor <- first(paired_replay_ev where (each.replay_key=identity));
-                if actor!=nil and actor.needs_charging { ask actor { do cancel_request("abandoned"); } }
+                if actor!=nil and actor.needs_charging {
+                    charging_station released_station <- actor.current_station;
+                    ask actor { do cancel_request("abandoned"); }
+                    // Cancellation is an exact service boundary: refill existing FIFO
+                    // before the next stable operation at this same timestamp.
+                    if released_station!=nil { ask released_station { do process_queue; } }
+                }
             }
         }
         ask paired_replay_ev where (each.session_state in ["completed","abandoned"]) { do die; }
