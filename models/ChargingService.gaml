@@ -3,7 +3,7 @@ import "ranr/Policy.gaml"
 
 global {
     map<string,unknown> ranr_exact_owned_schedule(list<float> powers,list<map<string,unknown>> jobs,float aggregate_kw,float begin_at,float end_at) {
-        return ranr_kernel_schedule(["exact_owned_physics"::true,"powers"::powers,"jobs"::jobs,"aggregate"::aggregate_kw,"absolute_begin"::begin_at,"absolute_end"::end_at,"efficiency"::charge_efficiency,"taper_factors"::ranr_taper_factors]);
+        return ranr_kernel_schedule(["exact_owned_physics"::true,"powers"::powers,"jobs"::jobs,"aggregate"::aggregate_kw,"absolute_begin"::begin_at,"absolute_end"::end_at,"efficiency"::charge_efficiency,"taper_factors"::ranr_taper_factors,"taper_soc"::ranr_taper_soc,"capacity"::battery_capacity_kwh]);
     }
     float battery_capacity_kwh <- float(ranr_environment["battery_capacity_kwh"]);
     float consumption_kwh_km <- float(ranr_environment["consumption_kwh_km"]);
@@ -268,7 +268,7 @@ species charging_station parent:ranr_station_agent {
     list<map<string,unknown>> ranr_active_jobs {
         list<map<string,unknown>> jobs <- [];
         loop ev over:charging_vehicles {
-            jobs << ["remaining_q"::ev.ranr_exact_remaining,"port"::ev.ranr_port_id,"at"::0.0,"energy"::ev.ranr_remaining_demand(),"max_kw"::ev.ranr_max_kw,"soc"::ev.battery_level,"requested_total"::ev.requested_energy,"delivered_total"::ev.delivered_energy,"identity"::ev.request_id,"absolute_from"::ranr_service_clock,"absolute_until"::ranr_event_minutes];
+            jobs << ["soc_q"::ev.ranr_exact_soc,"remaining_q"::ev.ranr_exact_remaining,"port"::ev.ranr_port_id,"at"::0.0,"energy"::ev.ranr_remaining_demand(),"max_kw"::ev.ranr_max_kw,"soc"::ev.battery_level,"requested_total"::ev.requested_energy,"delivered_total"::ev.delivered_energy,"identity"::ev.request_id,"absolute_from"::ranr_service_clock,"absolute_until"::ranr_event_minutes];
         }
         return jobs;
     }
@@ -289,15 +289,15 @@ species charging_station parent:ranr_station_agent {
     list<map<string,unknown>> ranr_exact_jobs {
         list<map<string,unknown>> jobs <- ranr_active_jobs();
         loop ev over:waiting_queue {
-            jobs << ["remaining_q"::ev.ranr_exact_remaining,"energy"::ev.ranr_remaining_demand(),"max_kw"::ev.ranr_max_kw,"soc"::ev.battery_level,"identity"::ev.request_id];
+            jobs << ["soc_q"::ev.ranr_exact_soc,"remaining_q"::ev.ranr_exact_remaining,"energy"::ev.ranr_remaining_demand(),"max_kw"::ev.ranr_max_kw,"soc"::ev.battery_level,"identity"::ev.request_id];
         }
         return jobs;
     }
-    action ranr_apply_exact_energy(elecar ev,float energy,float active_duration,float residual,string exact_remaining,float at) {
+    action ranr_apply_exact_energy(elecar ev,float energy,float active_duration,float residual,string exact_remaining,float at,float updated_soc,string exact_soc) {
         ev.ranr_service_remaining <- residual; ev.ranr_exact_remaining <- exact_remaining;
         ev.delivered_energy <- ev.delivered_energy+energy;
         ev.ranr_lifetime_charged_kwh <- ev.ranr_lifetime_charged_kwh+energy;
-        ev.battery_level <- ev.battery_level+100.0*energy/battery_capacity_kwh;
+        ev.battery_level <- updated_soc; ev.ranr_exact_soc <- exact_soc;
         ev.ranr_charge_elapsed <- ev.ranr_charge_elapsed+active_duration;
         ev.charging_time <- ev.charging_time+(energy>1e-12 ? active_duration : 0.0);
         ev.charge_rate <- active_duration>0.0 ? energy*60.0/(charge_efficiency*active_duration) : 0.0;
@@ -314,6 +314,7 @@ species charging_station parent:ranr_station_agent {
         if !empty(cohort) and at>ranr_service_clock {
             map<string,unknown> integrated <- world.ranr_exact_owned_schedule(ranr_physical_powers(),ranr_exact_jobs(),ranr_aggregate_limit(),ranr_service_clock,at);
             list<float> energies <- integrated["delivered"]; list<float> residuals <- integrated["remaining"];
+            list<float> updated_soc <- integrated["soc"]; list<string> exact_soc <- integrated["soc_q"];
             list<string> exact_remaining <- integrated["remaining_q"]; list<float> durations <- integrated["services"];
             list<int> applied <- [];
             float saved_context <- world.ranr_physical_event_at;
@@ -325,7 +326,7 @@ species charging_station parent:ranr_station_agent {
                     assert ev.session_state="charging" and ev.ranr_port_id=int(exact_transition["port"]);
                 } else {
                     assert ev.session_state="charging";
-                    do ranr_apply_exact_energy(ev,energies[j],durations[j],residuals[j],exact_remaining[j],at);
+                    do ranr_apply_exact_energy(ev,energies[j],durations[j],residuals[j],exact_remaining[j],at,updated_soc[j],exact_soc[j]);
                     applied << j;
                     ev.service_finish <- float(exact_transition["at"]); ev.completion_pending <- true;
                     ask ev { do stop_charging; }
@@ -335,7 +336,7 @@ species charging_station parent:ranr_station_agent {
             loop j from:0 to:length(cohort)-1 {
                 elecar ev <- cohort[j];
                 if !(j in applied) and ev.session_state="charging" {
-                    do ranr_apply_exact_energy(ev,energies[j],durations[j],residuals[j],exact_remaining[j],at);
+                    do ranr_apply_exact_energy(ev,energies[j],durations[j],residuals[j],exact_remaining[j],at,updated_soc[j],exact_soc[j]);
                 }
             }
         }
@@ -348,6 +349,7 @@ species charging_station parent:ranr_station_agent {
 // Electric vehicles and their charging-session lifecycle.
 species elecar parent: vehicle {
     string ranr_exact_remaining <- "";
+    string ranr_exact_soc <- "";
     bool is_ev <- true;
     float vehicle_length <- 4.5 #m;
     int num_lanes_occupied <- 1;
@@ -466,6 +468,7 @@ species elecar parent: vehicle {
     }
 
     action begin_request {
+        ranr_exact_soc <- "";
         ranr_exact_remaining <- "";
         if needs_charging { return nil; }
 
