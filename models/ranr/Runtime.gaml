@@ -150,7 +150,7 @@ global {
                 seconds <- min(seconds,float(outage["at"])*60.0-begin);
             }
             loop station over:ranr_stations where (!empty(each.charging_vehicles)) {
-                map<string,unknown> forecast <- ranr_service_schedule(station.ranr_physical_powers(),station.ranr_active_jobs(),station.ranr_aggregate_limit(),seconds/60.0);
+                map<string,unknown> forecast <- ranr_service_schedule_clock(station.ranr_physical_powers(),station.ranr_active_jobs(),station.ranr_aggregate_limit(),seconds/60.0,true);
                 loop finish over:list<float>(forecast["finishes"]) where (each>0.0) { seconds <- min(seconds,finish*60.0); }
             }
             assert seconds>0.0 and seconds<=1.0;
