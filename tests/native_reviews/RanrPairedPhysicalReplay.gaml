@@ -125,7 +125,7 @@ global {
                 float next_at <- (floor((at*60.0+1e-8))+1.0)/60.0;
                 if operation_cursor<length(operations) { next_at <- min(next_at,float(operations[operation_cursor]["at"])); }
                 loop station over:list<charging_station>(charging_station) where (!empty(each.charging_vehicles)) {
-                    map<string,unknown> forecast <- ranr_exact_owned_schedule(station.ranr_physical_powers(),station.ranr_active_jobs(),station.ranr_aggregate_limit(),station.ranr_service_clock,next_at);
+                    map<string,unknown> forecast <- ranr_exact_owned_schedule(station.ranr_physical_powers(),station.ranr_exact_jobs(),station.ranr_aggregate_limit(),station.ranr_service_clock,next_at);
                     forecast_audits <- forecast_audits+list<map<string,unknown>>(forecast["state_audit"]);
                     loop boundary over:list<float>(forecast["dispatch_at"]) where (each>at) { next_at <- min(next_at,boundary); }
                 }

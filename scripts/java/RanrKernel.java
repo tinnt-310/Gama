@@ -938,30 +938,42 @@ public final class RanrKernel {
         public String toString(){return n+"/"+d;}
     }
     static ExactQ qmin(ExactQ a,ExactQ b){return a.compareTo(b)<=0?a:b;}
-    static record ExactOwnedResult(double[] remaining,double[] delivered,double[] finishes,double[] absolute,double[] dispatch,String[] states) {}
+    static record ExactOwnedResult(double[] remaining,double[] delivered,double[] finishes,double[] absolute,double[] dispatch,String[] states,double[] services,List<Map<String,Object>> events) {}
     static ExactOwnedResult exactOwnedData(Map<?,?> input) {
-        for(double v:array(input.get("taper_factors")))if(v!=1.0)throw new IllegalArgumentException("Exact-owned prototype supports constant taper only");
+        for(double value:array(input.get("taper_factors")))if(value!=1.0)throw new IllegalArgumentException("Exact queue prototype requires constant taper");
         ExactQ zero=ExactQ.of(0),sixty=ExactQ.of(60),origin=ExactQ.of(get(input,"absolute_begin",0));
         ExactQ horizon=ExactQ.of(get(input,"absolute_end",0)).sub(origin),clock=zero;
         if(horizon.compareTo(zero)<0)throw new IllegalArgumentException("Exact physical clock reversed");
         List<?> jobs=values(input.get("jobs"));int count=jobs.size();double[] powers=array(input.get("powers"));
-        ExactQ[] remaining=new ExactQ[count],received=new ExactQ[count],rate=new ExactQ[count];
-        double[] finishes=new double[count],absolute=new double[count],dispatch=new double[count],residual=new double[count],delivered=new double[count];
+        ExactQ[] remaining=new ExactQ[count],received=new ExactQ[count],rate=new ExactQ[count],started=new ExactQ[count],finishedAt=new ExactQ[count];
+        double[] finishes=new double[count],absolute=new double[count],dispatch=new double[count],residual=new double[count],delivered=new double[count],services=new double[count];
         Arrays.fill(finishes,-1);Arrays.fill(absolute,-1);Arrays.fill(dispatch,-1);
-        boolean[] occupied=new boolean[powers.length];int[] port=new int[count];
+        int[] port=new int[count],owner=new int[powers.length];Arrays.fill(port,-1);Arrays.fill(owner,-1);
+        java.util.ArrayDeque<Integer> waiting=new java.util.ArrayDeque<>();
+        List<Map<String,Object>> events=new ArrayList<>();
         ExactQ eta=ExactQ.of(get(input,"efficiency",.9)),aggregate=ExactQ.of(get(input,"aggregate",0));
         for(int j=0;j<count;j++){
-            Map<?,?> job=(Map<?,?>)jobs.get(j);if(!job.containsKey("port"))throw new IllegalArgumentException("Only current owned jobs supported");
-            port[j]=((Number)job.get("port")).intValue();if(occupied[port[j]])throw new IllegalArgumentException("Duplicate owned port");occupied[port[j]]=true;
-            String text=String.valueOf(job.get("remaining_q"));
+            Map<?,?> job=(Map<?,?>)jobs.get(j);String text=String.valueOf(job.get("remaining_q"));
             remaining[j]=text.equals("null")||text.isEmpty()?ExactQ.of(get(job,"energy",0)):ExactQ.parse(text);received[j]=zero;
             if(remaining[j].compareTo(zero)<0)throw new IllegalArgumentException("Negative exact energy");
-            if(!remaining[j].positive()){finishes[j]=0;absolute[j]=origin.value();dispatch[j]=origin.ceiling();}
+            if(job.containsKey("port")){
+                int p=((Number)job.get("port")).intValue();if(owner[p]>=0)throw new IllegalArgumentException("Duplicate owned port");
+                port[j]=p;owner[p]=j;started[j]=zero;
+            }else waiting.add(j);
         }
         while(clock.compareTo(horizon)<0){
+            while(!waiting.isEmpty()){
+                int p=-1;for(int k=0;k<powers.length;k++)if(owner[k]<0&&powers[k]>0&&(p<0||powers[k]>powers[p]))p=k;
+                if(p<0)break;int j=waiting.remove();owner[p]=j;port[j]=p;started[j]=clock;
+                events.add(Map.of("kind","start","job",j,"at",origin.add(clock).value(),"port",p));
+                if(!remaining[j].positive()){
+                    finishedAt[j]=clock;finishes[j]=clock.value();absolute[j]=origin.add(clock).value();dispatch[j]=origin.add(clock).ceiling();owner[p]=-1;
+                    events.add(Map.of("kind","finish","job",j,"at",absolute[j],"port",p));
+                }
+            }
             ExactQ demand=zero;
             for(int j=0;j<count;j++){
-                rate[j]=remaining[j].positive()?qmin(ExactQ.of(powers[port[j]]),ExactQ.of(get((Map<?,?>)jobs.get(j),"max_kw",0))):zero;
+                rate[j]=port[j]>=0&&owner[port[j]]==j&&remaining[j].positive()?qmin(ExactQ.of(powers[port[j]]),ExactQ.of(get((Map<?,?>)jobs.get(j),"max_kw",0))):zero;
                 demand=demand.add(rate[j]);
             }
             if(!demand.positive())break;
@@ -970,22 +982,29 @@ public final class RanrKernel {
                 rate[j]=rate[j].mul(scale).mul(eta).div(sixty);
                 if(rate[j].positive()){flowing=true;interval=qmin(interval,remaining[j].div(rate[j]));}
             }
-            if(!flowing||!interval.positive())break;
-            clock=clock.add(interval);
+            if(!flowing||!interval.positive())break;clock=clock.add(interval);
             for(int j=0;j<count;j++)if(rate[j].positive()){
                 ExactQ energy=qmin(remaining[j],rate[j].mul(interval));remaining[j]=remaining[j].sub(energy);received[j]=received[j].add(energy);
-                if(!remaining[j].positive()){finishes[j]=clock.value();absolute[j]=origin.add(clock).value();dispatch[j]=origin.add(clock).ceiling();}
+                if(!remaining[j].positive()){
+                    finishedAt[j]=clock;finishes[j]=clock.value();absolute[j]=origin.add(clock).value();dispatch[j]=origin.add(clock).ceiling();owner[port[j]]=-1;
+                    events.add(Map.of("kind","finish","job",j,"at",absolute[j],"port",port[j]));
+                }
             }
         }
         String[] states=new String[count];
-        for(int j=0;j<count;j++){residual[j]=remaining[j].value();delivered[j]=received[j].value();states[j]=remaining[j].toString();}
-        return new ExactOwnedResult(residual,delivered,finishes,absolute,dispatch,states);
+        for(int j=0;j<count;j++){
+            residual[j]=remaining[j].value();delivered[j]=received[j].value();states[j]=remaining[j].toString();
+            if(started[j]!=null){ExactQ end=finishedAt[j]!=null?finishedAt[j]:horizon;services[j]=end.sub(started[j]).value();}
+            if(remaining[j].positive()&&residual[j]==0)throw new IllegalArgumentException("Unrepresentable positive energy");
+        }
+        return new ExactOwnedResult(residual,delivered,finishes,absolute,dispatch,states,services,events);
     }
     private static IMap<String,Object> exactOwned(Map<?,?> input) {
         ExactOwnedResult value=exactOwnedData(input);
         IList<Object> states=GamaListFactory.create(Types.NO_TYPE);for(String state:value.states())states.add(state);
         IMap<String,Object> out=GamaMapFactory.create(Types.STRING,Types.NO_TYPE);
-        out.put("remaining",list(value.remaining()));out.put("remaining_q",states);out.put("delivered",list(value.delivered()));out.put("finishes",list(value.finishes()));out.put("finishes_absolute",list(value.absolute()));out.put("dispatch_at",list(value.dispatch()));out.put("state_audit",GamaListFactory.create(Types.NO_TYPE));return out;
+        out.put("remaining",list(value.remaining()));out.put("remaining_q",states);out.put("delivered",list(value.delivered()));out.put("finishes",list(value.finishes()));out.put("finishes_absolute",list(value.absolute()));out.put("dispatch_at",list(value.dispatch()));out.put("state_audit",GamaListFactory.create(Types.NO_TYPE));out.put("services",list(value.services()));
+        IList<Object> events=GamaListFactory.create(Types.NO_TYPE);for(Map<String,Object> event:value.events())events.add(record(event));out.put("events",events);return out;
     }
 
 }
