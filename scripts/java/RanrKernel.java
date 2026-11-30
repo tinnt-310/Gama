@@ -742,6 +742,17 @@ public final class RanrKernel {
         return arrivals;
     }
 
+    // Earliest representable boundary whose elapsed interval covers a positive
+    // local completion. Preserve exact local finish and all external timestamps.
+    static double completionBoundary(double origin, double finish) {
+        if (!(finish>0.0) || !Double.isFinite(finish)) return -1.0;
+        double boundary=origin+finish;
+        if (boundary<=origin || boundary-origin<finish) boundary=Math.nextUp(boundary);
+        if (!Double.isFinite(boundary) || !(boundary>origin) || boundary-origin<finish)
+            throw new IllegalArgumentException("Unrepresentable completion boundary");
+        return boundary;
+    }
+
     @operator(value={"ranr_kernel_schedule"}, can_be_const=false,
               type=IType.MAP, index_type=IType.STRING, content_type=IType.NONE)
     public static IMap<String,Object> schedule(IScope scope, IMap<String,Object> input) {
@@ -750,6 +761,11 @@ public final class RanrKernel {
             array(input.get("taper_soc")),array(input.get("taper_factors")),Boolean.TRUE.equals(input.get("physical_clearance")));
         IMap<String,Object> result=GamaMapFactory.create(Types.STRING,Types.NO_TYPE);
         result.put("starts",list(value.starts));result.put("finishes",list(value.finishes));result.put("delivered",list(value.received));
+        double[] dispatchAt=new double[value.finishes.length];
+        List<?> dispatchJobs=values(input.get("jobs"));
+        for(int j=0;j<dispatchAt.length;j++)
+            dispatchAt[j]=completionBoundary(get((Map<?,?>)dispatchJobs.get(j),"absolute_from",0),value.finishes[j]);
+        result.put("dispatch_at",list(dispatchAt));
         result.put("remaining",list(value.remaining));result.put("services",list(value.services));result.put("nominal_services",list(value.services));
         result.put("waits",list(value.waits));result.put("total",value.total);result.put("cleared",value.cleared);
         if(Boolean.TRUE.equals(input.get("audit_state"))) {

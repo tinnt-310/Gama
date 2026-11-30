@@ -61,6 +61,15 @@ global {
             "aggregate"::60.0,"until"::(1.0-1e-12),"taper_soc"::[0.0,100.0],"taper_factors"::[1.0,1.0],"physical_clearance"::true]);
         assert float(list<float>(residual["remaining"])[0])>0.0;
         assert float(list<float>(residual["finishes"])[0])<0.0;
+        // A positive local finish below absolute-time resolution must still dispatch.
+        map<string,unknown> boundary_probe <- ranr_kernel_schedule(["step"::60.0,"efficiency"::1.0,"capacity"::64.0,
+            "powers"::[60.0],"jobs"::[["port"::0,"at"::0.0,"energy"::1e-18,"max_kw"::60.0,"soc"::20.0,"absolute_from"::1.0]],
+            "aggregate"::60.0,"until"::0.01,"taper_soc"::[0.0,100.0],"taper_factors"::[1.0,1.0],"physical_clearance"::true]);
+        float local_finish <- float(list<float>(boundary_probe["finishes"])[0]);
+        float dispatch_at <- float(list<float>(boundary_probe["dispatch_at"])[0]);
+        assert local_finish>0.0 and 1.0+local_finish=1.0;
+        assert dispatch_at>1.0 and dispatch_at-1.0>=local_finish;
+        write "REPRESENTABLE_DISPATCH_ASSERTIONS_PASS";
         // Public totals can be equal while the authoritative kernel remainder is positive.
         ranr_physical_event_at <- 0.0;
         create charging_station with:[location::{0,0},port_60::1,ranr_sid::0] { world.replay_stations[0] <- self; }
@@ -118,7 +127,7 @@ global {
                 loop station over:list<charging_station>(charging_station) where (!empty(each.charging_vehicles)) {
                     map<string,unknown> forecast <- ranr_service_schedule_clock(station.ranr_physical_powers(),station.ranr_active_jobs(),station.ranr_aggregate_limit(),next_at-at,true);
                     forecast_audits <- forecast_audits+list<map<string,unknown>>(forecast["state_audit"]);
-                    loop finish over:list<float>(forecast["finishes"]) where (each>1e-10) { next_at <- min(next_at,at+finish); }
+                    loop boundary over:list<float>(forecast["dispatch_at"]) where (each>at) { next_at <- min(next_at,boundary); }
                 }
                 assert next_at>at and next_at<=10080.0;
                 at <- next_at;
