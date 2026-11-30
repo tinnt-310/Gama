@@ -282,7 +282,7 @@ public final class RanrKernel {
                     observed[p]=true;starts[j]=0.0;if(remaining[j]==0.0)finishes[j]=0.0;else owner[p]=j;
                 }
             }
-            for(int j=0;j<n;j++){if(finishes[j]<0.0)unfinishedCount++;if(remaining[j]>1e-9)energyCount++;}
+            for(int j=0;j<n;j++){if(finishes[j]<0.0)unfinishedCount++;if(remaining[j]>(physical?0.0:1e-9))energyCount++;}
             terminal=n==0;
         }
         /** Left limit: integrate to the fork, defer cancellations/arrivals there. */
@@ -329,9 +329,9 @@ public final class RanrKernel {
                 for(int p=0;p<ports;p++) {
                     int j=owner[p];if(j<0)continue;
                     double delivered=Math.min(remaining[j],eta*rates[p]*interval/60.0),before=remaining[j];remaining[j]-=delivered;
-                    if(before>1e-9 && remaining[j]<=1e-9)energyCount--;
+                    if(before>(physical?0.0:1e-9) && remaining[j]<=(physical?0.0:1e-9))energyCount--;
                     received[j]+=delivered;soc[j]+=100.0*delivered/capacity;
-                    if(remaining[j]==0.0 || (energy[j]>1e-9 && remaining[j]<=1e-9)) {
+                    if(remaining[j]==0.0 || (!physical && energy[j]>1e-9 && remaining[j]<=1e-9)) {
                         finishes[j]=clock+interval;unfinishedCount--;owner[p]=-1;
                         freeAfter[p]=physical?clock+interval:tick*Math.ceil((clock+interval)/tick-1e-10);
                         if(!physical && freeAfter[p]<=clock)freeAfter[p]=tick*(Math.floor(clock/tick)+1.0);
@@ -375,13 +375,13 @@ public final class RanrKernel {
             copy.ready.size=ready.size;
             for(int k=0;k<ready.size;k++){int j=ready.heap[k];copy.ready.heap[k]=j<index?j:j+1;}
             copy.clock=clock;copy.iterations=iterations;copy.unfinishedCount=unfinishedCount+1;
-            copy.energyCount=energyCount+(copy.energy[index]>1e-9?1:0);copy.terminal=false;
+            copy.energyCount=energyCount+(copy.energy[index]>(physical?0.0:1e-9)?1:0);copy.terminal=false;
             return copy;
         }
         Schedule finish() {
             advance(until);double[] waits=new double[n],services=new double[n];boolean cleared=true;double total=0;
             for(int j=0;j<n;j++) {
-                if(finishes[j]<0.0 || remaining[j]>1e-9 || (energy[j]<=1e-9 && remaining[j]>0.0))cleared=false;
+                if(finishes[j]<0.0 || remaining[j]>(physical?0.0:1e-9) || (energy[j]<=1e-9 && remaining[j]>0.0))cleared=false;
                 waits[j]=starts[j]>=0.0?Math.max(0.0,starts[j]-at[j]):Math.max(0.0,(finishes[j]>=0.0?finishes[j]:Math.min(until,clock))-at[j]);
                 services[j]=finishes[j]>=0.0?Math.max(0.0,finishes[j]-starts[j]):(starts[j]>=0.0?Math.max(0.0,clock-starts[j]):0.0);total+=waits[j];
             }
@@ -789,7 +789,7 @@ public final class RanrKernel {
             }
         }
         double clock=0; int iterations=0, nextArrival=0, unfinishedCount=0, energyCount=0;
-        for(int j=0;j<n;j++){if(finishes[j]<0.0)unfinishedCount++;if(remaining[j]>1e-9)energyCount++;}
+        for(int j=0;j<n;j++){if(finishes[j]<0.0)unfinishedCount++;if(remaining[j]>(physicalClearance?0.0:1e-9))energyCount++;}
         ReadyQueue ready=new ReadyQueue(n);double[] rates=new double[ports];
         while(n>0 && clock<until-(physicalClearance?0.0:1e-10) && iterations<100000) {
             iterations++;
@@ -843,9 +843,9 @@ public final class RanrKernel {
                 int j=owner[p]; if(j<0) continue;
                 double delivered=Math.min(remaining[j],eta*rates[p]*interval/60.0);
                 double before=remaining[j];remaining[j]-=delivered;
-                if(before>1e-9 && remaining[j]<=1e-9)energyCount--;
+                if(before>(physicalClearance?0.0:1e-9) && remaining[j]<=(physicalClearance?0.0:1e-9))energyCount--;
                 received[j]+=delivered;soc[j]+=100.0*delivered/capacity;
-                if(remaining[j]==0.0 || (energy[j]>1e-9 && remaining[j]<=1e-9)) {
+                if(remaining[j]==0.0 || (!physicalClearance && energy[j]>1e-9 && remaining[j]<=1e-9)) {
                     finishes[j]=clock+interval;unfinishedCount--;owner[p]=-1;
                     freeAfter[p]=physicalClearance?clock+interval:tick*Math.ceil((clock+interval)/tick-1e-10);
                     if(!physicalClearance && freeAfter[p]<=clock) freeAfter[p]=tick*(Math.floor(clock/tick)+1.0);
@@ -856,7 +856,7 @@ public final class RanrKernel {
         }
         double[] waits=new double[n], services=new double[n]; boolean cleared=true;double total=0;
         for(int j=0;j<n;j++) {
-            if(finishes[j]<0.0 || remaining[j]>1e-9 || (energy[j]<=1e-9 && remaining[j]>0.0)) cleared=false;
+            if(finishes[j]<0.0 || remaining[j]>(physicalClearance?0.0:1e-9) || (energy[j]<=1e-9 && remaining[j]>0.0)) cleared=false;
             waits[j]=starts[j]>=0.0?Math.max(0.0,starts[j]-at[j]):Math.max(0.0,(finishes[j]>=0.0?finishes[j]:Math.min(until,clock))-at[j]);
             services[j]=finishes[j]>=0.0?Math.max(0.0,finishes[j]-starts[j]):(starts[j]>=0.0?Math.max(0.0,clock-starts[j]):0.0);
             total+=waits[j];

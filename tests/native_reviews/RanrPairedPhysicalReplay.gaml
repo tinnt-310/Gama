@@ -54,6 +54,12 @@ global {
         map<string,unknown> tiny <- ranr_service_schedule_clock([60.0],[["port"::0,"at"::0.0,"energy"::1.0,"max_kw"::60.0,"soc"::20.0]],60.0,1e-12,true);
         assert float(list<float>(tiny["delivered"])[0])>0.0;
         assert float(list<float>(tiny["finishes"])[0])<0.0;
+        // A strictly positive residual must retain its port before computed completion.
+        map<string,unknown> residual <- ranr_kernel_schedule(["step"::60.0,"efficiency"::1.0,"capacity"::64.0,
+            "powers"::[60.0],"jobs"::[["port"::0,"at"::0.0,"energy"::1.0,"max_kw"::60.0,"soc"::20.0]],
+            "aggregate"::60.0,"until"::(1.0-1e-12),"taper_soc"::[0.0,100.0],"taper_factors"::[1.0,1.0],"physical_clearance"::true]);
+        assert float(list<float>(residual["remaining"])[0])>0.0;
+        assert float(list<float>(residual["finishes"])[0])<0.0;
         map<string,unknown> batch <- json_file(replay_input).contents;
         loop trial over:list<map<string,unknown>>(batch["trials"]) {
         specification <- trial;
