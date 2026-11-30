@@ -64,7 +64,7 @@ global {
   loop v over:ranr_city_vehicles {
    if v.is_ev {
     float initial_soc <- float((controlled_inputs first_with (int(each["id"])=v.mobility_id))["soc"]);
-    assert abs(initial_soc-elecar(v).battery_level-v.ranr_lifetime_metres*consumption_kwh_km*100.0/(1000.0*battery_capacity_kwh))<1e-7;
+    assert abs(initial_soc-elecar(v).battery_level-v.ranr_lifetime_metres*elecar(v).consumption_kwh_km*100.0/(1000.0*elecar(v).battery_capacity_kwh))<1e-7;
    }
    result << ["id"::v.mobility_id,"x"::v.location.x,"y"::v.location.y,"speed"::v.speed,
     "metres"::v.ranr_lifetime_metres,"lane"::v.lowest_lane,

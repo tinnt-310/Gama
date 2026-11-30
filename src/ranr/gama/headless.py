@@ -51,7 +51,8 @@ class RunConfig:
     trace: bool = False
     development: bool = False
     calibrating: bool = False
-    consumption_kwh_km: float = ENVIRONMENT["consumption_kwh_km"]
+    charging_system_mode: str = "fixed_station"
+    fleet_identity: str = ENVIRONMENT["fleet_identity"]
     charge_efficiency: float = ENVIRONMENT["charge_efficiency"]
     environment_version: str = ENVIRONMENT_VERSION
     private_evs: int = ENVIRONMENT["private_evs"]
@@ -77,6 +78,10 @@ class RunConfig:
     timeout_seconds: float = 21600
 
     def __post_init__(self):
+        if self.charging_system_mode not in {"fixed_station", "mobile_robot"}:
+            raise ValueError("Unknown charging_system_mode")
+        if self.fleet_identity != ENVIRONMENT["fleet_identity"]:
+            raise ValueError("Fleet identity changed")
         if type(self.coupled_physics) is not bool or not math.isfinite(self.physical_substep_seconds) or not 0 < self.physical_substep_seconds <= 1:
             raise ValueError("Invalid physical clock")
         if type(self.prediction_physical_clock) is not bool:
@@ -117,9 +122,7 @@ class RunConfig:
             raise ValueError("Environment changed: recalibrate and retrain")
         validate_behavior_config(ENVIRONMENT)
         if (
-            not math.isfinite(self.consumption_kwh_km)
-            or self.consumption_kwh_km < 0
-            or not 0 < self.charge_efficiency <= 1
+            self.charge_efficiency != 0.90
         ):
             raise ValueError("Invalid physical energy configuration")
         if (
@@ -172,8 +175,9 @@ class RunConfig:
     def load(cls, path: Path) -> RunConfig:
         data = json.loads(path.read_text())
         if not data.get("development", False) and not data.get("calibration"):
-            pointer = OUTPUT / "gui_calibration/latest.json"
-            canonical = OUTPUT / "calibration/calibration.json"
+            mode=data.get("charging_system_mode","fixed_station")
+            pointer = OUTPUT / "gui_calibration" / mode / "latest.json"
+            canonical = OUTPUT / "calibration" / mode / "calibration.json"
             if pointer.exists():
                 item = json.loads(pointer.read_text())
                 candidate = Path(item["calibration"])
@@ -192,6 +196,8 @@ def validate_calibration_binding(config):
     if not config.calibration:
         return
     calibration = json.loads(Path(config.calibration).read_text())
+    if calibration.get("charging_system_mode") != config.charging_system_mode or calibration.get("fleet_identity") != config.fleet_identity:
+        raise ValueError("Calibration infrastructure/fleet identity changed; collect new train-only evidence")
     validate_objective_identity(calibration)
     if calibration.get('environment_version') != ENVIRONMENT_VERSION:
         raise ValueError('Calibration environment changed')
@@ -309,7 +315,8 @@ def load_model(path: Path, method: str, config: RunConfig) -> list[float]:
             "background_cars",
             "private_evs",
             "electric_taxis",
-            "consumption_kwh_km",
+            "charging_system_mode",
+            "fleet_identity",
             "charge_efficiency",
             "rush_enabled",
             "rush_extra_percent",
@@ -622,8 +629,7 @@ def run(
                 "cars": config.background_cars,
                 "privates": config.private_evs,
                 "taxis": config.electric_taxis,
-                "consumption_kwh_km": config.consumption_kwh_km,
-                "charge_efficiency": config.charge_efficiency,
+                "charging_system_mode": config.charging_system_mode,
                 "have_rush": config.rush_enabled,
                 "rush_extra_percent": config.rush_extra_percent,
                 "ranr_coupled_physics": config.coupled_physics,

@@ -9,6 +9,17 @@ import msi.gaml.operators.Containers;
 
 /** Experimental GAMA operator. It is not an independent simulator or fitness evaluator. */
 public final class RanrKernel {
+    public static IMap<String,Object> fleet(IScope scope,IMap<String,Object> input) { return gamaMap(VinfastInfrastructure.fleet(input)); }
+    public static IMap<String,Object> robot(IScope scope,IMap<String,Object> input) { return gamaMap(VinfastInfrastructure.robot(input)); }
+    private static IMap<String,Object> gamaMap(Map<?,?> source) {
+        IMap<String,Object> result=GamaMapFactory.create(Types.STRING,Types.NO_TYPE);
+        source.forEach((k,v)->result.put(String.valueOf(k),gamaValue(v)));return result;
+    }
+    private static Object gamaValue(Object v) {
+        if(v instanceof Map) return gamaMap((Map<?,?>)v);
+        if(v instanceof List) { IList<Object> result=GamaListFactory.create(Types.NO_TYPE);for(Object x:(List<?>)v)result.add(gamaValue(x));return result; }
+        return v;
+    }
     /** Correct road-boundary time accounting in the installed GAMA 1.9.3 driver.
      * Geometry, lane selection and IDM acceleration remain native. The installed
      * segment walker subtracts only its final segment from the road time budget,
@@ -322,7 +333,7 @@ public final class RanrKernel {
                     if(freeAfter[p]>clock+1e-9){interval=Math.min(interval,freeAfter[p]-clock);future=true;}
                     int j=owner[p];double rate=rates[p];
                     if(j>=0 && rate>0.0){future=true;interval=Math.min(interval,60.0*remaining[j]/(eta*rate));
-                        for(double b:taperSoc)if(b>soc[j]+1e-7)interval=Math.min(interval,60.0*(b-soc[j])*capacity/(100.0*eta*rate));}
+                        for(double b:taperSoc)if(b>soc[j]+1e-7)interval=Math.min(interval,60.0*(b-soc[j])*get(map(jobs.get(j)),"capacity",capacity)/(100.0*eta*rate));}
                 }
                 if(!future || interval<=0.0){terminal=true;break;}
                 interval=Math.min(interval,boundary-clock);
@@ -330,7 +341,7 @@ public final class RanrKernel {
                     int j=owner[p];if(j<0)continue;
                     double delivered=Math.min(remaining[j],eta*rates[p]*interval/60.0),before=remaining[j];remaining[j]-=delivered;
                     if(before>1e-9 && remaining[j]<=1e-9)energyCount--;
-                    received[j]+=delivered;soc[j]+=100.0*delivered/capacity;
+                    received[j]+=delivered;soc[j]+=100.0*delivered/get(map(jobs.get(j)),"capacity",capacity);
                     if(remaining[j]==0.0 || (energy[j]>1e-9 && remaining[j]<=1e-9)) {
                         finishes[j]=clock+interval;unfinishedCount--;owner[p]=-1;
                         freeAfter[p]=physical?clock+interval:tick*Math.ceil((clock+interval)/tick-1e-10);
@@ -418,12 +429,16 @@ public final class RanrKernel {
             scheduleRaw(tick,eta,capacity,powers,inserted,aggregate,until,taperSoc,taperFactors,physical),index,0,true);
     }
     private static Shadow[] shadowPair(IScope scope,Map<?,?> snapshot,double[] releases,List<?> jobs,Map<String,Object> probe,IMap<String,Object> payload) {
+        if(snapshot.containsKey("robot_state")){
+            List<Map<String,Object>> with=new ArrayList<>();for(Object j:jobs)with.add((Map<String,Object>)j);with.add(probe);with.sort(Comparator.comparingDouble(j->get(j,"at",0)));
+            return new Shadow[]{shadow(scope,snapshot,releases,jobs,payload),shadow(scope,snapshot,releases,with,payload)};
+        }
         double[] powers=array(snapshot.get("powers"));List<Object> all=new ArrayList<>();
         if(snapshot.containsKey("busy"))all.addAll(values(snapshot.get("busy")));
         else for(int p=0;p<powers.length;p++)if(releases[p]>1e-9){Map<String,Object> busy=new LinkedHashMap<>();
             busy.put("port",p);busy.put("at",0.0);busy.put("energy",get(payload,"efficiency",.9)*powers[p]*releases[p]/60.0);busy.put("max_kw",powers[p]);all.add(busy);}
         int offset=all.size();all.addAll(jobs);
-        ForkedPair pair=pairedSchedule(get(payload,"step",60)/60.0,get(payload,"efficiency",.9),get(payload,"capacity",60),powers,all,probe,offset,
+        ForkedPair pair=pairedSchedule(get(payload,"step",60)/60.0,get(payload,"efficiency",.9),get(payload,"capacity",18.64),powers,all,probe,offset,
             get(snapshot,"aggregate_kw",sum(scope,powers)),1e6,array(payload.get("taper_soc")),array(payload.get("taper_factors")),Boolean.TRUE.equals(payload.get("physical_forecast_clearance")));
         Schedule[] schedules={pair.baseline,pair.inserted};Shadow[] result=new Shadow[2];
         for(int k=0;k<2;k++){double[] waits=Arrays.copyOfRange(schedules[k].waits,offset,schedules[k].waits.length);
@@ -436,6 +451,10 @@ public final class RanrKernel {
         Shadow(double[] waits,double[] services,double total) {this.waits=waits;this.services=services;this.total=total;}
     }
     private static Shadow shadow(IScope scope,Map<?,?> snapshot,double[] releases,List<?> sourceJobs,IMap<String,Object> payload) {
+        if(snapshot.containsKey("robot_state")) {
+            Map<String,Object> output=VinfastInfrastructure.robot(Map.of("action","shadow","state",snapshot.get("robot_state"),"jobs",sourceJobs));
+            return new Shadow(array(output.get("waits")),array(output.get("services")),get(output,"total",0));
+        }
         double[] powers=array(snapshot.get("powers"));List<Object> backlog=new ArrayList<>();
         if(snapshot.containsKey("busy"))backlog.addAll(values(snapshot.get("busy")));
         else for(int p=0;p<powers.length;p++)if(releases[p]>1e-9) {
@@ -444,7 +463,7 @@ public final class RanrKernel {
             job.put("max_kw",powers[p]);backlog.add(job);
         }
         int offset=backlog.size();backlog.addAll(sourceJobs);
-        Schedule result=scheduleRaw(get(payload,"step",60)/60.0,get(payload,"efficiency",.9),get(payload,"capacity",60),
+        Schedule result=scheduleRaw(get(payload,"step",60)/60.0,get(payload,"efficiency",.9),get(payload,"capacity",18.64),
             powers,backlog,get(snapshot,"aggregate_kw",sum(scope,powers)),1e6,
             array(payload.get("taper_soc")),array(payload.get("taper_factors")),Boolean.TRUE.equals(payload.get("physical_forecast_clearance")));
         double[] waits=Arrays.copyOfRange(result.waits,offset,result.waits.length);
@@ -483,7 +502,7 @@ public final class RanrKernel {
                 releases[j]=lo[j]+(hi[j]-lo[j])*releaseFractions[selected];
             }
             IList<IMap<String,Object>> jobs=GamaListFactory.create(Types.MAP);
-            for(Object item:values(snapshot.get("queue"))) {
+            for(Object item:snapshot.containsKey("robot_state")?Collections.emptyList():values(snapshot.get("queue"))) {
                 Map<?,?> job=map(item);
                 int selected=Math.min(energyFractions.length-1,(int)(uniform(seed,322,entity*4099+sample,sid*1000+jobs.size())*energyFractions.length));
                 double energy=get(job,"low",0)+(get(job,"high",0)-get(job,"low",0))*energyFractions[selected];
@@ -495,7 +514,7 @@ public final class RanrKernel {
                 }
                 IMap<String,Object> entry=GamaMapFactory.create(Types.STRING,Types.NO_TYPE);
                 entry.put("at",0.0);entry.put("energy",energy);entry.put("max_kw",job.get("max_kw"));
-                entry.put("soc",get(job,"soc",0));entry.put("service_until",until);entry.put("probe",false);jobs.add(entry);
+                entry.put("soc",get(job,"soc",0));entry.put("capacity",get(job,"capacity",18.64));entry.put("service_until",until);entry.put("probe",false);jobs.add(entry);
             }
             double arrival=0;
             if(!method.equals("No-Prediction")) {
@@ -512,11 +531,11 @@ public final class RanrKernel {
                 double origin=get(snapshot,"issued",0);
                 for(Object item:absolute) {
                     Map<?,?> job=map(item);if(integer(job.get("sid"))!=sid || get(job,"at",0)<=origin)continue;
-                    jobs.add(arrival(job.get("sid"),get(job,"at",0)-origin,job.get("energy"),job.get("max_kw"),get(job,"service_until",1e100)-origin));
+                    jobs.add(profiled(job,arrival(job.get("sid"),get(job,"at",0)-origin,job.get("energy"),job.get("max_kw"),get(job,"service_until",1e100)-origin)));
                 }
             }
             IMap<String,Object> probe=GamaMapFactory.create(Types.STRING,Types.NO_TYPE);
-            probe.put("at",arrival);probe.put("energy",request.get("energy"));probe.put("max_kw",request.get("max_kw"));
+            probe.put("capacity",get(request,"capacity",18.64));probe.put("soc",get(request,"soc",0));probe.put("at",arrival);probe.put("energy",request.get("energy"));probe.put("max_kw",request.get("max_kw"));
             probe.put("service_until",1e100);probe.put("probe",true);
             IList<IMap<String,Object>> withProbe=GamaListFactory.create(Types.MAP);withProbe.addAll(jobs);withProbe.add(probe);
             withProbe.sort(Comparator.comparingDouble(row->get(row,"at",0)));int probeIndex=withProbe.indexOf(probe);
@@ -631,6 +650,9 @@ public final class RanrKernel {
         return GamaMapFactory.wrap(Types.STRING,Types.NO_TYPE,true,new ArrivalMap(sid,at,energy,maxKw,until));
     }
 
+    private static IMap<String,Object> profiled(Map<?,?> profile,IMap<String,Object> job) {
+        for(String key:List.of("capacity","soc","vehicle_model"))if(profile.containsKey(key))job.put(key,profile.get(key));return job;
+    }
     @operator(value={"ranr_kernel_future"}, can_be_const=false,
               type=IType.LIST, content_type=IType.MAP)
     public static IList<IMap<String,Object>> future(IScope scope,IMap<String,Object> input) {
@@ -680,7 +702,7 @@ public final class RanrKernel {
                 }
                 double absolute=get(cohort,"issued",0)+factor*travel[chosen];
                 if(absolute>origin+1e-10 && absolute<=end)
-                    arrivals.add(arrival(chosen,absolute,cohort.containsKey("energy_by_station")?values(cohort.get("energy_by_station")).get(chosen):cohort.get("energy"),cohort.get("max_kw"),1e100));
+                    arrivals.add(profiled(cohort,arrival(chosen,absolute,cohort.containsKey("energy_by_station")?values(cohort.get("energy_by_station")).get(chosen):cohort.get("energy"),cohort.get("max_kw"),1e100)));
             }
         }
         double[] marks=array(observation.get("watermarks")),rates=array(observation.get("rates"));
@@ -703,7 +725,7 @@ public final class RanrKernel {
                 int chosen=categorical(mass,uniform(seed,313,entity,draw));if(chosen>=travel.length)continue;
                 double absolute=issuance+travel[chosen]*eta(seed,entity,draw+1000000,etas);
                 if(absolute>origin && absolute<=end)
-                    arrivals.add(arrival(chosen,absolute,context.containsKey("energy_by_station")?values(context.get("energy_by_station")).get(chosen):context.get("energy"),context.get("max_kw"),1e100));
+                    arrivals.add(profiled(context,arrival(chosen,absolute,context.containsKey("energy_by_station")?values(context.get("energy_by_station")).get(chosen):context.get("energy"),context.get("max_kw"),1e100)));
             }
         }
         if(observation.containsKey("resolutions"))for(Object item:values(observation.get("resolutions"))) {
@@ -712,7 +734,7 @@ public final class RanrKernel {
             if(("arrived".equals(resolution.get("status")) || resolution.containsKey("arrival_at")) && resolution.containsKey("energy") && at>origin && at<=now) {
                 double until=get(resolution,"service_until",1e100);
                 if("cancelled".equals(resolution.get("status")))until=Math.min(until,get(resolution,"at",0));
-                arrivals.add(arrival(resolution.get("source"),at,resolution.get("energy"),resolution.get("max_kw"),until));
+                arrivals.add(profiled(resolution,arrival(resolution.get("source"),at,resolution.get("energy"),resolution.get("max_kw"),until)));
             }
         }
         arrivals.sort(Comparator.comparingDouble(row->get(row,"at",0)));
@@ -722,7 +744,7 @@ public final class RanrKernel {
     @operator(value={"ranr_kernel_schedule"}, can_be_const=false,
               type=IType.MAP, index_type=IType.STRING, content_type=IType.NONE)
     public static IMap<String,Object> schedule(IScope scope, IMap<String,Object> input) {
-        Schedule value=scheduleRaw(get(input,"step",60)/60.0,get(input,"efficiency",.9),get(input,"capacity",60),
+        Schedule value=scheduleRaw(get(input,"step",60)/60.0,get(input,"efficiency",.9),get(input,"capacity",18.64),
             array(input.get("powers")),values(input.get("jobs")),get(input,"aggregate",0),get(input,"until",0),
             array(input.get("taper_soc")),array(input.get("taper_factors")),Boolean.TRUE.equals(input.get("physical_clearance")));
         IMap<String,Object> result=GamaMapFactory.create(Types.STRING,Types.NO_TYPE);
@@ -812,7 +834,7 @@ public final class RanrKernel {
                 if(j>=0 && rate>0.0) {
                     future=true;interval=Math.min(interval,60.0*remaining[j]/(eta*rate));
                     for(double boundary:taperSoc) if(boundary>soc[j]+1e-7)
-                        interval=Math.min(interval,60.0*(boundary-soc[j])*capacity/(100.0*eta*rate));
+                        interval=Math.min(interval,60.0*(boundary-soc[j])*get(map(jobs.get(j)),"capacity",capacity)/(100.0*eta*rate));
                 }
             }
             if(!future || interval<=0.0) break;
@@ -821,7 +843,7 @@ public final class RanrKernel {
                 double delivered=Math.min(remaining[j],eta*rates[p]*interval/60.0);
                 double before=remaining[j];remaining[j]-=delivered;
                 if(before>1e-9 && remaining[j]<=1e-9)energyCount--;
-                received[j]+=delivered;soc[j]+=100.0*delivered/capacity;
+                received[j]+=delivered;soc[j]+=100.0*delivered/get(map(jobs.get(j)),"capacity",capacity);
                 if(remaining[j]==0.0 || (energy[j]>1e-9 && remaining[j]<=1e-9)) {
                     finishes[j]=clock+interval;unfinishedCount--;owner[p]=-1;
                     freeAfter[p]=physicalClearance?clock+interval:tick*Math.ceil((clock+interval)/tick-1e-10);

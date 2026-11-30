@@ -69,7 +69,7 @@ global {
             "initial_hour"::initial_hour,"schedule_start_hour"::schedule_start_hour,
             "ev_speed_kmh"::ranr_ev_speed,"car_speed_kmh"::ranr_car_speed,"live_ev_speed"::ele_car_speed,"live_car_speed"::car_speed,
             "cars"::cars,"private_evs"::privates,"electric_taxis"::taxis,"rush_enabled"::have_rush,"rush_extra_percent"::rush_extra_percent,
-            "consumption_kwh_km"::consumption_kwh_km,"charge_efficiency"::charge_efficiency,"battery_capacity_kwh"::battery_capacity_kwh,
+            "fleet_identity"::string(ranr_fleet_config["identity"]),"charging_system_mode"::charging_system_mode,"charge_efficiency"::charge_efficiency,
             "compliance"::ranr_true_compliance,"defer_probability"::ranr_true_defer,"decline_probability"::ranr_true_decline,"abandon_after_minutes"::ranr_abandon_after,
             "delay_minutes"::ranr_delay,"packet_loss"::ranr_loss,"duplicate_probability"::ranr_duplicate_probability,"partition_begin"::ranr_partition_begin,"partition_end"::ranr_partition_end,
             "temperature"::ranr_temperature,"p2p_interval"::ranr_broadcast_period,"min_send_minutes"::ranr_min_send,
@@ -149,7 +149,7 @@ global {
             loop outage over:ranr_outage_schedule where (!bool(each["applied"]) and float(each["at"])*60.0>begin+1e-8) {
                 seconds <- min(seconds,float(outage["at"])*60.0-begin);
             }
-            loop station over:ranr_stations where (!empty(each.charging_vehicles)) {
+            loop station over:ranr_stations where (charging_system_mode="fixed_station" and !empty(each.charging_vehicles)) {
                 map<string,unknown> forecast <- ranr_service_schedule(station.ranr_physical_powers(),station.ranr_active_jobs(),station.ranr_aggregate_limit(),seconds/60.0);
                 loop finish over:list<float>(forecast["finishes"]) where (each>1e-10) { seconds <- min(seconds,finish*60.0); }
             }
@@ -218,7 +218,7 @@ global {
                 }
             }
             bool route_failed <- ev.session_state="en_route" and ev.final_target=nil and destination!=nil and ev.location distance_to destination.closest_intersection.location>=2.0;
-            bool energy_unsafe <- ev.session_state="en_route" and ev.battery_level>0.0 and ev.remaining_trip_metres()*consumption_kwh_km/1000.0>ev.battery_level*battery_capacity_kwh/100.0;
+            bool energy_unsafe <- ev.session_state="en_route" and ev.battery_level>0.0 and ev.remaining_trip_metres()*ev.consumption_kwh_km/1000.0>ev.battery_level*ev.battery_capacity_kwh/100.0;
             if ev.session_state="waiting" and ranr_abandon_after>=0.0 and at-ev.arrival_time>=ranr_abandon_after {
                 ask ev { do cancel_request("abandoned"); } continue;
             }
@@ -263,6 +263,8 @@ global {
     }
     action ranr_initialize {
         float started <- machine_time;
+        assert charge_efficiency=0.9;
+        assert charging_system_mode in ["fixed_station","mobile_robot"]; ranr_episode_mode <- charging_system_mode;
         ranr_master_seed <- mobility_seed; mobility_master_seed <- ranr_master_seed;
         // Native RNG is seeded once at startup; mobility never restores or reseeds it.
         if ranr_run_id="gui" { ranr_run_id <- "gui_"+string(machine_time)+"_"+string(int(seed)); ranr_output <- ranr_output+"/"+ranr_run_id; }
@@ -283,19 +285,28 @@ global {
         assert length(ranr_stations)=11;
         loop sid from: 0 to: length(ranr_stations)-1 {
             charging_station station <- ranr_stations[sid]; station.ranr_sid <- sid;
+            if charging_system_mode="mobile_robot" { ask station { do ranr_initialize_robots; } }
             ask station { do ranr_capture(time/60.0); ranr_local_rate <- ranr_prior_rate; }
-            map<string,unknown> prior <- ranr_record(["sid"::sid,"issued"::0.0,"powers"::copy(station.ranr_local_snapshot["powers"]),"release_lo"::zero_vector(station.installed_port_count),"release_hi"::zero_vector(station.installed_port_count),"queue"::[],"source"::"prior","operational"::true,"connectors"::["generic-public"]]);
+            map<string,unknown> prior <- ranr_record(["sid"::sid,"issued"::0.0,"powers"::copy(station.ranr_local_snapshot["powers"]),"release_lo"::zero_vector(length(list<float>(station.ranr_local_snapshot["powers"]))),"release_hi"::zero_vector(length(list<float>(station.ranr_local_snapshot["powers"]))),"queue"::[],"source"::"prior","operational"::true,"connectors"::["generic-public"]]);
+            if charging_system_mode="mobile_robot" { prior["robot_state"] <- ranr_kernel_robot(["action"::"initialize","config"::station.robot_config,"at"::(time)]); }
             prior["source"] <- "prior"; prior["issued"] <- 0.0;
             prior["busy"] <- [];
             // Installed aggregate capacity is public metadata, independent of live peers/outages.
             map<string,unknown> public_limits <- ranr_environment["station_aggregate_power_kw"];
-            prior["powers"] <- list<float>(station.ranr_port_catalog.values);
+            if charging_system_mode="fixed_station" { prior["powers"] <- list<float>(station.ranr_port_catalog.values); }
             prior["aggregate_kw"] <- station.ranr_station_limit_kw>=0.0 ? station.ranr_station_limit_kw : (public_limits contains_key station.name ? float(public_limits[station.name]) : sum(list<float>(prior["powers"])));
+            if charging_system_mode="mobile_robot" { prior["aggregate_kw"] <- station.robot_config["grid_limit_kw"]; }
             ranr_public_priors << prior;
         }
-        save (ranr_stations collect ["sid"::each.ranr_sid,"name"::each.name,"ports"::copy(each.ranr_port_catalog)]) to:ranr_output+"/station_inventory.json" format:"json";
-        assert sum(ranr_stations collect each.installed_port_count)=125;
-        assert abs(sum(ranr_stations collect sum(list<float>(each.ranr_local_snapshot["powers"]))) - 7195.0)<1e-8;
+        save (ranr_stations collect ["sid"::each.ranr_sid,"name"::each.name,"address"::each.Address,"x"::each.location.x,"y"::each.location.y,"ports"::copy(each.ranr_port_catalog),"charging_system_mode"::charging_system_mode,"robot_config"::each.robot_config]) to:ranr_output+"/station_inventory.json" format:"json";
+        if charging_system_mode="fixed_station" {
+            assert sum(ranr_stations collect each.installed_port_count)=125;
+            assert abs(sum(ranr_stations collect sum(list<float>(each.ranr_local_snapshot["powers"]))) - 7195.0)<1e-8;
+        } else {
+            assert sum(ranr_stations collect int(each.robot_config["robots"]))=113;
+            assert sum(ranr_stations collect int(each.robot_config["docks"]))=93;
+            assert sum(ranr_stations collect int(each.robot_config["parking"]))=2008;
+        }
         loop source over: ranr_stations {
             loop target over: ranr_stations {
                 path route <- path_between(road_network,source.closest_intersection,target.closest_intersection);
@@ -304,8 +315,8 @@ global {
         }
         do ranr_load_candidate;
         if !ranr_candidate_loaded { do ranr_abort(ranr_error); return nil; }
-        if ranr_calibration_file="" and !ranr_development and file_exists("../outputs/gama_ranr/calibration/calibration.json") {
-            ranr_calibration_file <- "../outputs/gama_ranr/calibration/calibration.json";
+        if ranr_calibration_file="" and !ranr_development and file_exists("../outputs/gama_ranr/calibration/"+charging_system_mode+"/calibration.json") {
+            ranr_calibration_file <- "../outputs/gama_ranr/calibration/"+charging_system_mode+"/calibration.json";
         }
         if ranr_calibration_file!="" {
             assert file_exists(ranr_calibration_file);
@@ -313,6 +324,7 @@ global {
             assert string(calibration["objective_version"])=ranr_objective_version and string(calibration["objective_config_hash"])=ranr_objective_config_hash;
             assert string(calibration["observation_version"])=ranr_observation_version;
             assert string(calibration["backend"])="GAMA" and string(calibration["split"])="train" and string(calibration["environment_version"])=ranr_environment_version;
+            assert string(calibration["fleet_identity"])=string(ranr_fleet_config["identity"]) and string(calibration["charging_system_mode"])=charging_system_mode;
             ranr_release_fractions <- list<float>(calibration["release_fractions"]);
             ranr_energy_fractions <- list<float>(calibration["energy_fractions"]);
             ranr_energy_prior <- list<float>(calibration["energy_samples"]);
@@ -356,7 +368,7 @@ global {
             "initial_private_cars"::length(car),"initial_private_evs"::length(private_ev),"initial_electric_taxis"::length(taxi_ev),
             "calibration_source"::ranr_calibration_source,"parameters"::ranr_parameters,
             "demand_mechanism"::"soc_activity_intents","rush_enabled"::have_rush,"rush_extra_percent"::rush_extra_percent,
-            "consumption_kwh_km"::consumption_kwh_km,"charge_efficiency"::charge_efficiency,"battery_capacity_kwh"::battery_capacity_kwh,"ev_speed_kmh"::ranr_ev_speed,"car_speed_kmh"::ranr_car_speed,"compliance"::ranr_true_compliance,"defer_probability"::ranr_true_defer,"decline_probability"::ranr_true_decline,"abandon_after_minutes"::ranr_abandon_after,"objective_version"::ranr_objective_version,"observation_version"::ranr_observation_version,
+            "fleet_identity"::string(ranr_fleet_config["identity"]),"charging_system_mode"::charging_system_mode,"charge_efficiency"::charge_efficiency,"ev_speed_kmh"::ranr_ev_speed,"car_speed_kmh"::ranr_car_speed,"compliance"::ranr_true_compliance,"defer_probability"::ranr_true_defer,"decline_probability"::ranr_true_decline,"abandon_after_minutes"::ranr_abandon_after,"objective_version"::ranr_objective_version,"observation_version"::ranr_observation_version,
             "temperature"::ranr_temperature,"p2p_interval"::ranr_broadcast_period,"min_send_seconds"::(60.0*ranr_min_send),"stabilization"::ranr_stabilization,"behavior_case"::ranr_behavior_case,"objective_config_hash"::ranr_objective_config_hash,
             "delay_minutes"::ranr_delay,"packet_loss"::ranr_loss,"duplicate_probability"::ranr_duplicate_probability,"partition_begin"::ranr_partition_begin,"partition_end"::ranr_partition_end,"station_events"::ranr_station_events_file];
         save run_configuration to: ranr_output+"/configuration.json" format: "json";
@@ -426,15 +438,15 @@ global {
         else { loop station over:ranr_stations { paths << path_between(road_network,origin,station.closest_intersection); } ranr_route_cache[origin_key] <- paths; }
         loop sid from:0 to:length(paths)-1 {
             path route <- paths[sid]; float distance <- route=nil ? -1.0 : connector+sum(route.edges collect (road(each).shape.perimeter));
-            bool feasible <- !(sid in ev.ranr_unavailable_sids) and distance>=0.0 and distance*consumption_kwh_km/1000.0+ranr_safety_soc*battery_capacity_kwh/100.0<=ev.battery_level*battery_capacity_kwh/100.0;
+            bool feasible <- !(sid in ev.ranr_unavailable_sids) and distance>=0.0 and distance*ev.consumption_kwh_km/1000.0+ranr_safety_soc*ev.battery_capacity_kwh/100.0<=ev.battery_level*ev.battery_capacity_kwh/100.0;
             travel << (feasible ? distance/(ranr_ev_speed/3.6)/60.0 : -1.0); distances << distance;
-            arrival_energy << max(0.0,(ev.soc_session_target-ev.battery_level)*battery_capacity_kwh/100.0+max(0.0,distance)*consumption_kwh_km/1000.0);
+            arrival_energy << max(0.0,(ev.soc_session_target-ev.battery_level)*ev.battery_capacity_kwh/100.0+max(0.0,distance)*ev.consumption_kwh_km/1000.0);
         }
         list<float> valid <- travel where (each>=0.0);
         int issuer <- ev.ranr_issuer>=0 ? ev.ranr_issuer : (empty(valid) ? 0 : travel index_of min(valid));
         ev.ranr_issuer <- issuer; ev.ranr_token <- string(issuer)+":"+string(ev.ranr_demand_key)+":"+string(ev.ranr_leg);
         ranr_route_ms <- ranr_route_ms+machine_time-started;
-        return ranr_record(["key"::(ev.ranr_demand_key*3+ev.ranr_leg),"token"::ev.ranr_token,"at"::(time/60.0),"issuer"::issuer,"origin"::origin_key,"energy"::max(0.0,ev.requested_energy-ev.delivered_energy),"max_kw"::ev.ranr_max_kw,"travel"::travel,"distances"::distances,"energy_by_station"::arrival_energy,"connector"::ev.ranr_connector,"context"::ev.ranr_vehicle_kind,"remaining_observation"::max(0.0,ranr_warmup+ranr_measure+ranr_deadline-time/60.0),"deadline"::ev.ranr_deadline_at]);
+        return ranr_record(["key"::(ev.ranr_demand_key*3+ev.ranr_leg),"token"::ev.ranr_token,"at"::(time/60.0),"issuer"::issuer,"origin"::origin_key,"energy"::max(0.0,ev.requested_energy-ev.delivered_energy),"max_kw"::ev.ranr_max_kw,"capacity"::ev.battery_capacity_kwh,"soc"::ev.battery_level,"vehicle_model"::ev.vehicle_model,"travel"::travel,"distances"::distances,"energy_by_station"::arrival_energy,"connector"::ev.ranr_connector,"context"::ev.ranr_vehicle_kind,"remaining_observation"::max(0.0,ranr_warmup+ranr_measure+ranr_deadline-time/60.0),"deadline"::ev.ranr_deadline_at]);
     }
     float ranr_driver_compliance(elecar ev,map<string,unknown> request) {
         if ranr_case in ["low_compliance","combined"] { return 0.2; }
@@ -510,7 +522,7 @@ global {
             charging_station chosen_station <- ranr_stations[chosen];
             ask ev {
                 recommended_station <- recommended<0 ? nil : ranr_stations[recommended];
-                do apply_station_choice(chosen_station,at+travel[chosen],list<float>(request["distances"])[chosen]*consumption_kwh_km/1000.0,requested_energy,workload);
+                do apply_station_choice(chosen_station,at+travel[chosen],list<float>(request["distances"])[chosen]*ev.consumption_kwh_km/1000.0,requested_energy,workload);
             }
         }
         list<float> probability <- list<float>(result["probabilities"]);
@@ -530,7 +542,7 @@ global {
             ranr_recommendation_buffer <- ranr_recommendation_buffer+ev.request_id+","+at+","+issuer+","+recommended+","+chosen+",\""+to_json(result["weights"])+"\",\""+to_json(probability)+"\",\""+replace(to_json(result["estimates"]),'"','""')+"\","+entropy+",\""+to_json("state" in result.keys ? result["state"] : [])+"\",\""+to_json("costs" in result.keys ? result["costs"] : [])+"\","+ev.ranr_token+",\""+to_json("raw_features" in result.keys ? result["raw_features"] : [])+"\",\""+to_json("normalized_features" in result.keys ? result["normalized_features"] : [])+"\"\n";
         }
         if ranr_calibrating and at>=ranr_warmup and at<ranr_warmup+ranr_measure {
-            map<string,unknown> context <- ["request_id"::ev.request_id,"token"::ev.ranr_token,"leg"::ev.ranr_leg,"vehicle_id"::ev.mobility_id,"intent_id"::ev.charging_intent_id,"kind"::ev.ranr_vehicle_kind,"chosen"::chosen,"issuer"::issuer,"travel"::travel,"energy"::(chosen>=0 ? ev.requested_energy : request["energy"]),"energy_by_station"::request["energy_by_station"],"max_kw"::request["max_kw"],"participating"::participate,"recommended"::recommended,"context"::ev.ranr_vehicle_kind,"at"::at];
+            map<string,unknown> context <- ["request_id"::ev.request_id,"token"::ev.ranr_token,"leg"::ev.ranr_leg,"vehicle_id"::ev.mobility_id,"intent_id"::ev.charging_intent_id,"kind"::ev.ranr_vehicle_kind,"chosen"::chosen,"issuer"::issuer,"travel"::travel,"energy"::(chosen>=0 ? ev.requested_energy : request["energy"]),"energy_by_station"::request["energy_by_station"],"max_kw"::request["max_kw"],"capacity"::request["capacity"],"soc"::request["soc"],"vehicle_model"::request["vehicle_model"],"participating"::participate,"recommended"::recommended,"context"::ev.ranr_vehicle_kind,"at"::at];
             ranr_context_buffer <- ranr_context_buffer+'"'+replace(to_json(context),'"','""')+'"\n';
         }
 
@@ -554,16 +566,16 @@ global {
     action ranr_capture_attempt_energy(elecar ev) {
         if !(ranr_demands contains_key ev.request_id) or ev.charging_intent_id="" { return nil; }
         map<string,unknown> demand <- ranr_demands[ev.request_id];
-        float consumed <- (ev.ranr_lifetime_metres-ev.ranr_attempt_initial_metres)*consumption_kwh_km/1000.0;
+        float consumed <- (ev.ranr_lifetime_metres-ev.ranr_attempt_initial_metres)*ev.consumption_kwh_km/1000.0;
         demand["energy_accounting"] <- ranr_record([
             "basis"::(ev.commit_time>=0.0 and ev.arrival_time<0.0 ? "route_forecast" : "observed"),
             "arrived"::(ev.arrival_time>=0.0),"target_soc"::ev.soc_session_target,
-            "battery_capacity_kwh"::battery_capacity_kwh,"consumption_kwh_km"::consumption_kwh_km,
+            "battery_capacity_kwh"::ev.battery_capacity_kwh,"consumption_kwh_km"::ev.consumption_kwh_km,
             "initial_battery_kwh"::ev.ranr_attempt_initial_battery_kwh,
-            "final_battery_kwh"::(ev.battery_level*battery_capacity_kwh/100.0),
+            "final_battery_kwh"::(ev.battery_level*ev.battery_capacity_kwh/100.0),
             "initial_metres"::ev.ranr_attempt_initial_metres,"final_metres"::ev.ranr_lifetime_metres,
             "initial_charged_kwh"::ev.ranr_attempt_initial_charged_kwh,"final_charged_kwh"::ev.ranr_lifetime_charged_kwh,
-            "observed_required_kwh"::(max(0.0,ev.soc_session_target*battery_capacity_kwh/100.0-ev.ranr_attempt_initial_battery_kwh)+consumed),
+            "observed_required_kwh"::(max(0.0,ev.soc_session_target*ev.battery_capacity_kwh/100.0-ev.ranr_attempt_initial_battery_kwh)+consumed),
             "forecast_route_kwh"::ev.assigned_travel_energy,"route_start_metres"::ev.ranr_route_initial_metres]);
         ranr_demands[ev.request_id] <- demand;
     }
@@ -603,13 +615,16 @@ global {
         }
     }
     action ranr_finish {
+        if charging_system_mode="mobile_robot" {
+            save (ranr_stations collect ["sid"::each.ranr_sid,"name"::each.name,"state"::each.robot_state]) to:ranr_output+"/robot_ledger.json" format:"json";
+        }
         do ranr_finish_intents(time/60.0);
         do ranr_before_finish;
         do ranr_flush;
         list<map<string,unknown>> measured <- list(ranr_outcomes.values) where bool(each["measured"]);
 
         list<float> waits <- measured collect float(each["waiting_min"]);
-        int installed <- int(sum(ranr_stations collect each.installed_port_count));
+        int installed <- int(sum(ranr_stations collect (charging_system_mode="mobile_robot" ? int(each.robot_config["robots"]) : each.installed_port_count)));
         list<map<string,unknown>> measured_intents <- list(ranr_intents.values) where (float(each["at"])>=ranr_warmup and float(each["at"])<ranr_warmup+ranr_measure);
         list<map<string,unknown>> intent_results <- list(ranr_intent_outcomes.values) where bool(each["measured"]);
         list<map<string,unknown>> mobility_cohort <- list(ranr_activity_outcomes.values) where (float(each["at"])>=ranr_warmup and float(each["at"])<ranr_warmup+ranr_measure);
@@ -617,7 +632,7 @@ global {
         map<string,unknown> components <- ranr_score(["results"::list(ranr_intent_outcomes.values),"intents"::list(ranr_intents.values),
             "planned_ev_days"::ranr_planned_ev_days,"observation_end"::(time/60.0),"queue_pressure"::ranr_queue_pressure,
             "stranded_count"::length(ranr_stranded_ids),"mobility_unserved_count"::mobility_unserved]);
-        list<float> station_utilization <- ranr_stations collect (each.ranr_station_busy_minutes/(each.installed_port_count*ranr_measure));
+        list<float> station_utilization <- ranr_stations collect (each.ranr_station_busy_minutes/((charging_system_mode="mobile_robot" ? int(each.robot_config["robots"]) : each.installed_port_count)*ranr_measure));
         list<int> station_demand <- [];
         list<float> prediction_errors <- []; int matched <- 0; int recommended_count <- 0;
         loop sid from: 0 to: length(ranr_stations)-1 { station_demand << 0; }
@@ -764,6 +779,7 @@ global {
         // Settle the preceding interval before policy observes time t.
         // Movement arms are captured at each original agent movement reflex.
         if ranr_coupled_physics { do ranr_advance_physics(time); }
+        assert ranr_episode_mode="" or charging_system_mode=ranr_episode_mode;
         float at <- time/60.0; ranr_tick_epoch <- ranr_tick_epoch+1;
         if cycle=0 or at>=ranr_next_flush { do ranr_report_progress("tick_begin"); }
         do ranr_apply_outages(at);

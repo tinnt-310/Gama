@@ -116,7 +116,7 @@ global {
                 "samples"::ranr_samples,"method"::ranr_method,"priors"::ranr_priors_by_sid,
                 "scenario_cache"::ranr_scenario_cache,"reuse"::ranr_reuse_scenarios,"release_fractions"::ranr_release_fractions,
                 "energy_fractions"::ranr_energy_fractions,"seed"::(ranr_master_seed>=0.0 ? ranr_master_seed : float(seed)),
-                "step"::step,"physical_forecast_clearance"::ranr_prediction_physical_clock,"incremental_externality"::ranr_incremental_externality,"efficiency"::charge_efficiency,"capacity"::float(ranr_environment["battery_capacity_kwh"]),
+                "step"::step,"physical_forecast_clearance"::ranr_prediction_physical_clock,"incremental_externality"::ranr_incremental_externality,"efficiency"::charge_efficiency,"capacity"::18.64,
                 "taper_soc"::ranr_taper_soc,"taper_factors"::ranr_taper_factors,"horizon"::ranr_horizon,"ttl"::ranr_ttl,
                 "probability"::ranr_arrival_probability,"etas"::ranr_eta_factors,"response_prior"::ranr_response_prior,
                 "contexts"::ranr_contexts_by_issuer,"has_arrival_prior"::!empty(ranr_arrival_prior),
@@ -147,7 +147,7 @@ global {
                 releases << lo[j]+(hi[j]-lo[j])*ranr_release_fractions[selected];
             }
             list<map<string,unknown>> jobs <- [];
-            list<map<string,unknown>> queued <- snapshot["queue"];
+            list<map<string,unknown>> queued <- "robot_state" in snapshot.keys ? [] : list<map<string,unknown>>(snapshot["queue"]);
             loop job over: queued {
                 int selected <- min(length(ranr_energy_fractions)-1,int(ranr_uniform(322,entity*4099+sample,sid*1000+length(jobs))*length(ranr_energy_fractions)));
                 float energy <- float(job["low"])+(float(job["high"])-float(job["low"]))*ranr_energy_fractions[selected];
@@ -166,7 +166,7 @@ global {
                 jobs <- jobs+ranr_future(snapshot,observation,request,sample);
             }
             float remaining_observation <- "remaining_observation" in request.keys ? float(request["remaining_observation"]) : 1e100;
-            map<string,unknown> probe <- ["at"::eta,"energy"::request["energy"],"max_kw"::request["max_kw"],"service_until"::1e100,"probe"::true];
+            map<string,unknown> probe <- ["at"::eta,"energy"::request["energy"],"max_kw"::request["max_kw"],"capacity"::request["capacity"],"soc"::request["soc"],"service_until"::1e100,"probe"::true];
             list<map<string,unknown>> with_probe <- (jobs+[probe]) sort_by float(each["at"]);
             int probe_index <- with_probe index_of probe;
             map<string,unknown> inserted <- ranr_shadow_observed(snapshot,releases,with_probe,"aggregate_kw" in snapshot.keys ? float(snapshot["aggregate_kw"]) : sum(powers));

@@ -60,7 +60,7 @@ global {
             }
             assert found;
             if fixture_mode="long_insufficient" {
-                write "TRIP_ENERGY_DIAGNOSTIC soc="+probe.battery_level+" consumption="+consumption_kwh_km+" remaining="+probe.remaining_trip_metres()+" required="+ranr_planned_energy(probe)+" target="+probe.final_target+" active="+probe.activity_in_progress+" ready="+ranr_fleet_ready;
+                write "TRIP_ENERGY_DIAGNOSTIC soc="+probe.battery_level+" consumption="+probe.consumption_kwh_km+" remaining="+probe.remaining_trip_metres()+" required="+ranr_planned_energy(probe)+" target="+probe.final_target+" active="+probe.activity_in_progress+" ready="+ranr_fleet_ready;
                 assert !ranr_allow_mobility(probe);
             }
             if fixture_mode="long_feasible" { assert ranr_allow_mobility(probe); }
@@ -157,7 +157,7 @@ global {
             if fixture_mode="drain" { assert length(ranr_intents)=1 and private_ev[1].charging_intent_id="" and float(ranr_attempts[length(ranr_attempts)-1]["at"])>ranr_measure; }
             if fixture_mode="replan" { assert fixture_outage_sent and !empty(session_events where (each["event"]="replan")); }
         }
-        assert abs(probe.battery_level-(initial_probe_soc+100.0*(probe.ranr_lifetime_charged_kwh-probe.ranr_lifetime_metres*consumption_kwh_km/1000.0)/battery_capacity_kwh))<1e-6;
+        assert abs(probe.battery_level-(initial_probe_soc+100.0*(probe.ranr_lifetime_charged_kwh-probe.ranr_lifetime_metres*probe.consumption_kwh_km/1000.0)/probe.battery_capacity_kwh))<1e-6;
         assert sum(ranr_stations collect each.installed_port_count)=125;
         assert empty(ranr_outcomes.values where (each["requested_kwh"]=nil or each["replans"]=nil));
         assert empty(ranr_stations where (length(remove_duplicates(each.charging_vehicles))!=length(each.charging_vehicles)));

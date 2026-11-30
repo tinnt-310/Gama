@@ -82,7 +82,7 @@ def arrival_context(context):
         or not numeric(context.get('max_kw')) or context['max_kw'] <= 0):
         raise ValueError('Invalid calibration request context or energy_by_station (11 sid-indexed kWh values required)')
     return {k: context.get(k, 'default' if k == 'context' else None)
-            for k in ('issuer', 'travel', 'energy', 'energy_by_station', 'max_kw', 'context')}
+            for k in ('issuer', 'travel', 'energy', 'energy_by_station', 'max_kw', 'capacity', 'soc', 'vehicle_model', 'context')}
 
 
 def collect_calibration(folders: list[Path], target: Path, compatibility: Path | None = None) -> dict:
@@ -117,6 +117,8 @@ def collect_calibration(folders: list[Path], target: Path, compatibility: Path |
         validate_collection(folder, compatibility)
         shared={k:v for k,v in config.items() if k not in ("seed","render","timeout_seconds")}
         if configurations and configurations[0]!=shared:raise ValueError("Inconsistent calibration configurations")
+        if configurations and any(shared.get(k)!=configurations[0].get(k) for k in ("fleet_identity","charging_system_mode")):
+            raise ValueError("Cannot pool calibration across fleet/infrastructure identities")
         configurations.append(shared)
         previous_snapshots = len(snapshots)
         previous_contexts = len(contexts)
@@ -248,6 +250,8 @@ def collect_calibration(folders: list[Path], target: Path, compatibility: Path |
         "response_prior": response_prior,
         "response_identification": "P(observed destination class | offer, category), not latent compliance; Dirichlet(1,1,1)",
         "environment_version": ENVIRONMENT_VERSION,
+        "fleet_identity": configurations[0]["fleet_identity"],
+        "charging_system_mode": configurations[0]["charging_system_mode"],
         "backend": "GAMA",
         "split": "train",
         "source": provenance(),

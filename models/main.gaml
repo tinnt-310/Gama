@@ -7,7 +7,6 @@ global {
     // Interactive defaults: one minute per cycle, three days including warmup/settlement.
     float step <- 60.0 #s;
     float ranr_measure <- 3600.0;
-    float consumption_kwh_km <- float(ranr_environment["consumption_kwh_km"]);
     float charge_efficiency <- float(ranr_environment["charge_efficiency"]);
     string run_prefix <- "";
     string output_directory <- "";
@@ -83,7 +82,7 @@ global {
             // trained model exists. Headless disables this option explicitly.
             if ranr_gui_preview and (ranr_run_id="gui" or "gui_" in ranr_run_id) {
                 ranr_render <- true;
-                string published <- "../outputs/gama_ranr/models/"+ranr_method+"/parameters.json";
+                string published <- "../outputs/gama_ranr/models/"+charging_system_mode+"/"+ranr_method+"/parameters.json";
                 if ranr_parameter_file="" and !file_exists(published) {
                     ranr_development <- true; ranr_gui_preview_active <- true;
                     // Preserve the original private-car and EV fleet and GUI settings.
@@ -373,13 +372,26 @@ experiment "Run me" type: gui{
     parameter "Private EVs (restart required)" category:"Fleet" var:privates min:0 max:5000;
     parameter "Electric taxis (restart required)" category:"Fleet" var:taxis min:0 max:5000;
 
-    parameter "EV consumption (kWh/km)" category: "Energy" var: consumption_kwh_km min: 0.0 max: 1.0;
-    parameter "Charging efficiency" category: "Energy" var: charge_efficiency min: 0.01 max: 1.0;
+    parameter "Charging System (restart required)" category:"Energy" var:charging_system_mode among:["fixed_station","mobile_robot"];
+    // VinFast reference profiles use the common fixed efficiency 0.90.
     parameter "Rush Activity" category: "Bool" var: have_rush;
     parameter "Extra vehicles per type during rush (%)" category: "Bool" var: rush_extra_percent min: 0.0 max: 30.0;
 
     output synchronized: ranr_render   {
         layout 1 consoles: false controls: true navigator: false editors: false toolbars: false;
+        monitor "Charging infrastructure" value:charging_system_mode;
+        monitor "Mobile robots" value:length(mobile_robot_visual);
+        monitor "EV parking occupied" value:length(robot_parking_visual where each.occupied);
+        display "Mobile station layouts (synthetic)" virtual:false type:2d refresh:(ranr_render and charging_system_mode="mobile_robot") {
+            species robot_parking_visual aspect:overview;
+            species robot_dock_visual aspect:overview;
+            species mobile_robot_visual aspect:overview;
+            graphics "station names" {
+                loop station over:ranr_stations {
+                    draw station.name at:station.robot_diagram_point(0.0,110.0) color:#black;
+                }
+            }
+        }
         monitor "Base fleet total" value:cars+privates+taxis;
         monitor "Inbound vehicles" value:length(mobility_population where each.ranr_inbound);
         monitor "Activity" value: activity_status refresh: ranr_render;

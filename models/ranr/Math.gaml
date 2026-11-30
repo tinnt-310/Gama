@@ -16,6 +16,10 @@ global {
     string ranr_method <- "RANR-AW";
     string ranr_project_prefix <- file_exists("../configs/gama/environment.json") ? "../" : "../../";
     map<string,unknown> ranr_environment <- json_file(ranr_project_prefix+"configs/gama/environment.json").contents;
+    map<string,unknown> ranr_fleet_config <- json_file(ranr_project_prefix+"configs/gama/vinfast_fleet.json").contents;
+    map<string,unknown> ranr_robot_registry <- json_file(ranr_project_prefix+"configs/gama/mobile_robots.json").contents;
+    string charging_system_mode <- "fixed_station";
+    string ranr_episode_mode <- "";
     string ranr_environment_version <- string(ranr_environment["environment_version"]);
     bool have_rush <- true;
     float rush_extra_percent <- float(ranr_environment["rush_extra_percent"]);
@@ -128,7 +132,7 @@ global {
     action ranr_load_candidate {
         if ranr_candidate_loaded { return nil; }
         if ranr_parameter_file="" and !ranr_development {
-            string published <- "../outputs/gama_ranr/models/"+ranr_method+"/parameters.json";
+            string published <- "../outputs/gama_ranr/models/"+charging_system_mode+"/"+ranr_method+"/parameters.json";
             if file_exists(published) { ranr_parameter_file <- published; }
         }
         if ranr_parameter_file="" {
@@ -366,13 +370,13 @@ global {
     map<string,unknown> ranr_service_schedule_clock(list<float> powers,list<map<string,unknown>> source_jobs,float aggregate_kw,float until_min,bool physical_clearance) {
         if ranr_compiled_scheduler {
             map<string,unknown> result <- ranr_kernel_schedule(["step"::step,"efficiency"::charge_efficiency,
-                "capacity"::float(ranr_environment["battery_capacity_kwh"]),"powers"::powers,"jobs"::source_jobs,
+                "capacity"::18.64,"powers"::powers,"jobs"::source_jobs,
                 "aggregate"::aggregate_kw,"until"::until_min,"taper_soc"::ranr_taper_soc,"taper_factors"::ranr_taper_factors,"physical_clearance"::physical_clearance]);
             ranr_queue_calls <- ranr_queue_calls+1;
             return result;
         }
         float tick <- step/60.0; float eta <- charge_efficiency;
-        float capacity <- float(ranr_environment["battery_capacity_kwh"]);
+        float capacity <- 18.64; // Legacy fixture fallback only; production jobs carry individual capacity.
         list<map<string,unknown>> jobs <- []; list<int> owner <- powers collect -1;
         list<bool> observed_busy_ports <- powers collect false;
         list<float> free_after <- powers collect 0.0;
@@ -458,7 +462,7 @@ global {
                 int j <- owner[port_id]; float rate <- rates[port_id];
                 if j>=0 and rate>0.0 {
                     future <- true; service_interval_min <- min(service_interval_min,60.0*remaining[j]/(eta*rate));
-                    loop boundary over:ranr_taper_soc where (each>perf_soc[j]+1e-7) { service_interval_min <- min(service_interval_min,60.0*(boundary-perf_soc[j])*capacity/(100.0*eta*rate)); }
+                    loop boundary over:ranr_taper_soc where (each>perf_soc[j]+1e-7) { service_interval_min <- min(service_interval_min,60.0*(boundary-perf_soc[j])*("capacity" in jobs[j].keys ? float(jobs[j]["capacity"]) : capacity)/(100.0*eta*rate)); }
                 }
             }
             if !future or service_interval_min<=0.0 { break; }
@@ -467,7 +471,7 @@ global {
                 if j<0 { continue; }
                 float energy <- min(remaining[j],eta*rates[port_id]*service_interval_min/60.0);
                 remaining[j] <- remaining[j]-energy; received[j] <- received[j]+energy;
-                perf_soc[j] <- perf_soc[j]+100.0*energy/capacity;
+                perf_soc[j] <- perf_soc[j]+100.0*energy/("capacity" in jobs[j].keys ? float(jobs[j]["capacity"]) : capacity);
                 // Preserve the existing absolute tolerance for ordinary jobs.
                 // A demand below that tolerance must actually receive all of
                 // its energy; zero/partial power cannot complete it for free.
@@ -496,6 +500,10 @@ global {
             "total"::sum(waits),"cleared"::cleared,"duration"::clock,"iterations"::iterations]);
     }
     map<string,unknown> ranr_shadow_observed(map<string,unknown> snapshot,list<float> releases,list<map<string,unknown>> jobs,float aggregate_kw) {
+        if "robot_state" in snapshot.keys {
+            map<string,unknown> result <- ranr_kernel_robot(["action"::"shadow","state"::snapshot["robot_state"],"jobs"::jobs]);
+            return ["waits"::result["waits"],"nominal_services"::result["services"],"total"::result["total"]];
+        }
         // Legacy release-only fixtures retain their explicit approximation. Native
         // observation v5 captures busy battery energy, EV cap, SOC and port index.
         if !("busy" in snapshot.keys) { return ranr_shadow_limited(list<float>(snapshot["powers"]),releases,jobs,aggregate_kw); }

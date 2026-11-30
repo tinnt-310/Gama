@@ -487,7 +487,7 @@ def validate_configuration(actual, config):
     if case in {"delayed", "combined"}: expected["delay_minutes"] = 5.
     if case == "combined": expected["packet_loss"] = .1
     mapping = {"background_cars":"initial_private_cars", "private_evs":"initial_private_evs", "electric_taxis":"initial_electric_taxis", "samples":"scenarios"}
-    fields = ("method","case","seed","environment_version","objective_version","observation_version","warmup_minutes","measure_minutes","deadline_minutes","initial_hour","step_seconds","ev_speed_kmh","car_speed_kmh","background_cars","private_evs","electric_taxis","rush_enabled","rush_extra_percent","consumption_kwh_km","charge_efficiency","compliance","defer_probability","decline_probability","abandon_after_minutes","samples","calibrating","temperature","p2p_interval","min_send_seconds","delay_minutes","packet_loss","duplicate_probability","partition_begin","partition_end","behavior_case","stabilization","objective_config_hash")
+    fields = ("method","case","seed","environment_version","objective_version","observation_version","warmup_minutes","measure_minutes","deadline_minutes","initial_hour","step_seconds","ev_speed_kmh","car_speed_kmh","background_cars","private_evs","electric_taxis","rush_enabled","rush_extra_percent","charging_system_mode","fleet_identity","charge_efficiency","compliance","defer_probability","decline_probability","abandon_after_minutes","samples","calibrating","temperature","p2p_interval","min_send_seconds","delay_minutes","packet_loss","duplicate_probability","partition_begin","partition_end","behavior_case","stabilization","objective_config_hash")
     for field in fields:
         value=actual.get(mapping.get(field,field))
         wanted=expected[field]
@@ -537,9 +537,17 @@ def validate_physical_records(folder, config):
     for row in traits.values():
         if not finite_tree(row) or not 10 <= row["soc_request_threshold"] < 70 or not row["soc_request_threshold"] < row["soc_preferred_target"] <= 100:
             raise ValueError("Invalid persistent personal charging preferences")
+    from .infrastructure import validate_fleet_traits, validate_robot_state
+    validate_fleet_traits(traits_rows, config["private_evs"], config["electric_taxis"])
     inventory = records("station_inventory.json")
     ports = {(int(station["sid"]), int(port)): float(power) for station in inventory for port, power in station["ports"].items()}
-    if len(inventory) != 11 or len(ports) != 125:
+    if config.get("charging_system_mode")=="mobile_robot":
+        ledgers=records("robot_ledger.json")
+        if len(ledgers)!=11:
+            raise ValueError("Missing mobile station ledgers")
+        for row in ledgers: validate_robot_state(row["state"])
+        ports={(int(station["sid"]),i):station["robot_config"]["ev_power_kw"] for station in inventory for i in range(station["robot_config"]["robots"])}
+    if len(inventory) != 11 or len(ports) != (113 if config.get("charging_system_mode")=="mobile_robot" else 125):
         raise ValueError("Charging station/port inventory differs")
     attempts = {row["request_id"]: row for row in records("request_attempts.json")}
     outcomes = {row['request_id']: row for row in records('outcomes.json')}
@@ -631,7 +639,7 @@ def validate_physical_records(folder, config):
             if identity not in traits:
                 raise ValueError("EV lacks immutable physical/behavior traits")
             trait = traits[identity]
-            expected = trait["initial_soc"] + 100 * (charged - metres * config["consumption_kwh_km"] / 1000) / trait["battery_capacity_kwh"]
+            expected = trait["initial_soc"] + 100 * (charged - metres * trait["consumption_kwh_km"] / 1000) / trait["battery_capacity_kwh"]
             soc = float(row["soc"])
             if not 0 <= soc <= 100 or abs(soc - expected) > 1e-4:
                 raise ValueError("SOC does not conserve physical energy")

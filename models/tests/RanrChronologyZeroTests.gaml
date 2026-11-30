@@ -80,7 +80,7 @@ global {
                 if fixture_mode="zero_busy" and i=0 {
                     // Seed an already delivered owner, still awaiting its terminal dispatch.
                     delivered_energy <- 1.0; ranr_lifetime_charged_kwh <- 1.0;
-                    battery_level <- battery_level+100.0/battery_capacity_kwh;
+                    battery_level <- battery_level+100.0/chronology_zero_ev[0].battery_capacity_kwh;
                     charging_station[0].power_consumed <- 1.0/charge_efficiency;
                     fixture_initial_delivered <- 1.0;
                     ask charging_station[0] { do process_queue; }
@@ -111,7 +111,7 @@ global {
                 assert abs(chronology_zero_ev[0].delivered_energy-expected)<1e-18;
                 assert chronology_zero_ev[1].delivered_energy=0.0;
                 assert abs(charging_station[0].power_consumed-expected/charge_efficiency)<1e-18;
-                assert abs(chronology_zero_ev[0].battery_level-(30.0+100.0*expected/battery_capacity_kwh))<1e-9;
+                assert abs(chronology_zero_ev[0].battery_level-(30.0+100.0*expected/chronology_zero_ev[0].battery_capacity_kwh))<1e-9;
             } else {
                 assert empty(charging_station[0].charging_vehicles);
                 assert empty(charging_station[0].waiting_queue);
@@ -125,7 +125,7 @@ global {
                     float expected <- fixture_mode="zero_busy" and i=0 ? 1.0 : fixture_energies[i];
                     assert abs(ev.delivered_energy-expected)<=max(1e-18,abs(expected)*1e-12);
                     if fixture_energies[i]>0.0 { assert ev.delivered_energy>0.0; }
-                    assert abs(ev.battery_level-(30.0+100.0*expected/battery_capacity_kwh))<1e-9;
+                    assert abs(ev.battery_level-(30.0+100.0*expected/chronology_zero_ev[0].battery_capacity_kwh))<1e-9;
                 }
                 assert abs(charging_station[0].power_consumed-(sum(fixture_energies)+fixture_initial_delivered)/charge_efficiency)<1e-9;
             }

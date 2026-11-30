@@ -45,7 +45,7 @@ global {
                 // Controlled physical transport: 958.1401036267744 metres at0.18kWh/km.
                 float distance <- 958.1401036267744;
                 probe.ranr_lifetime_metres <- probe.ranr_lifetime_metres+distance;
-                probe.battery_level <- probe.battery_level-100.0*(distance*consumption_kwh_km/1000.0)/battery_capacity_kwh;
+                probe.battery_level <- probe.battery_level-100.0*(distance*probe.consumption_kwh_km/1000.0)/probe.battery_capacity_kwh;
             }
             if fixture_mode="partial" { charging_station[0].ranr_station_limit_kw <- 0.0; }
             if fixture_mode="retry" {
@@ -74,9 +74,9 @@ global {
             if probe.charging_intent_id!="" { do ranr_finish_intents(at); }
             do ranr_collect_terminal_events;
             map<string,unknown> outcome <- ranr_intent_outcomes[fixture_intent];
-            float battery <- probe.battery_level*battery_capacity_kwh/100.0;
-            float consumed <- probe.ranr_lifetime_metres*consumption_kwh_km/1000.0;
-            float initial <- fixture_mode="censored" ? 55.126204231728934*battery_capacity_kwh/100.0 : 18.0;
+            float battery <- probe.battery_level*probe.battery_capacity_kwh/100.0;
+            float consumed <- probe.ranr_lifetime_metres*probe.consumption_kwh_km/1000.0;
+            float initial <- fixture_mode="censored" ? 55.126204231728934*probe.battery_capacity_kwh/100.0 : 18.0;
             assert abs(battery-(initial-consumed+probe.ranr_lifetime_charged_kwh))<1e-7;
             assert abs(sum(charging_station collect each.power_consumed)*charge_efficiency-probe.ranr_lifetime_charged_kwh)<1e-7;
             if fixture_mode="censored" {

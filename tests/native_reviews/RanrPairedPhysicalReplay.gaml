@@ -32,7 +32,7 @@ global {
         specification <- json_file(replay_input).contents;
         operations <- specification["operations"];
         charge_efficiency <- float(specification["charge_efficiency"]);
-        battery_capacity_kwh <- float(specification["battery_capacity_kwh"]);
+
         ranr_taper_soc <- list<float>(specification["taper_soc"]);
         ranr_taper_factors <- list<float>(specification["taper_factors"]);
         loop item over:list<map<string,unknown>>(specification["stations"]) {

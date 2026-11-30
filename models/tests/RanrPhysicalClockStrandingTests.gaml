@@ -17,13 +17,13 @@ global {
  }
  reflex settle { do ranr_advance_physics(time); }
  reflex observe when:time>=60.0 {
-  float initial_kwh <- initial_percent*battery_capacity_kwh/100.0;
-  float consumed <- private_ev[0].ranr_lifetime_metres*consumption_kwh_km/1000.0;
+  float initial_kwh <- initial_percent*private_ev[0].battery_capacity_kwh/100.0;
+  float consumed <- private_ev[0].ranr_lifetime_metres*private_ev[0].consumption_kwh_km/1000.0;
   save ["step_seconds"::step,"initial_kwh"::initial_kwh,"metres"::private_ev[0].ranr_lifetime_metres,
    "consumed_kwh"::consumed,"soc"::private_ev[0].battery_level,"stranded"::private_ev[0].ranr_stranded]
    to:fixture_output format:"json";
   assert consumed<=initial_kwh+1e-10;
-  assert abs(consumed+private_ev[0].battery_level*battery_capacity_kwh/100.0-initial_kwh)<1e-10;
+  assert abs(consumed+private_ev[0].battery_level*private_ev[0].battery_capacity_kwh/100.0-initial_kwh)<1e-10;
   assert private_ev[0].ranr_stranded;
   assert private_ev[0].final_target=nil;
   write "RANR_PHYSICAL_CLOCK_STRANDING_PASS"; do pause;

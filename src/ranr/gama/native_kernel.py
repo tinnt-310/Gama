@@ -12,7 +12,7 @@ def registration():
     if override and Path(override).resolve() != path.resolve():
         raise ValueError('Foreign native kernel injection refused')
     proof = json.loads((folder / 'build.json').read_text())
-    expected = {ROOT / 'scripts/java/RanrKernel.java', ROOT / 'scripts/java/RanrGamlAdditions.java', ROOT/'scripts/java/NativeRoadDriving.java', ROOT/'scripts/java/NativeMobil.java',
+    expected = {ROOT / 'scripts/java/RanrKernel.java', ROOT / 'scripts/java/RanrGamlAdditions.java', ROOT/'scripts/java/NativeRoadDriving.java', ROOT/'scripts/java/NativeMobil.java', ROOT/'scripts/java/VinfastInfrastructure.java',
                 ROOT/'scripts/java/GAMA_TRAFFIC_LICENSE.txt', ROOT/'scripts/java/GAMA_TRAFFIC_SOURCE.md', path, folder / 'MANIFEST.MF', folder / 'classes/plugin.xml'}
     refs = proof['artifacts']
     if len(refs) != len(expected) or {Path(ref['path']) for ref in refs} != expected:
@@ -37,7 +37,7 @@ def build():
     generated.parent.mkdir(parents=True, exist_ok=True)
     generated.write_text(api.read_text().replace('class RanrGamlAdditions ', 'class GamlAdditions '))
     subprocess.run([str(installation/'jdk/bin/javac'), '-proc:none', '-cp', str(installation/'plugins/*'),
-        '-d', str(classes), str(ROOT/'scripts/java/RanrKernel.java'), str(ROOT/'scripts/java/NativeRoadDriving.java'), str(ROOT/'scripts/java/NativeMobil.java'), str(generated)], check=True)
+        '-d', str(classes), str(ROOT/'scripts/java/RanrKernel.java'), str(ROOT/'scripts/java/NativeRoadDriving.java'), str(ROOT/'scripts/java/NativeMobil.java'), str(ROOT/'scripts/java/VinfastInfrastructure.java'), str(generated)], check=True)
     (classes/'plugin.xml').write_text('<plugin><extension point="gaml.extension"/></plugin>\n')
     manifest = folder/'MANIFEST.MF'
     manifest.write_text('Manifest-Version: 1.0\nBundle-ManifestVersion: 2\n'
@@ -45,7 +45,7 @@ def build():
         'Bundle-Version: 1.0.0\nDynamicImport-Package: *\n\n')
     jar = folder/'ranrkernel.jar'
     subprocess.run([str(installation/'jdk/bin/jar'), 'cfm', str(jar), str(manifest), '-C', str(classes), '.'], check=True)
-    files = [ROOT/'scripts/java/RanrKernel.java',api,ROOT/'scripts/java/NativeRoadDriving.java', ROOT/'scripts/java/NativeMobil.java',
+    files = [ROOT/'scripts/java/RanrKernel.java',api,ROOT/'scripts/java/NativeRoadDriving.java', ROOT/'scripts/java/NativeMobil.java', ROOT/'scripts/java/VinfastInfrastructure.java',
         ROOT/'scripts/java/GAMA_TRAFFIC_LICENSE.txt',ROOT/'scripts/java/GAMA_TRAFFIC_SOURCE.md',jar,manifest,classes/'plugin.xml']
     write_json(folder/'build.json', dict(kind='canonical_native_GAMA_operator_build',
         artifacts=[dict(path=str(p), sha256=digest(p)) for p in files]))

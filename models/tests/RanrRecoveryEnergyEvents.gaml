@@ -86,10 +86,10 @@ global {
     }
     reflex diagnostic_finish when:time>=fixture_end_seconds and !fixture_written {
         fixture_written <- true;
-        float observed_energy <- fixture_initial_soc*battery_capacity_kwh/100.0
-            - final_observed_metres*consumption_kwh_km/1000.0;
+        float observed_energy <- fixture_initial_soc*fixture_actor.battery_capacity_kwh/100.0
+            - final_observed_metres*fixture_actor.consumption_kwh_km/1000.0;
         if final_observed_soc>=0.0 {
-            assert abs(final_observed_soc*battery_capacity_kwh/100.0-observed_energy)<=ranr_energy_tolerance;
+            assert abs(final_observed_soc*fixture_actor.battery_capacity_kwh/100.0-observed_energy)<=ranr_energy_tolerance;
         } else {
             assert fixture_initial_at_gateway and empty(ev_population);
         }

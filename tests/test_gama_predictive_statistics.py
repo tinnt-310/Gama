@@ -187,11 +187,11 @@ class PhysicalPayloadTests(unittest.TestCase):
 
     def test_payload_pairing_removes_only_probe_and_preserves_order(self):
         with tempfile.TemporaryDirectory() as tmp:
-            p=Path(tmp);jobs={('a',1):dict(key='a:1',request_id='a',leg=1,token='ta',station=0,at=5.,order=1,energy=2.,soc=20.,max_kw=60.,expected_wait=0.,cancel=None),
-                ('b',1):dict(key='b:1',request_id='b',leg=1,token='tb',station=0,at=6.,order=2,energy=3.,soc=30.,max_kw=60.,expected_wait=2.,cancel=dict(at=10.,order=3))}
+            p=Path(tmp);jobs={('a',1):dict(key='a:1',request_id='a',leg=1,token='ta',station=0,at=5.,order=1,energy=2.,capacity=18.64,soc=20.,max_kw=60.,expected_wait=0.,cancel=None),
+                ('b',1):dict(key='b:1',request_id='b',leg=1,token='tb',station=0,at=6.,order=2,energy=3.,capacity=37.23,soc=30.,max_kw=60.,expected_wait=2.,cancel=dict(at=10.,order=3))}
             (p/'manifest.json').write_text('{}')
             loaded=(dict(config=dict(seed=920001,case='normal',method='RANR-AW',station_events='')),
-                    dict(station_events='',charge_efficiency=.9,battery_capacity_kwh=60),jobs,
+                    dict(station_events='',charge_efficiency=.9,fleet_identity='vinfast-heterogeneous-v1',charging_system_mode='fixed_station'),jobs,
                     {0:dict(name='test',ports={'p':60})})
             probe=dict(request_id='a',leg=1,horizon_end=20.)
             with patch.object(cf,'load_episode',return_value=loaded):payload=cf.prepare(p,[probe],p/'input.json')

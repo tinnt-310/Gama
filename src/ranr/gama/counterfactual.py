@@ -20,15 +20,16 @@ def load_episode(folder):
     with (folder/'events.csv').open() as stream:events=list(csv.DictReader(stream))
     # Physical arrival SOC and immutable target are the exact battery demand at
     # this leg's arrival. This is independently checked by F04 before invocation.
+    traits={int(t["id"]):t for t in json.loads((folder/"vehicle_traits.json").read_text())}
     jobs={};latest={}
     for order,event in enumerate(events):
         key=(event['request_id'],int(event['leg']))
         kind=event['terminal_record'];at=float(event['time_min'])
         if kind=='arrival':
             if key in jobs:raise ValueError('Duplicate physical arrival')
-            energy=max(0.,(float(event['target_soc'])-float(event['soc']))*configuration['battery_capacity_kwh']/100.)
+            energy=max(0.,(float(event['target_soc'])-float(event['soc']))*traits[int(event['vehicle_id'])]['battery_capacity_kwh']/100.)
             jobs[key]=dict(key=f'{key[0]}:{key[1]}',request_id=key[0],leg=key[1],token=event['token'],
-                station=int(event['station_sid']),at=at,order=order,energy=energy,soc=float(event['soc']),
+                station=int(event['station_sid']),at=at,order=order,energy=energy,capacity=traits[int(event['vehicle_id'])]['battery_capacity_kwh'],soc=float(event['soc']),
                 max_kw=float(event['ev_limit_kw']),expected_wait=None,cancel=None)
             latest[event['request_id']]=key
         elif kind=='service_started' and key in jobs:
@@ -37,7 +38,7 @@ def load_episode(folder):
             jobs[key]['cancel']=dict(at=at,order=order)
     for job in jobs.values():
         if (not all(math.isfinite(job[k]) for k in ['at','energy','soc','max_kw']) or
-            job['at']<0 or abs(job['at']-round(job['at']))>1e-7 or job['max_kw']<=0 or not 0<=job['soc']<=100):
+            job['at']<0 or job['max_kw']<=0 or not 0<=job['soc']<=100):
             raise ValueError('Invalid/non-minute physical replay job')
     inventory={s['sid']:s for s in json.loads((folder/'station_inventory.json').read_text())}
     return manifest,configuration,jobs,inventory
@@ -69,7 +70,7 @@ def prepare(folder,probes,target):
                 if branch==1 and job is subject:continue
                 identity=f'{index}:{branch}:{job["key"]}'
                 operations.append(dict(operation='arrival',identity=identity,at=job['at'],order=job['order'],
-                    station_index=station_index,energy=job['energy'],soc=job['soc'],max_kw=job['max_kw']))
+                    station_index=station_index,energy=job['energy'],capacity=job['capacity'],soc=job['soc'],max_kw=job['max_kw']))
                 last=max(last,job['at'])
                 if job['cancel'] is not None:
                     operations.append(dict(operation='cancel',identity=identity,**job['cancel']))
@@ -84,7 +85,7 @@ def prepare(folder,probes,target):
     payload=dict(input_identity=identity,seed=manifest['config']['seed'],case=manifest['config']['case'],
                  method=manifest['config']['method'],stations=stations,operations=operations,expected_waits=expected,
                  comparisons=comparisons,last_operation_min=last,charge_efficiency=config['charge_efficiency'],
-                 battery_capacity_kwh=config['battery_capacity_kwh'],taper_soc=environment['taper_soc'],taper_factors=environment['taper_factors'])
+                 fleet_identity=config['fleet_identity'],charging_system_mode=config['charging_system_mode'],taper_soc=environment['taper_soc'],taper_factors=environment['taper_factors'])
     write_json(target,payload)
     return payload
 

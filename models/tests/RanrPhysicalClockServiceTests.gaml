@@ -34,7 +34,7 @@ global {
   assert abs(private_ev[0].delivered_energy-0.02)<1e-8;
   assert abs(private_ev[1].delivered_energy-0.02)<1e-8;
   assert abs(charging_station[0].power_consumed*charge_efficiency-0.04)<1e-8;
-  assert abs(private_ev[0].battery_level-50.0-0.02*100.0/battery_capacity_kwh)<1e-7;
+  assert abs(private_ev[0].battery_level-50.0-0.02*100.0/private_ev[0].battery_capacity_kwh)<1e-7;
   assert ranr_physical_event_at<0.0;
   assert abs(time-60.0)<1e-7;
   save ["step_seconds"::step,"world_seconds"::time,"served"::charging_station[0].served_customer,

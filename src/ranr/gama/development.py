@@ -27,6 +27,7 @@ def summarize_run(folder: Path) -> dict:
     actual_configuration = json.loads((folder / "configuration.json").read_text())
     initial = json.loads((folder / "initial_fleet.json").read_text())
     originals = {x["id"]: x for x in initial}
+    traits = {int(x["id"]): x for x in json.loads((folder/"vehicle_traits.json").read_text())}
     if (
         len(originals)
         != config["background_cars"] + config["private_evs"] + config["electric_taxis"]
@@ -92,9 +93,9 @@ def summarize_run(folder: Path) -> dict:
                     + 100
                     * (
                         float(row["total_charged_kwh"])
-                        - metres * config["consumption_kwh_km"] / 1000
+                        - metres * traits[id]["consumption_kwh_km"] / 1000
                     )
-                    / actual_configuration["battery_capacity_kwh"]
+                    / traits[id]["battery_capacity_kwh"]
                 )
                 if not 0 <= soc <= 100 or abs(max(0, min(100, expected)) - soc) > 1e-4:
                     raise ValueError("SOC/energy conservation failed")
