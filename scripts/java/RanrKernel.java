@@ -768,6 +768,16 @@ public final class RanrKernel {
                 row.put("post_delivered_hex",Double.toHexString(before+value.received[j]));
                 row.put("post_subtracted_remaining_hex",Double.toHexString(requested-(before+value.received[j])));
                 row.put("finish_hex",Double.toHexString(value.finishes[j]));
+                // Diagnostic only: retain exact clock arithmetic across the GAML/JSON boundary.
+                double localFinish=value.finishes[j], absoluteFrom=get(job,"absolute_from",0);
+                double absoluteFinish=absoluteFrom+localFinish;
+                row.put("horizon_hex",Double.toHexString(get(input,"until",0)));
+                row.put("absolute_finish_hex",Double.toHexString(absoluteFinish));
+                row.put("roundtrip_elapsed_hex",Double.toHexString(absoluteFinish-absoluteFrom));
+                row.put("finish_excluded_by_cutoff",localFinish>0.0 && localFinish<=1e-10);
+                row.put("positive_finish_nonadvancing",localFinish>0.0 && absoluteFinish==absoluteFrom);
+                row.put("scheduler_iterations",value.iterations);
+                row.put("scheduler_clock_hex",Double.toHexString(value.clock));
                 row.put("from_hex",Double.toHexString(get(job,"absolute_from",0)));
                 row.put("to_hex",Double.toHexString(get(job,"absolute_until",0)));
                 audit.add(row);

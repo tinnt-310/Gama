@@ -1,6 +1,7 @@
 model ranr_paired_physical_replay
 import "../../models/ChargingService.gaml"
 global {
+    list<map<string,unknown>> forecast_audits <- [];
     geometry shape <- rectangle(100,100);
     float step <- 60.0;
     bool ranr_coupled_physics <- true;
@@ -91,6 +92,7 @@ global {
         capture_trace <- bool(trial["capture_trace"]);
         replay_stations <- [];
         trace_rows <- []; starts <- []; waits <- []; statuses <- []; terminals <- [];
+        forecast_audits <- [];
         operation_cursor <- 0; replay_done <- false; replay_identity <- 0;
         ranr_physical_event_at <- -1.0;
         operations <- specification["operations"];
@@ -115,6 +117,7 @@ global {
                 if operation_cursor<length(operations) { next_at <- min(next_at,float(operations[operation_cursor]["at"])); }
                 loop station over:list<charging_station>(charging_station) where (!empty(each.charging_vehicles)) {
                     map<string,unknown> forecast <- ranr_service_schedule_clock(station.ranr_physical_powers(),station.ranr_active_jobs(),station.ranr_aggregate_limit(),next_at-at,true);
+                    forecast_audits <- forecast_audits+list<map<string,unknown>>(forecast["state_audit"]);
                     loop finish over:list<float>(forecast["finishes"]) where (each>1e-10) { next_at <- min(next_at,at+finish); }
                 }
                 assert next_at>at and next_at<=10080.0;
@@ -171,7 +174,7 @@ global {
         do trace_snapshot("after_operations",at);
         ask paired_replay_ev where (each.session_state in ["completed","abandoned"]) { do die; }
         if operation_cursor=length(operations) and empty(paired_replay_ev) {
-            save ["integration_audits"::(list<charging_station>(charging_station) collect ["station"::each.ranr_sid,"rows"::each.ranr_integration_audits]),"starts"::starts,"trace"::trace_rows,"waits"::waits,"statuses"::statuses,"terminals"::terminals,"finished_min"::at,
+            save ["forecast_audits"::forecast_audits,"integration_audits"::(list<charging_station>(charging_station) collect ["station"::each.ranr_sid,"rows"::each.ranr_integration_audits]),"starts"::starts,"trace"::trace_rows,"waits"::waits,"statuses"::statuses,"terminals"::terminals,"finished_min"::at,
                 "input_identity"::specification["input_identity"]] to:replay_output format:"json";
             replay_done <- true;
             write "RANR_PAIRED_PHYSICAL_REPLAY_PASS jobs="+length(waits)+" finished_min="+at;
