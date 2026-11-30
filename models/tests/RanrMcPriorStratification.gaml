@@ -49,8 +49,8 @@ global {
                         observation["exposure"] <- cohorts;
                     }
                     loop mode over:modes {
-                        // Clear every previous estimate before testing retention.
-                        // Core Prediction/Java code and all draw keys stay intact.
+                        // Compare iid and balanced prior draws with identical future/queue draw keys.
+                        // Scenario retention stays disabled in both modes.
                         ranr_scenario_cache <- [];
                         ranr_scenario_cache_key <- "";
                         ranr_reuse_scenarios <- false;
@@ -89,7 +89,7 @@ experiment "ranr_mc_prior_stratification" type:gui {
     float seed <- 900001.0;
     parameter "Output" var:variance_output;
     parameter "Actual identity output" var:variance_identity_output;
-    parameter "Compare cache enabled/disabled" var:variance_compare_cache;
+    parameter "Compare iid/balanced prior sampling" var:variance_compare_cache;
     parameter "Calibration" var:ranr_calibration_file;
     parameter "Samples" var:ranr_samples;
     parameter "World timestep" var:step;
