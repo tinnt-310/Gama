@@ -17,7 +17,6 @@ def execute(source, prerequisites, output):
     from ranr.paths import ROOT, digest, write_json
     from ranr.gama.headless import RunConfig, provenance, checked_result
     from ranr.gama.native_dispatch import NativeDispatcher
-    from ranr.gama.pipeline import collect_calibration
     if ROOT.resolve() != source.resolve():
         raise ValueError('Wrong execution checkout')
     physical = prerequisites/'full_fleet_registered120_v1/receipt.json'
@@ -61,24 +60,19 @@ def execute(source, prerequisites, output):
         'not_for_official_training': True, 'scientific_acceptance': False,
         'limitations': 'Small development population and seed91001; not the registered three-seed full-population collection.'})
     write_json(output/'state.json', {'phase': 'NATIVE_RUNNING'})
-    results = NativeDispatcher(source=identity).map(jobs, workers=2)
-    parsed = []
-    for config, _, folder in jobs:
-        checked_result(folder, {}, validate_raw=True)
-        target = output/(config.charging_system_mode+'_provisional_calibration.json')
-        data = collect_calibration([folder], target)
-        assert data['fleet_identity'] == 'vinfast-heterogeneous-v1'
-        assert data['charging_system_mode'] == config.charging_system_mode
-        contexts = data['arrival_prior']
-        assert contexts and all(c['capacity'] > 0 and c['max_kw'] > 0 and c['vehicle_model'] for c in contexts)
-        if config.charging_system_mode == 'mobile_robot':
-            assert all('robot_state' in p for p in data['prior_snapshots'])
-        parsed.append({'mode': config.charging_system_mode, 'sha256': digest(target),
-                       'contexts': len(contexts), 'prior_snapshots': len(data['prior_snapshots']),
-                       'energy_samples': len(data['energy_samples']), 'eta_factors': len(data['eta_factors'])})
+    try:
+        results = NativeDispatcher(source=identity).map(jobs, workers=2)
+        from audit_vinfast_collection_pilot import audit_pilot
+        schema = audit_pilot(source, output, output/'schema_audit')
+    except BaseException as error:
+        write_json(output/'state.json', {'phase': 'FAILED_NATIVE_OR_SCHEMA',
+                                        'error': str(error), 'exception_type': type(error).__name__})
+        raise
     passed = provenance() == identity
     write_json(output/'receipt.json', {'kind': 'native_collection_pipeline_pilot_verification',
-        'passed': passed, 'source_unchanged': passed, 'native_runs': len(results), 'parsed': parsed,
+        'passed': passed and schema['schema_passed'], 'source_unchanged': passed,
+        'native_runs': len(results), 'schema_audit_sha256': digest(output/'schema_audit/report.json'),
+        'full_collection_gate_passed': False,
         'not_for_official_training': True, 'scientific_acceptance': False,
         'calibration_accepted': False, 'official_training_started': False})
     write_json(output/'state.json', {'phase': 'COMPLETED' if passed else 'SOURCE_CHANGED'})
