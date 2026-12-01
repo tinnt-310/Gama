@@ -67,7 +67,9 @@ public final class VinfastInfrastructure {
             for(Map<String,Object> old:jobs)require(!text(old,"id","").equals(id),"duplicate request "+id);
             double at=n(input,"at",clock),e=n(input,"energy",0),power=n(input,"max_kw",0);
             require(Double.isFinite(at)&&at>=clock&&Double.isFinite(e)&&e>=0&&Double.isFinite(power)&&power>0,"invalid robot request");
-            jobs.add(record("id",id,"at",at,"energy",e,"remaining",e,"delivered",0.0,"max_kw",power,"soc",n(input,"soc",0),"capacity",n(input,"capacity",18.64),"stop",n(input,"stop",1e100),"status","pending","parking",-1,"robot",-1,"start",-1.0,"finish",-1.0,"charge_finish",-1.0));
+            double capacity=n(input,"capacity",18.64),soc=n(input,"soc",0);
+            require(Double.isFinite(capacity)&&capacity>0&&e<=capacity+1e-8&&Double.isFinite(soc)&&soc>=0&&soc<=100,"EV capacity/SOC bounds");
+            jobs.add(record("id",id,"token",text(input,"token",""),"at",at,"energy",e,"remaining",e,"delivered",0.0,"max_kw",power,"soc",n(input,"soc",0),"capacity",n(input,"capacity",18.64),"stop",n(input,"stop",1e100),"status","pending","parking",-1,"robot",-1,"start",-1.0,"finish",-1.0,"charge_finish",-1.0));
         }
         boolean settle(){
             boolean changed=false;
@@ -107,7 +109,9 @@ public final class VinfastInfrastructure {
                 double[] p=bay((int)n(j,"parking",0));double output=n(j,"remaining",0)/cfg("transfer_efficiency"),reserve=cfg("capacity_kwh")*cfg("reserve_soc");
                 // Reject permanently infeasible work instead of infinite recharge cycles.
                 double bestFromDock=Double.POSITIVE_INFINITY;for(int d=0;d<(int)cfg("docks");d++){double[] q=dock(d);bestFromDock=Math.min(bestFromDock,distance(q[0],q[1],p[0],p[1])*cfg("movement_kwh_per_m"));}
-                if(output+returnEnergy(p[0],p[1])+bestFromDock+reserve>cfg("capacity_kwh")*cfg("recharge_target_soc")+1e-10){release(j,null,"infeasible");changed=true;continue;}
+                double attainable=cfg("capacity_kwh")*cfg("recharge_target_soc");
+                if(cfg("grid_limit_kw")==0){attainable=0;for(Map<String,Object> r:robots)attainable=Math.max(attainable,n(r,"energy",0));}
+                if(output+returnEnergy(p[0],p[1])+bestFromDock+reserve>attainable+1e-10){release(j,null,"infeasible");changed=true;continue;}
                 Map<String,Object> chosen=null;
                 for(Map<String,Object> r:robots)if(state(r).equals("IDLE")){
                     double need=output+returnEnergy(p[0],p[1])+reserve+distance(n(r,"x",0),n(r,"y",0),p[0],p[1])*cfg("movement_kwh_per_m");
@@ -171,6 +175,7 @@ public final class VinfastInfrastructure {
     static Map<String,Object> initialize(Map<?,?> input){
         Map<String,Object> c=m(copy(input.get("config")));
         for(String k:List.of("robots","parking","docks","capacity_kwh","ev_power_kw","dock_power_kw","speed_mps","layout_columns","bay_spacing_m","dock_spacing_m"))require(Double.isFinite(n(c,k,-1))&&n(c,k,0)>0,"invalid robot config "+k);
+        for(String k:List.of("robots","parking","docks","layout_columns"))require(n(c,k,0)==Math.rint(n(c,k,0)),"integer robot count/layout required");
         for(String k:List.of("movement_kwh_per_m","connect_seconds","disconnect_seconds","grid_limit_kw"))require(Double.isFinite(n(c,k,-1))&&n(c,k,-1)>=0,"invalid robot config "+k);
         for(String k:List.of("initial_soc","recharge_target_soc","transfer_efficiency","dock_efficiency"))require(n(c,k,0)>0&&n(c,k,0)<=1,"invalid robot config "+k);
         require(n(c,"reserve_soc",-1)>=0&&n(c,"reserve_soc",1)<n(c,"recharge_target_soc",0),"reserve SOC");c.put("service_factor",1.0);c.put("grid_factor",1.0);
@@ -180,7 +185,11 @@ public final class VinfastInfrastructure {
     public static Map<String,Object> robot(Map<?,?> input){
         String action=text(input,"action","advance");if(action.equals("initialize"))return initialize(input);
         if(action.equals("shadow")){
-            Map<String,Object> state=m(copy(input.get("state")));Engine engine=new Engine(state);List<String> ids=new ArrayList<>();int index=0;
+            Map<String,Object> state=m(copy(input.get("state")));Engine engine=new Engine(state);
+            if(input.containsKey("resolutions"))for(Map<String,Object> resolution:rows(input.get("resolutions")))if(text(resolution,"status","").equals("cancelled")){
+                for(Map<String,Object> j:engine.jobs)if(!text(j,"token","").isEmpty()&&text(j,"token","").equals(text(resolution,"token","")))j.put("stop",Math.min(n(j,"stop",1e100),Math.max(engine.clock,60*n(resolution,"at",0))));
+            }
+            List<String> ids=new ArrayList<>();int index=0;
             for(Map<String,Object> source:rows(input.get("jobs"))){Map<String,Object> j=m(copy(source));String id="forecast:"+(index++);ids.add(id);j.put("id",id);j.put("at",engine.clock+60*n(j,"at",0));j.put("stop",engine.clock+60*n(j,"service_until",1e100));engine.add(j);}
             double end=engine.clock+60*n(input,"until_minutes",1e6);engine.advance(end);
             List<Double> waits=new ArrayList<>(),services=new ArrayList<>();double total=0;

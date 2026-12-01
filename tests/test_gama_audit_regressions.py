@@ -106,7 +106,7 @@ def running(*args,**kwargs):
         check_training_cancelled()
         time.sleep(.02)
 with patch('ranr.gama.training.run',side_effect=running), patch('ranr.gama.training.cma.CMAEvolutionStrategy.tell',side_effect=AssertionError('incomplete tell')):
-    train(RunConfig(development=True),folder/'training',folder/'budget.json',smoke=True,resume=(folder/'training/checkpoint.pkl').exists())
+    train(RunConfig(development=True),folder/'training',folder/'budget.json',native_runner=running,smoke=True,resume=(folder/'training/checkpoint.pkl').exists())
 '''
 
 

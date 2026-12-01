@@ -247,7 +247,7 @@ def train(config:RunConfig,folder:Path,budget_file:Path,*,resume=False,smoke=Fal
                     write_json(folder/method/'parameters.json',result)
                 if not smoke:
                     for method in METHODS:
-                        target=OUTPUT/'models'/method;target.mkdir(parents=True,exist_ok=True)
+                        target=OUTPUT/'models'/config.charging_system_mode/method;target.mkdir(parents=True,exist_ok=True)
                         if (target/'parameters.json').exists():shutil.copy2(target/'parameters.json',target/f'parameters_{time.time_ns()}.json')
                         shutil.copy2(folder/method/'parameters.json',target/'parameters.json')
                 save('complete');return {'status':'complete','active_seconds':state['active_seconds']}

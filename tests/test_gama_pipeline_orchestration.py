@@ -28,8 +28,10 @@ class Orchestration(unittest.TestCase):
 
     def predictive(self,base,workers,mismatch=False):
         folder=base/str(workers)
-        protocol=dict(validation_seeds=list(range(920001,920007)),cases=['normal','high','burst'],methods=['RANR-AW','No-Prediction'])
-        for name,value in [('R01_R03_PREREGISTRATION.json',protocol),('R01_EXECUTION_DESIGN.json',{}),('calibration.json',{}),('certificate.json',{})]:write_json(base/name,value)
+        protocol=dict(kind='preregistered_physical_predictive_validation',validation_seeds=list(range(920001,920007)),cases=['normal','high','burst'],methods=['RANR-AW','No-Prediction'])
+        write_json(base/'R01_R03_PREREGISTRATION.json',protocol)
+        write_json(base/'R01_EXECUTION_DESIGN.json',dict(kind='locked_execution_design',protocol=reference(base/'R01_R03_PREREGISTRATION.json')))
+        for name in ['calibration.json','certificate.json']:write_json(base/name,{})
         def engine(config,theta,target,**kw):
             write_json(target/'manifest.json',{'synthetic_engineering_fixture':True})
             # Only the canonical per-result F04 receipt exists. A dependency on

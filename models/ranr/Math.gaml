@@ -161,6 +161,7 @@ global {
             // Trained models must match the selected physical environment, never overwrite it.
             if bool(ranr_loaded_model["training_completed"]) {
                 map<string,unknown> config <- ranr_loaded_model["config"];
+                if string(config["charging_system_mode"])!=charging_system_mode or string(config["fleet_identity"])!=string(ranr_fleet_config["identity"]) { ranr_error <- "Model infrastructure/fleet mismatch"; return nil; }
                 if int(config["background_cars"])!=cars or int(config["private_evs"])!=privates or int(config["electric_taxis"])!=taxis or
                    float(config["initial_hour"])!=initial_hour or float(config["step_seconds"])!=step or
                    float(config["rush_extra_percent"])!=rush_extra_percent or bool(config["rush_enabled"])!=have_rush or

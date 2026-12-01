@@ -87,7 +87,7 @@ class ImportRejectionTests(unittest.TestCase):
                 objective_config_hash=OBJECTIVE_CONFIG_HASH,objective_version=OBJECTIVE_VERSION,
                 observation_version=OBSERVATION_VERSION))
             path.write_text(original)
-            with self.assertRaisesRegex(ValueError,'certificate required'):
+            with self.assertRaisesRegex(ValueError,'infrastructure/fleet identity changed'):
                 validate_calibration_binding(RunConfig(development=True,calibration=str(path)))
             self.assertEqual(path.read_text(),original)
 

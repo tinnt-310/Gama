@@ -24,3 +24,5 @@ Nguồn trước nâng cấp được bảo toàn tại Git checkpoint `5800181`
 Các kiểm tra nhỏ không thay thế calibration dài, accuracy/performance benchmark, design validation, training hoặc720 run test. Những bước dài phải chạy riêng sau kiểm chứng.
 
 Pipeline canonical: `scripts/ranr_checked.py pipeline`; hướng dẫn release cũ trong README_LENH.md là lịch sử. Ngân sách training là 72 giờ riêng, không gồm design/benchmark/evaluation.
+
+Đội xe VinFast và lựa chọn hạ tầng: [hướng dẫn triển khai](docs/infrastructure/VINFAST_MOBILE_VI.md).

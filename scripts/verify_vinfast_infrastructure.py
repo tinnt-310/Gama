@@ -28,13 +28,16 @@ def execute(folder, suite, modes):
             ('fleet','models/tests/VinfastFleetNative.gaml','vinfast_fleet_native','VINFAST_NATIVE_FLEET_PASS'),
             ('service','models/tests/VinfastServiceNative.gaml','vinfast_service_native','VINFAST_NATIVE_SERVICE_PASS'),
             ('prediction','models/tests/VinfastPredictionNative.gaml','vinfast_prediction_native','VINFAST_NATIVE_PREDICTION_PASS')]
+        if suite=='fixtures' and mode=='mobile_robot':
+            jobs.append(('recharge','models/tests/VinfastRechargeNative.gaml','vinfast_native_recharge','VINFAST_NATIVE_RECHARGE_PASS'))
         for kind,model,experiment,marker in jobs:
             name=mode+'_'+kind
             try:
                 if kind=='episode':
                     config=replace(RunConfig.load(ROOT/'configs/gama/S01_smoke.json'),charging_system_mode=mode)
                     write_json(folder/(name+'_config.json'),asdict(config))
-                    metrics=run(config,[0.]*20,folder/name)
+                    from ranr.gama.native_dispatch import NativeDispatcher
+                    metrics=NativeDispatcher(source=source).evaluate(config,[0.]*20,folder/name)
                     result={'mode':mode,'kind':kind,'passed':True,'metrics':metrics}
                 else:
                     output=folder/(name+'.json')
@@ -46,6 +49,7 @@ def execute(folder, suite, modes):
                     record=json.loads(output.read_text())
                     if kind=='fleet':validate_fleet_traits(record['traits'],1000,700)
                     if kind=='service' and mode=='mobile_robot':validate_robot_state(record['robot_state'])
+                    if kind=='recharge':validate_robot_state(record)
                     result={'mode':mode,'kind':kind,'passed':True,'sha256':digest(output)}
             except Exception as error:
                 (folder/(name+'.failure.log')).write_text(traceback.format_exc())

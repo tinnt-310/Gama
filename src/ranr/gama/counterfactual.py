@@ -11,7 +11,7 @@ import json
 import math
 
 from ranr.paths import ROOT
-MODEL=ROOT/'tests/native_reviews/RanrPairedPhysicalReplay.gaml'
+MODEL=ROOT/'tests/native_reviews/VinfastPairedReplay.gaml'
 
 def load_episode(folder):
     folder=Path(folder)
@@ -64,7 +64,7 @@ def prepare(folder,probes,target):
         branch_keys={}
         for branch in [0,1]:
             station_index=index*2+branch
-            stations.append(dict(index=station_index,port_counts={str(r):counts[r] for r in [250,180,150,60,30,11]},aggregate_kw=aggregate))
+            stations.append(dict(index=station_index,port_counts={str(r):counts[r] for r in [250,180,150,60,30,11]},powers=powers,aggregate_kw=aggregate,robot_config=inventory[sid].get('robot_config',{})))
             others=[]
             for job in cohort:
                 if branch==1 and job is subject:continue

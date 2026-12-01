@@ -56,7 +56,7 @@ global {
         ranr_true_decline <- float(config["decline_probability"]); ranr_abandon_after <- float(config["abandon_after_minutes"]);
         ranr_station_events_file <- string(config["station_events"]);
         ranr_run_id <- "collect_"+string(ranr_collection_seed)+"_"+string(machine_time);
-        file folder <- new_folder(ranr_project_prefix+"outputs/gama_ranr/gui_calibration/runs/"+ranr_run_id); ranr_output <- folder.path;
+        file folder <- new_folder(ranr_project_prefix+"outputs/gama_ranr/gui_calibration/"+charging_system_mode+"/runs/"+ranr_run_id); ranr_output <- folder.path;
         ranr_collection_status <- ranr_gui_bridge("prepare");
     }
     action ranr_build_gui_calibration { ranr_collection_status <- ranr_gui_bridge("build"); write ranr_collection_status; }
@@ -462,7 +462,7 @@ global {
             "initial_required_kwh"::max(0.0,(ev.soc_session_target-ev.battery_level)*ev.battery_capacity_kwh/100.0),
             "battery_capacity_kwh"::ev.battery_capacity_kwh,"initial_battery_kwh"::(ev.battery_level*ev.battery_capacity_kwh/100.0),"deadline_observed"::false,"deadline_missed"::false,"deadline_remaining_kwh"::nil,"deadline_snapshot_at"::nil,
             "state_since"::at,"time_state"::"deferred","deferred_min"::0.0,"retry_delay_min"::0.0,"other_elapsed_min"::0.0,
-            "initial_metres"::ev.ranr_lifetime_metres,"initial_charged_kwh"::ev.ranr_lifetime_charged_kwh,"travel_min"::0.0,"waiting_min"::0.0,"charging_min"::0.0,"queue_eligible"::false,"attempts"::0,"deferred_reason"::"","status"::"open"]);
+            "initial_metres"::ev.ranr_lifetime_metres,"initial_source_output_kwh"::ev.ranr_lifetime_source_output_kwh,"initial_charged_kwh"::ev.ranr_lifetime_charged_kwh,"travel_min"::0.0,"waiting_min"::0.0,"charging_min"::0.0,"queue_eligible"::false,"attempts"::0,"deferred_reason"::"","status"::"open"]);
         if !ev.activity_in_progress { ev.ranr_energy_hold <- true; }
         do ranr_intent_event(ev,"created",reason);
     }
@@ -487,7 +487,11 @@ global {
         result["completion_time_min"] <- terminal="completed" ? at-float(intent["at"]) : nil;
         result["status"] <- terminal; result["terminal_reason"] <- status;
         result["requested_kwh"] <- required; result["delivered_kwh"] <- energy; result["consumed_kwh"] <- consumed;
-        result["grid_kwh"] <- energy/charge_efficiency; result["charging_loss_kwh"] <- energy/charge_efficiency-energy;
+        float source_output <- ev.ranr_lifetime_source_output_kwh-float(intent["initial_source_output_kwh"]);
+        result["charging_system_mode"] <- charging_system_mode;
+        result["source_output_kwh"] <- source_output; result["energy_source"] <- charging_system_mode="mobile_robot" ? "robot_battery" : "grid";
+        result["charging_loss_kwh"] <- source_output-energy;
+        if charging_system_mode="fixed_station" { result["grid_kwh"] <- source_output; }
         result["final_battery_kwh"] <- final_energy; result["energy_complete"] <- complete;
         result["deadline_missed"] <- bool(intent["deadline_missed"]) or (terminal="completed" and at>float(intent["deadline"])+1e-7) or (!complete and at>=float(intent["deadline"])-1e-7);
         result["on_time"] <- terminal="completed" and at<=float(intent["deadline"])+1e-7;

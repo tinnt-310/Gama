@@ -60,7 +60,7 @@ def initialize(folder, gui=None, resolution=None, review=None, fresh_fallback=Tr
     # Fail before publishing a release pointer if another collector owns memory.
     with collection_lock():
         pass
-    pointer = OUTPUT/'gui_calibration/latest.json'
+    pointer = OUTPUT/'gui_calibration'/config.charging_system_mode/'latest.json'
     if pointer.exists():shutil.copy2(pointer,folder/'previous_calibration_pointer.json')
     registration = {'source':provenance(),'created_at':time.time(),'hours_training_only':72,
         'calibration_config':asdict(config),'selected':[str(p) for p in runs],
@@ -173,7 +173,7 @@ def execute(folder):
             result=json.loads(built.read_text())
             if digest(Path(result['calibration']))!=result['sha256']:raise ValueError('Release calibration changed')
         else:
-            result=build(OUTPUT/'gui_calibration',selected,compatibility)
+            result=build(OUTPUT/'gui_calibration'/registration['calibration_config']['charging_system_mode'],selected,compatibility)
             result['sha256']=digest(Path(result['calibration']));write_json(built,result)
         research=json.loads((ROOT/'configs/gama/research.json').read_text())
         research['calibration']=result['calibration']

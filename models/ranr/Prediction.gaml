@@ -45,7 +45,7 @@ global {
                     }
                     float absolute <- float(cohort["issued"])+factor*travel[chosen];
                     if absolute > origin+1e-10 and absolute <= end_at {
-                        arrivals << ["sid"::chosen,"at"::absolute,"energy"::("energy_by_station" in cohort.keys ? list<float>(cohort["energy_by_station"])[chosen] : float(cohort["energy"])),"max_kw"::cohort["max_kw"],"service_until"::1e100,"probe"::false];
+                        arrivals << ["sid"::chosen,"at"::absolute,"energy"::("energy_by_station" in cohort.keys ? list<float>(cohort["energy_by_station"])[chosen] : float(cohort["energy"])),"max_kw"::cohort["max_kw"],"capacity"::("capacity" in cohort.keys ? float(cohort["capacity"]) : 18.64),"soc"::("soc" in cohort.keys ? float(cohort["soc"]) : 0.0),"service_until"::1e100,"probe"::false];
                     }
                 }
             }
@@ -76,7 +76,7 @@ global {
                 if chosen>=length(travel) { continue; }
                 float absolute <- issuance+travel[chosen]*(ranr_eta_factor(entity:entity,draw:draw+1000000));
                 if absolute > origin and absolute <= end_at {
-                    arrivals << ["sid"::chosen,"at"::absolute,"energy"::("energy_by_station" in context.keys ? list<float>(context["energy_by_station"])[chosen] : float(context["energy"])),"max_kw"::context["max_kw"],"service_until"::1e100,"probe"::false];
+                    arrivals << ["sid"::chosen,"at"::absolute,"energy"::("energy_by_station" in context.keys ? list<float>(context["energy_by_station"])[chosen] : float(context["energy"])),"max_kw"::context["max_kw"],"capacity"::("capacity" in context.keys ? float(context["capacity"]) : 18.64),"soc"::("soc" in context.keys ? float(context["soc"]) : 0.0),"service_until"::1e100,"probe"::false];
                 }
             }
         }
@@ -86,7 +86,7 @@ global {
             loop resolution over:list<map<string,unknown>>(observation["resolutions"]) {
                 float arrived <- "arrival_at" in resolution.keys ? float(resolution["arrival_at"]) : float(resolution["at"]);
                 if (resolution["status"]="arrived" or "arrival_at" in resolution.keys) and "energy" in resolution.keys and arrived>origin and arrived<=now {
-                    arrivals << ["sid"::resolution["source"],"at"::arrived,"energy"::resolution["energy"],"max_kw"::resolution["max_kw"],"service_until"::(resolution["status"]="cancelled" ? min(("service_until" in resolution.keys ? float(resolution["service_until"]) : 1e100),float(resolution["at"])) : ("service_until" in resolution.keys ? float(resolution["service_until"]) : 1e100)),"probe"::false];
+                    arrivals << ["sid"::resolution["source"],"at"::arrived,"energy"::resolution["energy"],"max_kw"::resolution["max_kw"],"capacity"::("capacity" in resolution.keys ? float(resolution["capacity"]) : 18.64),"soc"::("soc" in resolution.keys ? float(resolution["soc"]) : 0.0),"service_until"::(resolution["status"]="cancelled" ? min(("service_until" in resolution.keys ? float(resolution["service_until"]) : 1e100),float(resolution["at"])) : ("service_until" in resolution.keys ? float(resolution["service_until"]) : 1e100)),"probe"::false];
                 }
             }
         }
@@ -157,7 +157,7 @@ global {
                         if resolution["token"]=job["token"] and resolution["status"]="cancelled" { service_until <- min(service_until,max(0.0,float(resolution["at"])-float(snapshot["issued"]))); }
                     }
                 }
-                jobs << ["at"::0.0,"energy"::energy,"max_kw"::job["max_kw"],"soc"::("soc" in job.keys ? float(job["soc"]) : 0.0),"service_until"::service_until,"probe"::false];
+                jobs << ["at"::0.0,"energy"::energy,"max_kw"::job["max_kw"],"capacity"::("capacity" in job.keys ? float(job["capacity"]) : 18.64),"soc"::("soc" in job.keys ? float(job["soc"]) : 0.0),"service_until"::service_until,"probe"::false];
             }
             float eta <- 0.0;
             if ranr_method!="No-Prediction" {

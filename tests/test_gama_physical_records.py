@@ -16,7 +16,7 @@ class PhysicalRecords(unittest.TestCase):
                            measure_minutes=30, deadline_minutes=30, consumption_kwh_km=.18,
                            charge_efficiency=.9, rush_extra_percent=30)
         self.save('initial_fleet.json', [dict(id=1000,kind='car'),dict(id=10000,kind='private')])
-        self.save('vehicle_traits.json', [dict(id=10000,kind='private',initial_soc=40.,soc_request_threshold=30.,soc_preferred_target=80.,battery_capacity_kwh=60.)])
+        self.save('vehicle_traits.json', [dict(id=10000,kind='private',initial_soc=40.,soc_request_threshold=30.,soc_preferred_target=80.,battery_capacity_kwh=18.64,consumption_kwh_km=.11,max_kw=24.,vehicle_model="VF 3",charging_efficiency=.9)])
         self.save('station_inventory.json', [dict(sid=sid,ports={str(i):60. for i in range(15 if sid==0 else 11)}) for sid in range(11)])
         self.save('request_attempts.json', [])
         self.save('outcomes.json', [])

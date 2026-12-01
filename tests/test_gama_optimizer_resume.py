@@ -29,6 +29,7 @@ class OptimizerTests(unittest.TestCase):
         self.base=Path(self.temp.name);self.out=self.base/'optimizer';self.budget=self.base/'budget.json'
         self.budget.write_text(json.dumps(dict(hours=.1,workers=1,optimizer_seeds=[49001],
             budget=dict(max_evaluations=16,min_evaluations=16,validation_every=16))))
+        self.evidence=Path(os.environ.get("RECOVERY_TEST_OUTPUT",str(self.base/"evidence")));self.evidence.mkdir(parents=True,exist_ok=True)
         self.config=hd.RunConfig(development=True)
         self.events=[];self.new=[];self.reused=[];self.interrupt_at=None;self.reject_stage=None
         self.interrupt_validation=False
@@ -142,7 +143,7 @@ class OptimizerTests(unittest.TestCase):
             optimizer_mean_equal=bool(np.array_equal(a['optimizer'].mean,b['optimizer'].mean)))
             for a,b in zip(resumed['slots'],uninterrupted['slots'])]
         suffix='_candidate' if PATCHED else ''
-        (Path(os.environ['RECOVERY_TEST_OUTPUT'])/('rng_comparison'+suffix+'.json')).write_text(json.dumps(comparison,indent=2)+'\n')
+        (self.evidence/('rng_comparison'+suffix+'.json')).write_text(json.dumps(comparison,indent=2)+'\n')
         self.assertTrue(all(all(v for k,v in row.items() if k!='method') for row in comparison),comparison)
 
     def test_existing_optimizer_lock_refuses_duplicate_trainer(self):
@@ -183,7 +184,7 @@ class OptimizerTests(unittest.TestCase):
             self.assertEqual(a['generation'],2);self.assertEqual(a['evaluations'],32)
             comparisons.append(dict(method=a['method'],seed=a['seed'],generations=2,
                 continuous_resume_equal=bool(same),candidate_and_validation_interruption=True))
-        (Path(os.environ['RECOVERY_TEST_OUTPUT'])/'multi_seed_rng.json').write_text(json.dumps(comparisons,indent=2)+'\n')
+        (self.evidence/'multi_seed_rng.json').write_text(json.dumps(comparisons,indent=2)+'\n')
 
     def test_completed_config_identity_tamper_blocks_resume(self):
         self.interrupt_at=1

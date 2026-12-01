@@ -1,11 +1,28 @@
 """Synthetic engineering guards; these tests grant no native/scientific acceptance."""
-import copy,json,tempfile,unittest
+import copy,json,tempfile,unittest,shutil
 from pathlib import Path
 from unittest.mock import patch
 from ranr.gama import adoption as a,controller as c,validation
 
 
 class DrivingReviewGuards(unittest.TestCase):
+    def setUp(self):
+        # Portable synthetic source/byte guards; no historical acceptance is imported.
+        from ranr.paths import digest,write_json
+        temporary=tempfile.TemporaryDirectory();self.addCleanup(temporary.cleanup)
+        self.parent=Path(temporary.name)/'execution';self.parent.mkdir()
+        old=copy.deepcopy(a.provenance())
+        for relative in old['orchestrator']:
+            destination=self.parent/'source'/relative;destination.parent.mkdir(parents=True,exist_ok=True)
+            text=(a.ROOT/relative).read_text()
+            if relative in a.DRIVING_REVIEW_FILES:text+='\n# Synthetic predecessor: comments only.\n'
+            destination.write_text(text);old['orchestrator'][relative]=digest(destination)
+        for name in ('RanrKernel.java','RanrGamlAdditions.java','NativeRoadDriving.java','GAMA_TRAFFIC_LICENSE.txt','GAMA_TRAFFIC_SOURCE.md'):
+            destination=self.parent/'source/scripts/java'/name;destination.parent.mkdir(parents=True,exist_ok=True)
+            shutil.copy2(a.ROOT/'scripts/java'/name,destination)
+        write_json(self.parent/'native_registration.json',dict(source_commit=a.DRIVING_COMMIT,dependencies=[],source=old,synthetic_engineering_fixture=True))
+        patcher=patch.object(a,'driving_execution',return_value=self.parent);patcher.start();self.addCleanup(patcher.stop)
+
     def test_binary_review_keeps_only_explicit_python_scope(self):
         review=a.review_native_orchestration(a.driving_execution())
         self.assertEqual(set(review['changed_python']),a.DRIVING_REVIEW_FILES)
@@ -13,7 +30,7 @@ class DrivingReviewGuards(unittest.TestCase):
         self.assertFalse(review['scientific_gate_transfer'])
 
     def test_prior_107_fixture_execution_cannot_be_inherited_as_the_road_fix(self):
-        prior=a.ROOT.parent.parent/'traffic_recovery_20261106/integration'
+        prior=self.parent/'prior';prior.mkdir();(prior/'native_registration.json').write_text(json.dumps(dict(source_commit='prior_107')))
         with self.assertRaisesRegex(ValueError,'Unexpected driving execution commit'):
             a.review_native_orchestration(prior)
 

@@ -26,6 +26,7 @@ def prepare(folder: Path) -> dict:
         RunConfig.load(ROOT / "configs/gama/calibration.json"),
         seed=int(folder.name.split("_")[1]),
         render=True,
+        charging_system_mode=(folder.parent.parent.name if folder.parent.parent.name in ("fixed_station","mobile_robot") else "fixed_station"),
     )
     if config.seed not in SEEDS:
         raise ValueError("Unregistered calibration seed")
@@ -224,7 +225,8 @@ def main() -> None:
             print("MODEL VALID", flush=True)
             return
         elif operation == "build":
-            result = build()
+            mode=folder.parent.parent.name if folder.parent.parent.name in ("fixed_station","mobile_robot") else "fixed_station"
+            result = build(GUI_ROOT/mode)
             message = "CALIBRATION READY: " + result["calibration"]
         else:
             raise ValueError("Unknown collection operation")

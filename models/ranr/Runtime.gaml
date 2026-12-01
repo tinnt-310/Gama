@@ -264,6 +264,7 @@ global {
     action ranr_initialize {
         float started <- machine_time;
         assert charge_efficiency=0.9;
+        if charging_system_mode="mobile_robot" { assert ranr_compiled_estimate; }
         assert charging_system_mode in ["fixed_station","mobile_robot"]; ranr_episode_mode <- charging_system_mode;
         ranr_master_seed <- mobility_seed; mobility_master_seed <- ranr_master_seed;
         // Native RNG is seeded once at startup; mobility never restores or reseeds it.

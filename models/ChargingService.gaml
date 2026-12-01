@@ -105,6 +105,7 @@ species charging_station parent:ranr_station_agent {
             assert increment>=-1e-8;
             ev.delivered_energy <- float(row["delivered"]);
             ev.ranr_lifetime_charged_kwh <- ev.ranr_lifetime_charged_kwh+max(0.0,increment);
+            ev.ranr_lifetime_source_output_kwh <- ev.ranr_lifetime_source_output_kwh+max(0.0,increment)/float(robot_config["transfer_efficiency"]);
             ev.battery_level <- min(100.0,ev.battery_level+100.0*max(0.0,increment)/ev.battery_capacity_kwh);
             if float(row["start"])>=0.0 and ev.service_start<0.0 {
                 remove ev from:waiting_queue; charging_vehicles << ev;
@@ -133,7 +134,7 @@ species charging_station parent:ranr_station_agent {
         list<map<string,unknown>> arrivals <- [];
         loop ev over:waiting_queue {
             if ev.request_id in robot_registered { continue; }
-            arrivals << ["id"::ev.request_id,"at"::float(robot_state["clock"]),"energy"::max(0.0,ev.requested_energy-ev.delivered_energy),"max_kw"::ev.ranr_max_kw,"capacity"::ev.battery_capacity_kwh,"soc"::ev.battery_level];
+            arrivals << ["id"::ev.request_id,"token"::ev.ranr_token,"at"::float(robot_state["clock"]),"energy"::max(0.0,ev.requested_energy-ev.delivered_energy),"max_kw"::ev.ranr_max_kw,"capacity"::ev.battery_capacity_kwh,"soc"::ev.battery_level];
             robot_registered << ev.request_id;
         }
         robot_state <- ranr_kernel_robot(["state"::robot_state,"jobs"::arrivals,"until"::float(robot_state["clock"])]);
@@ -318,6 +319,19 @@ species charging_station parent:ranr_station_agent {
         if charging_system_mode="mobile_robot" {
             list<float> powers <- list<map<string,unknown>>(robot_state["robots"]) collect float(robot_config["ev_power_kw"]);
             list<map<string,unknown>> queue <- waiting_queue collect ["low"::max(0.0,each.requested_energy-each.delivered_energy),"high"::max(0.0,each.requested_energy-each.delivered_energy),"max_kw"::each.ranr_max_kw,"capacity"::each.battery_capacity_kwh,"soc"::each.battery_level,"token"::each.ranr_token];
+            if ranr_calibrating and at>=ranr_warmup {
+                map<string,unknown> replay <- ranr_kernel_robot(["action"::"shadow","state"::robot_state,"jobs"::[]]);
+                map<string,unknown> future_state <- replay["state"];
+                list<map<string,unknown>> future_jobs <- future_state["jobs"];
+                loop row over:future_jobs where (float(each["finish"])>float(robot_state["clock"])) {
+                    float release <- (float(row["finish"])-float(robot_state["clock"]))/60.0;
+                    if ranr_snapshot_width>0.0 { ranr_release_observed_fractions << release/ranr_snapshot_width-floor(release/ranr_snapshot_width); }
+                }
+                loop ev over:waiting_queue {
+                    float energy <- max(0.0,ev.requested_energy-ev.delivered_energy);
+                    if ranr_energy_width>0.0 { ranr_energy_observed_fractions << energy/ranr_energy_width-floor(energy/ranr_energy_width); }
+                }
+            }
             ranr_local_snapshot <- ["sid"::ranr_sid,"issued"::at,"powers"::powers,"release_lo"::(powers collect 0.0),"release_hi"::(powers collect 0.0),"queue"::queue,"busy"::[],"aggregate_kw"::float(robot_config["grid_limit_kw"]),"source"::"local","operational"::ranr_operational,"connectors"::copy(ranr_connectors),"robot_state"::ranr_kernel_robot(["state"::robot_state,"until"::float(robot_state["clock"])]),"charging_system_mode"::charging_system_mode,"anonymous_count"::length(ranr_anonymous_arrivals where (each>max(0.0,at-5.0) and each<=at)),"anonymous_window"::max(0.0,at-5.0)];
             return nil;
         }
@@ -409,6 +423,7 @@ species charging_station parent:ranr_station_agent {
                 float active_duration <- finishes[j]>=0.0 ? finishes[j] : elapsed;
                 ev.delivered_energy <- ev.delivered_energy+energy;
                 ev.ranr_lifetime_charged_kwh <- ev.ranr_lifetime_charged_kwh+energy;
+                ev.ranr_lifetime_source_output_kwh <- ev.ranr_lifetime_source_output_kwh+energy/charge_efficiency;
                 ev.battery_level <- ev.battery_level+100.0*energy/ev.battery_capacity_kwh;
                 ev.ranr_charge_elapsed <- ev.ranr_charge_elapsed+active_duration;
                 ev.charging_time <- ev.charging_time+(energy>1e-12 ? active_duration : 0.0);
@@ -436,6 +451,7 @@ species elecar parent: vehicle {
     float battery_capacity_kwh <- 18.64;
     float consumption_kwh_km <- 0.11;
     float charging_efficiency <- 0.90;
+    float ranr_lifetime_source_output_kwh <- 0.0;
     float battery_energy_kwh -> battery_level*battery_capacity_kwh/100.0;
     float remaining_energy_demand_kwh -> max(0.0,(soc_session_target-battery_level)*battery_capacity_kwh/100.0);
     bool is_ev <- true;

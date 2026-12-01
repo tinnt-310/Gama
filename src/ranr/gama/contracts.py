@@ -190,7 +190,13 @@ def validate_charging_ledger(intents, attempts, outcomes, resolutions):
         expected_initial=max(0.,row["target_soc"]*capacity/100.-row["initial_battery_kwh"])
         if abs(expected_initial-row["initial_required_kwh"])>energy_tol:
             raise ValueError("Initial charging demand was underreported")
-        if min(row["grid_kwh"],row["charging_loss_kwh"])<0 or abs(row["final_soc"]*capacity/100.-row["final_battery_kwh"])>energy_tol:
+        mode=row.get("charging_system_mode","fixed_station")
+        if mode not in ("fixed_station","mobile_robot"):
+            raise ValueError("Unknown intent infrastructure")
+        if mode=="mobile_robot" and ("grid_kwh" in row or row.get("energy_source")!="robot_battery"):
+            raise ValueError("Robot battery output cannot be labelled grid energy")
+        source_output=row["source_output_kwh"] if mode=="mobile_robot" else row["grid_kwh"]
+        if min(source_output,row["charging_loss_kwh"])<0 or abs(row["final_soc"]*capacity/100.-row["final_battery_kwh"])>energy_tol:
             raise ValueError("Invalid grid losses or final SOC")
         required = row["initial_required_kwh"] + row["consumed_kwh"]
         if row["consumed_kwh"] < 0 or row["delivered_kwh"] < 0 or abs(required-row["requested_kwh"]) > energy_tol:
@@ -198,7 +204,7 @@ def validate_charging_ledger(intents, attempts, outcomes, resolutions):
         tolerance = energy_tol + OBJECTIVE_SPEC["energy_rel_tol"] * abs(row["final_battery_kwh"])
         if abs(row["final_battery_kwh"] - (row["initial_battery_kwh"]-row["consumed_kwh"]+row["delivered_kwh"])) > tolerance:
             raise ValueError("Intent energy conservation violated")
-        if row["delivered_kwh"] > required + energy_tol or abs(row["grid_kwh"] - row["delivered_kwh"] - row["charging_loss_kwh"]) > energy_tol:
+        if row["delivered_kwh"] > required + energy_tol or abs(source_output - row["delivered_kwh"] - row["charging_loss_kwh"]) > energy_tol:
             raise ValueError("Invalid battery/grid energy accounting")
         complete = required-row["delivered_kwh"] <= energy_tol
         if row["energy_complete"] is not complete:
@@ -546,6 +552,12 @@ def validate_physical_records(folder, config):
         if len(ledgers)!=11:
             raise ValueError("Missing mobile station ledgers")
         for row in ledgers: validate_robot_state(row["state"])
+        intent_results=records("intent_outcomes.json")
+        total_ev=sum(row["state"]["ev_kwh"] for row in ledgers)
+        total_source=sum(row["state"]["ev_kwh"]+row["state"]["transfer_loss_kwh"] for row in ledgers)
+        if (not math.isclose(total_ev,sum(row["delivered_kwh"] for row in intent_results),abs_tol=1e-5)
+            or not math.isclose(total_source,sum(row["source_output_kwh"] for row in intent_results),abs_tol=1e-5)):
+            raise ValueError("Station robot outputs differ from EV intent energy receipts")
         ports={(int(station["sid"]),i):station["robot_config"]["ev_power_kw"] for station in inventory for i in range(station["robot_config"]["robots"])}
     if len(inventory) != 11 or len(ports) != (113 if config.get("charging_system_mode")=="mobile_robot" else 125):
         raise ValueError("Charging station/port inventory differs")

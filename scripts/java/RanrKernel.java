@@ -452,7 +452,7 @@ public final class RanrKernel {
     }
     private static Shadow shadow(IScope scope,Map<?,?> snapshot,double[] releases,List<?> sourceJobs,IMap<String,Object> payload) {
         if(snapshot.containsKey("robot_state")) {
-            Map<String,Object> output=VinfastInfrastructure.robot(Map.of("action","shadow","state",snapshot.get("robot_state"),"jobs",sourceJobs));
+            Map<String,Object> output=VinfastInfrastructure.robot(Map.of("action","shadow","state",snapshot.get("robot_state"),"jobs",sourceJobs,"resolutions",(map(payload.get("observation")).containsKey("resolutions")?map(payload.get("observation")).get("resolutions"):Collections.emptyList())));
             return new Shadow(array(output.get("waits")),array(output.get("services")),get(output,"total",0));
         }
         double[] powers=array(snapshot.get("powers"));List<Object> backlog=new ArrayList<>();
@@ -651,7 +651,7 @@ public final class RanrKernel {
     }
 
     private static IMap<String,Object> profiled(Map<?,?> profile,IMap<String,Object> job) {
-        for(String key:List.of("capacity","soc","vehicle_model"))if(profile.containsKey(key))job.put(key,profile.get(key));return job;
+        for(String key:List.of("capacity","soc","vehicle_model","token"))if(profile.containsKey(key))job.put(key,profile.get(key));return job;
     }
     @operator(value={"ranr_kernel_future"}, can_be_const=false,
               type=IType.LIST, content_type=IType.MAP)

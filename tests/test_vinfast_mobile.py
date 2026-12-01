@@ -82,8 +82,8 @@ def test_finite_battery_recharge_and_dock_queue(bridge):
     validate_robot_state(before);validate_robot_state(after)
 
 def test_full_parking_cancellation_infeasible(bridge):
-    c=one_robot(parking=1)
-    full,finished=bridge(['I','J,a,0.5,10,24,100','J,b,0.5,500,24,1e100','J,c,0.5,1,24,1e100','A,1','S','A,10000','S'],c)
+    c=one_robot(parking=1,capacity_kwh=20)
+    full,finished=bridge(['I','J,a,0.5,10,24,100','J,b,0.5,18,24,1e100','J,c,0.5,1,24,1e100','A,1','S','A,10000','S'],c)
     assert sum(j['parking']>=0 for j in full['jobs'])==1
     assert full['jobs'][1]['status']=='pending'
     assert [j['status'] for j in finished['jobs']]==['cancelled','infeasible','completed']
@@ -111,3 +111,48 @@ def test_randomized_conservation(bridge):
     states=bridge(commands+sum(([f'A,{v}','S'] for v in [100,500,2000,10000,50000]),[]),c)
     for s in states:validate_robot_state(s)
     assert all(j['status']=='completed' for j in states[-1]['jobs'])
+
+
+def test_paired_externality_independent_closed_form(bridge):
+    c=one_robot()
+    baseline,inserted=bridge(['I','J,other,30,1,24,1e100','B','H,0,1,24'],c)
+    expected_subject_wait=70/60
+    expected_other_start=70+3600/(.9*24)+30+6+30
+    expected_h=(expected_other_start-100)/60
+    observed_h=inserted['total']-inserted['waits'][0]-baseline['total']
+    assert inserted['waits'][0]==pytest.approx(expected_subject_wait)
+    assert observed_h==pytest.approx(expected_h,abs=1e-8)
+    validate_robot_state(baseline['state']);validate_robot_state(inserted['state'])
+
+
+def test_externality_includes_battery_replenishment(bridge):
+    c=one_robot(capacity_kwh=20)
+    baseline,inserted=bridge(['I','J,other,30,5,24,1e100','B','H,0,12,24'],c)
+    assert baseline['state']['grid_kwh']==0
+    assert inserted['state']['grid_kwh']>0
+    assert inserted['total']-inserted['waits'][0]-baseline['total']>30
+    validate_robot_state(inserted['state'])
+
+
+def test_zero_grid_permanent_infeasibility_terminates(bridge):
+    state,=bridge(['I','J,a,0,10,24,1e100','A,10000','S'],one_robot(initial_soc=.1,grid_limit_kw=0))
+    assert state['jobs'][0]['status']=='infeasible'
+    validate_robot_state(state)
+
+
+def test_malformed_energy_is_rejected(bridge):
+    for energy in ['-1','NaN','101']:
+        with pytest.raises(RuntimeError,match='invalid robot request|EV capacity/SOC'):
+            bridge(['I',f'J,a,0,{energy},24,1e100'],one_robot())
+
+
+def test_robot_intent_does_not_fabricate_grid_attribution():
+    from gama_ledger_fixture import ledger_fixture
+    from ranr.gama.contracts import validate_charging_ledger
+    intents,attempts,outcomes,final=ledger_fixture()
+    row=final[0]
+    row.update(charging_system_mode='mobile_robot',energy_source='robot_battery',source_output_kwh=row.pop('grid_kwh'))
+    validate_charging_ledger(intents,attempts,outcomes,final)
+    row['grid_kwh']=row['source_output_kwh']
+    with pytest.raises(ValueError,match='cannot be labelled grid'):
+        validate_charging_ledger(intents,attempts,outcomes,final)
