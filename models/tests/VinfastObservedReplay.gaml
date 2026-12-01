@@ -4,6 +4,7 @@ global {
  geometry shape <- rectangle(200,100);
  bool ranr_coupled_physics <- true;
  bool ranr_development <- true;
+ bool ranr_render <- false;
  string fixture_output <- "";
  init {
   ranr_done <- true;
@@ -27,20 +28,16 @@ global {
    needs_charging <- true; battery_level <- 50.0;
    battery_capacity_kwh <- index=0 ? 18.64 : 37.23;
    vehicle_model <- index=0 ? "VF 3" : "VF 5";
+   consumption_kwh_km <- index=0 ? 0.11 : 0.14;
    requested_energy <- 1.0; delivered_energy <- 0.0; ranr_max_kw <- index=0 ? 24.0 : 50.0;
    soc_session_target <- 50.0+100.0*requested_energy/battery_capacity_kwh;
    station_arrival_due <- (index=0 ? 0.125 : 30.125)/60.0;
   }
-  ranr_physical_event_at <- 0.125/60.0;
-  ask charging_station[0] { do ranr_advance_service(0.125/60.0); do enqueue_arrival(private_ev[0]); do process_queue; }
-  loop t over:[0.126,30.125,70.125,100.0,200.0,400.0,1000.0] {
-   ranr_physical_event_at <- t/60.0;
-   ask charging_station[0] {
-    do ranr_advance_service(t/60.0);
-    if t=30.125 { do enqueue_arrival(private_ev[1]); }
-    do process_queue;
-   }
-  }
+  // Use the actual coupled clock, including within-second service boundaries.
+  // Exact external arrival times are interval endpoints, never rounded.
+  do ranr_advance_physics(0.125);
+  do ranr_advance_physics(30.125);
+  do ranr_advance_physics(1000.0);
   assert charging_station[0].served_customer=2;
   loop ev over:ev_population {
    assert abs(ev.delivered_energy-1.0)<1e-9;
