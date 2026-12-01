@@ -941,9 +941,10 @@ public final class RanrKernel {
             if(job.containsKey("port")) {
                 int p=integer(job.get("port"));
                 if(p<0||p>=ports||owner[p]>=0||!(powers[p]>0))throw new IllegalArgumentException("Invalid observed port ownership");
-                owner[p]=j;start[j]=zero;
+                start[j]=zero;
+                if(energy[j].positive())owner[p]=j;
                 rate[j]=ExactQ.of(eta).mul(qmin(ExactQ.of(powers[p]),ExactQ.of(get(job,"max_kw",0)).mul(ExactQ.of(factors[0])))).div(ExactQ.of(60));
-                finish[j]=energy[j].div(rate[j]);releases.add(new Release(finish[j],p,j));
+                finish[j]=energy[j].div(rate[j]);if(energy[j].positive())releases.add(new Release(finish[j],p,j));
             } else arrivals[arrivalsCount++]=j;
         }
         arrivals=Arrays.copyOf(arrivals,arrivalsCount);
@@ -962,9 +963,9 @@ public final class RanrKernel {
                 int p=-1;
                 for(int k=0;k<ports;k++)if(owner[k]<0&&powers[k]>0&&(p<0||powers[k]>powers[p]))p=k;
                 if(p<0)break;
-                int j=ready.removeFirst();owner[p]=j;start[j]=clock;
+                int j=ready.removeFirst();start[j]=clock;if(energy[j].positive())owner[p]=j;
                 rate[j]=ExactQ.of(eta).mul(qmin(ExactQ.of(powers[p]),ExactQ.of(get(map(jobs.get(j)),"max_kw",0)).mul(ExactQ.of(factors[0])))).div(ExactQ.of(60));
-                finish[j]=clock.add(energy[j].div(rate[j]));releases.add(new Release(finish[j],p,j));
+                finish[j]=clock.add(energy[j].div(rate[j]));if(energy[j].positive())releases.add(new Release(finish[j],p,j));
             }
             if(clock.compareTo(horizon)==0)break;
         }

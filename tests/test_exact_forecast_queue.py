@@ -32,8 +32,9 @@ def oracle(jobs,powers,until=1e6,eta=.9,factor=1.):
     arrivals=sorted((Q(max(0.,j.get('at',0))),i) for i,j in enumerate(jobs) if 'port' not in j)
     def start(i,p,t):
         rate=Q(eta)*min(powers[p],Q(jobs[i]['max_kw'])*Q(factor))/60
-        starts[i]=t;finishes[i]=t+Q(jobs[i]['energy'])/rate;busy[p]=i
-        heapq.heappush(releases,(finishes[i],p,i))
+        starts[i]=t;finishes[i]=t+Q(jobs[i]['energy'])/rate
+        if jobs[i]['energy']>0:
+            busy[p]=i;heapq.heappush(releases,(finishes[i],p,i))
     for i,j in enumerate(jobs):
         if 'port' in j:start(i,j['port'],Q(0))
     k=0
@@ -95,3 +96,28 @@ def test_unsupported_regimes_reject(java,kwargs):
 
 def test_cancellation_rejects_instead_of_silent_approximation(java):
     java([dict(at=0.,energy=1.,max_kw=24.,service_until=.1)],[24.],reject=True)
+
+
+def test_zero_energy_does_not_occupy_fast_port(java):
+    jobs=[dict(at=0.,energy=0.,max_kw=60.),dict(at=0.,energy=1.,max_kw=60.)]
+    actual=check(java,jobs,[60.,30.],eta=1.)
+    assert actual['services']==[0.,1.]
+    without=java(jobs[1:],[60.,30.],eta=1.)
+    assert actual['starts'][1:]==without['starts']
+    assert actual['finishes'][1:]==without['finishes']
+
+
+def test_zero_energy_observed_owner_releases_immediately(java):
+    actual=check(java,[dict(port=0,energy=0.,max_kw=60.),dict(at=0.,energy=1.,max_kw=60.)],[60.,30.],eta=1.)
+    assert actual['services']==[0.,1.]
+
+
+def test_captured_paired_externality_matches_exact_oracle(java):
+    data=json.loads((ROOT/'tests/fixtures/exact_fifo_captured85.json').read_text())
+    jobs=data['jobs'];i=data['probe_index'];powers=data['snapshot']['powers']
+    removed=jobs[:i]+jobs[i+1:]
+    actual=java(jobs,powers);control=java(removed,powers)
+    exact=oracle(jobs,powers);exact_control=oracle(removed,powers)
+    observed_h=sum(actual['waits'])-actual['waits'][i]-sum(control['waits'])
+    exact_h=sum(exact['waits'])-exact['waits'][i]-sum(exact_control['waits'])
+    assert observed_h==pytest.approx(exact_h,abs=1e-8)
