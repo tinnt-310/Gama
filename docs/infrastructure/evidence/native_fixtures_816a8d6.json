@@ -1,0 +1,51 @@
+{
+  "kind": "engineering_verification",
+  "source_unchanged": true,
+  "passed": true,
+  "results": [
+    {
+      "mode": "fixed_station",
+      "kind": "fleet",
+      "passed": true,
+      "sha256": "603b9f1f59d096c37bcdb8d44f54c44137a96a2fbde3734210d870fed5b00598"
+    },
+    {
+      "mode": "fixed_station",
+      "kind": "service",
+      "passed": true,
+      "sha256": "fb275ac94c5233056aca9a783b79ae8e200192932c91004994cf3d77ee8f4b7f"
+    },
+    {
+      "mode": "fixed_station",
+      "kind": "prediction",
+      "passed": true,
+      "sha256": "e1ba4532b1fc69ce205e4e6935f72ccc52a51193eeec36c1b4a7ea5ad293b684"
+    },
+    {
+      "mode": "mobile_robot",
+      "kind": "fleet",
+      "passed": true,
+      "sha256": "f5f3627d0d2064af66620525cc5d27453f4f08096587d5daed2da7935c19f6db"
+    },
+    {
+      "mode": "mobile_robot",
+      "kind": "service",
+      "passed": true,
+      "sha256": "5515ab3a4075463e5e59f4670647fdeae198e60d09bdfcc912f52e6a6142679e"
+    },
+    {
+      "mode": "mobile_robot",
+      "kind": "prediction",
+      "passed": true,
+      "sha256": "d33a4391c8e5a47f0f6fbfe4354936322956782b7bd51388a1fba08dc913f04c"
+    },
+    {
+      "mode": "mobile_robot",
+      "kind": "recharge",
+      "passed": true,
+      "sha256": "9ee8c173b2a34e8a29318422b22e412b4330a4f51923d36268d8975999d6d58c"
+    }
+  ],
+  "scientific_acceptance": false,
+  "registration_sha256": "ef54299ed9d970066c1d73bce30251bd6941743610681ebc5a9e35a77fe332f3"
+}

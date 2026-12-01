@@ -1,0 +1,11 @@
+{
+  "kind": "generated_engine_invariants",
+  "cases": 144,
+  "source_unchanged": true,
+  "passed": true,
+  "failed_cases": 0,
+  "max_energy_residual_kwh": 9.592326932761353e-14,
+  "registration_sha256": "016fe4955a6ec0982337ced3b8b65cf27c8e3d838a6b9d91876e328a824641c2",
+  "raw_sha256": "a8594d959eb5d488932d31b7f627e28262500ef8a1d9a5bbeef0695d4c281128",
+  "scientific_acceptance": false
+}

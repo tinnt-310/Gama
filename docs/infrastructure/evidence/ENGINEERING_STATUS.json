@@ -1,0 +1,70 @@
+{
+  "kind": "vinfast_infrastructure_engineering_progress",
+  "execution_commit": "816a8d6",
+  "fleet_identity": "vinfast-heterogeneous-v1",
+  "default_charging_system_mode": "fixed_station",
+  "supported_modes": [
+    "fixed_station",
+    "mobile_robot"
+  ],
+  "default_fleet": {
+    "cars": 3000,
+    "private_evs": 1000,
+    "electric_taxis": 700
+  },
+  "robot_resources": {
+    "robots": 113,
+    "docks": 93,
+    "parking": 2008
+  },
+  "verified_scopes": [
+    "Native default 4700 fleet initialization and exact 1700 EV profile allocation",
+    "Native fractional service, recharge and four-method prediction fixtures",
+    "144 generated finite battery/grid/resource cases",
+    "Matched RANR-AW 370-minute strict small-population native episodes in both modes"
+  ],
+  "scope_limits": {
+    "strict_episode_population": {
+      "cars": 2,
+      "private_evs": 10,
+      "electric_taxis": 7
+    },
+    "strict_episode_samples": 4,
+    "additional_baseline_matrix": "RUNNING; separate native receipts required",
+    "default4700_movement_probe": "RUNNING; no completion claim"
+  },
+  "scientific_gates": {
+    "calibration_acceptance": false,
+    "predictive_validity": false,
+    "canonical_freeze": false,
+    "official_training": false,
+    "heldout_evaluation_started": false
+  },
+  "evidence": [
+    {
+      "path": "docs/infrastructure/evidence/fixed_station_native_smoke_816a8d6.json",
+      "sha256": "65591482e5daf9d83297bfd631c671e50d2f1370387ceb5bbf4b7a93a84c7fad"
+    },
+    {
+      "path": "docs/infrastructure/evidence/generated_matrix_816a8d6.json",
+      "sha256": "b7768da74d79d6b2a03f9cca114275b6d1b95b61281eb96eaa83326c25e470ff"
+    },
+    {
+      "path": "docs/infrastructure/evidence/mobile_robot_native_smoke_816a8d6.json",
+      "sha256": "b4583dd10c5133e8333da5418e3e78eac23701d746997b3f44c736f8c05a1244"
+    },
+    {
+      "path": "docs/infrastructure/evidence/native_fixtures_816a8d6.json",
+      "sha256": "0b787332c37f9dc6a388d6738bd7e5157afcbf4914892832a9e9ac4aaa4748fd"
+    },
+    {
+      "path": "docs/infrastructure/evidence/paired_h_816a8d6.json",
+      "sha256": "23a0f3136de15caeefc4a370b2e6bb099d56fa76b4b3c21efd7b238e1e70e345"
+    }
+  ],
+  "historical_status_files": [
+    "docs/work_status/history/legacy_des_source_e393579.md",
+    "docs/work_status/history/remote_main_9fddd62.md"
+  ],
+  "historical_v5_snapshot_scope": "docs/work_status/snapshot.json is remote-main historical state; does not accept the new VinFast fleet or robot model"
+}

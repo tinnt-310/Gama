@@ -1,17 +1,14 @@
-# GAMA — incremental Congestion Externality DES
+# GAMA/RANR — VinFast và lựa chọn hạ tầng sạc
 
-Mission `gama-ranr-exploratory-20261121`. Experimental branch only; canonical and current frozen E0 value evaluations remain unchanged.
+Nhánh triển khai dùng đội xe VinFast dị thể; mặc định 3.000 xe thường, 1.000 EV cá nhân và 700 taxi. Chọn `fixed_station` hoặc `mobile_robot` trước mỗi episode. ThreeFloor không bị sửa.
 
-**RUNNING:** implemented shared-prefix DES, explicit left-limit fork at probe arrival, independent branch arrays/cursors/ready heap, legacy scheduler fallback for unsorted job priority/horizon/iteration limits. `ranr_incremental_externality=false` by default. Scenario construction and RNG remain outside the paired scheduler. No cross-request cache was introduced. Mode is part of prediction cache identity and immutable live settings.
+Cặp native mới nhất trên source `816a8d6` đã chạy hết 370 phút cho cả hai chế độ và qua validator vật lý/fitness nghiêm ngặt. Đây là kiểm tra phát triển với 19 xe và 4 scenario MC, chưa phải kết quả khoa học ở dân số mặc định. Khởi tạo 4.700 xe/phân bổ 1.700 EV, service/recharge, replay H và 144 trường hợp pin/tài nguyên đã có chứng cứ riêng.
 
-Physical correctness and prediction/externality agreement remain required. Cross-timestep equivalence is `OUT_OF_SCOPE_BY_RESEARCH_DECISION` under the latest user research decision; historical FAIL evidence is unchanged. No canonical timestep has been approved by this optimization change.
+Các baseline đầy đủ và probe chuyển động với 4.700 xe đang chạy. Calibration mới theo từng chế độ, predictive validity, MC accuracy, canonical freeze và official training chưa được chấp nhận. Không chuyển acceptance của dữ liệu/đội xe cũ sang model mới.
 
-Verification executes only after the five frozen C jobs are COMPLETE and no Java process is active. Standalone actual Java queue methods are extracted from this source, compared against untouched `scheduleRaw`, and timed with copying/setup included. Edge coverage: occupied heterogeneous ports, aggregate caps, taper/SOC, cancellations, tied arrivals/completions, zero energy/zero capacity, horizon truncation, unsorted fallback and both forecast-clock modes. The verifier uses an existing diagnostic numerical allowance 1e-7, not a relaxed scientific threshold. It does not compute fitness or launch GAMA.
+- [Hướng dẫn cấu hình và ranh giới năng lượng](docs/infrastructure/VINFAST_MOBILE_VI.md).
+- [Trạng thái engineering và phạm vi chứng cứ](docs/infrastructure/evidence/ENGINEERING_STATUS.json).
+- [Receipt native fixed](docs/infrastructure/evidence/fixed_station_native_smoke_816a8d6.json), [receipt native robot](docs/infrastructure/evidence/mobile_robot_native_smoke_816a8d6.json).
+- [Snapshot main trước tích hợp](docs/work_status/history/remote_main_9fddd62.md), [snapshot DES cũ](docs/work_status/history/legacy_des_source_e393579.md).
 
-Floating point: splitting one energy integration interval at the fork may change final bits. Raw arrays, per-probe waits/services, total waits, cleared state and signed H must agree within the registered diagnostic precision; bitwise equivalence is not asserted. Event iterations are telemetry, not a forecast output.
-
-Timing: legacy `externality_ms` covered only the separate baseline call; opt-in paired execution covers both branches in that counter. These two telemetry scopes must not be compared as a speedup. The paired-method benchmark times both computations for both implementations. Full forecast/operator and full-episode native performance remain NOT STARTED until separate source-bound native registration/budget is available.
-
-Canonical integration requires actual parity results, a measured benefit for representative forecast workloads, GAML compilation, native forecasts/results agreement and a controlled performance comparison. No MODEL/official-training gate is closed by this branch.
-
-[Live engineering status](../STATUS.json) · [Actual Java results](../RESULTS.md). Both update independently after C completion; no speedup is claimed before those results exist.
+Đây là snapshot tại commit, không phải monitor trực tiếp. Chứng cứ native gốc và tiến độ còn chạy ở workspace nghiên cứu; xem `research/ranr-vinfast-validation` và `research/ranr-vinfast-accounting-execution` trên host. Không suy rằng service/controller active đồng nghĩa scientific acceptance.
