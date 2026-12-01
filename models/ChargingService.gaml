@@ -50,6 +50,8 @@ species charging_station parent:ranr_station_agent {
     map<string,unknown> robot_state <- [];
     map<string,unknown> robot_config <- [];
     list<string> robot_registered <- [];
+    map<string,elecar> robot_owners <- [];
+    bool robot_sleeping <- false;
     list<mobile_robot_visual> robot_visuals <- [];
     list<robot_parking_visual> parking_visuals <- [];
     point robot_diagram_point(float x,float y) {
@@ -97,9 +99,10 @@ species charging_station parent:ranr_station_agent {
     action ranr_robot_sync {
         list<map<string,unknown>> rows <- robot_state["jobs"];
         loop row over:rows {
-            list<elecar> candidates <- ev_population where (each.current_station=self and each.request_id=string(row["id"]));
-            if empty(candidates) { continue; }
-            elecar ev <- candidates[0];
+            string identity <- string(row["id"]);
+            if !(identity in robot_owners.keys) { continue; }
+            elecar ev <- robot_owners[identity];
+            if dead(ev) or ev.current_station!=self { remove key:identity from:robot_owners; continue; }
             ev.ranr_parking_id <- int(row["parking"]);
             float increment <- float(row["delivered"])-ev.delivered_energy;
             assert increment>=-1e-8;
@@ -123,10 +126,14 @@ species charging_station parent:ranr_station_agent {
             if string(row["status"])="completed" and ev.session_state="charging" {
                 ev.service_finish <- float(row["finish"])/60.0; ev.completion_pending <- true;
                 ask ev { do stop_charging; }
+                remove key:identity from:robot_owners;
             } else if string(row["status"])="infeasible" and ev.needs_charging {
                 ask ev { do cancel_request("no_feasible_station"); }
             }
         }
+        list<map<string,unknown>> robots <- robot_state["robots"];
+        robot_sleeping <- empty(robots where (!(string(each["state"]) in ["IDLE","OUT_OF_SERVICE"]))) and
+            empty(rows where (!(string(each["status"]) in ["completed","cancelled","infeasible"])));
         power_consumed <- float(robot_state["grid_kwh"]);
         do ranr_robot_visualize;
     }
@@ -135,8 +142,9 @@ species charging_station parent:ranr_station_agent {
         loop ev over:waiting_queue {
             if ev.request_id in robot_registered { continue; }
             arrivals << ["id"::ev.request_id,"token"::ev.ranr_token,"at"::float(robot_state["clock"]),"energy"::max(0.0,ev.requested_energy-ev.delivered_energy),"max_kw"::ev.ranr_max_kw,"capacity"::ev.battery_capacity_kwh,"soc"::ev.battery_level];
-            robot_registered << ev.request_id;
+            robot_registered << ev.request_id; robot_owners[ev.request_id] <- ev;
         }
+        if empty(arrivals) { robot_state["events"] <- []; return nil; }
         robot_state <- ranr_kernel_robot(["state"::robot_state,"jobs"::arrivals,"until"::float(robot_state["clock"])]);
         do ranr_robot_sync;
     }
@@ -301,6 +309,7 @@ species charging_station parent:ranr_station_agent {
     }
     action cancel_session(elecar ev) {
         if charging_system_mode="mobile_robot" {
+            remove key:ev.request_id from:robot_owners; robot_sleeping <- false;
             robot_state <- ranr_kernel_robot(["action"::"cancel","state"::robot_state,"id"::ev.request_id,"until"::float(robot_state["clock"])]);
             ev.ranr_robot_hold_until <- ranr_event_minutes+float(robot_config["disconnect_seconds"])/60.0;
         }
@@ -404,6 +413,23 @@ species charging_station parent:ranr_station_agent {
     action ranr_advance_service(float at) {
         if charging_system_mode="mobile_robot" {
             assert at>=ranr_service_clock;
+            if robot_sleeping {
+                // No active jobs, motion, charging or timer: only the source clock and idle counters evolve.
+                // Preserve the Java accumulation order rather than multiply a fractional duration by N.
+                float until_seconds <- at*60.0; float before <- float(robot_state["clock"]);
+                if until_seconds>before {
+                    float observed <- max(0.0,min(until_seconds,(ranr_warmup+ranr_measure)*60.0)-max(before,ranr_warmup*60.0));
+                    float idle <- "other_seconds" in robot_state.keys ? float(robot_state["other_seconds"]) : 0.0;
+                    list<map<string,unknown>> robots <- robot_state["robots"];
+                    loop robot over:robots { idle <- idle+observed; }
+                    robot_state["other_seconds"] <- idle;
+                }
+                robot_state["clock"] <- until_seconds; robot_state["events"] <- [];
+                map<string,unknown> live_config <- robot_state["config"];
+                live_config["service_factor"] <- ranr_operational ? 1.0 : 0.0;
+                live_config["grid_factor"] <- ranr_operational ? ranr_capacity_factor : 0.0;
+                ranr_service_clock <- at; return nil;
+            }
             float before_busy <- "service_seconds" in robot_state.keys ? float(robot_state["service_seconds"]) : 0.0;
             robot_state <- ranr_kernel_robot(["state"::robot_state,"until"::(at*60.0),"service_factor"::(ranr_operational ? 1.0 : 0.0),"grid_factor"::(ranr_operational ? ranr_capacity_factor : 0.0)]);
             float after_busy <- "service_seconds" in robot_state.keys ? float(robot_state["service_seconds"]) : 0.0;
