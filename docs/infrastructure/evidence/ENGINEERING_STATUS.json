@@ -25,7 +25,8 @@
     "All8 method/mode strict small episodes and matched exogenous inputs",
     "Real-GIS controlled movement of4700 vehicles in both modes at the registered120-second horizon",
     "Two370-minute development collection pilots; native physical outputs and typed profile schemas verified; full collection duration gate remains false",
-    "Public VinFast counterfactual prepare/execute on2 sealed small episodes;4 forecast cohorts,6 insertion-wait comparisons; both modes native verified"
+    "Public VinFast counterfactual prepare/execute on2 sealed small episodes;4 forecast cohorts,6 insertion-wait comparisons; both modes native verified",
+    "Controlled native VF3/VF5 physical traces through actual coupled clock followed by public replay API: fixedH2.27777778min and robotH3.37777778min; analytic errors2.23e-9min; insertion errors0"
   ],
   "scope_limits": {
     "strict_episode_population": {
@@ -37,7 +38,8 @@
     "additional_baseline_matrix": "COMPLETE/PASS; all4 methods x2 modes,8 strict native episodes, identical exogenous files",
     "default4700_movement_probe": "COMPLETE/PASS; exact120-second snapshots,568700 trajectory rows and121 RNG checkpoints identical between modes; individual EV energy audit passed",
     "collection_pilot": "19 vehicles,2 served contexts per mode; schema-only evidence, insufficient duration and independent seeds for calibration acceptance",
-    "public_replay_api": "4 finite H all0; does not validate nonzeroH prediction, all profiles or global predictive validity"
+    "public_replay_api": "4 finite H all0; does not validate nonzeroH prediction, all profiles or global predictive validity",
+    "observed_nonzero_H": "One-resource stationary adversarial fixture; installed registry remains unchanged. Public insertion/nonzeroH verified here, not global predictive validity."
   },
   "scientific_gates": {
     "calibration_acceptance": false,
@@ -90,6 +92,14 @@
     {
       "path": "docs/infrastructure/evidence/public_replay_api_mobile_robot_816a8d6.json",
       "sha256": "dc87c15b84ed35f8adacdc24a39d2b4d5cbf0c53200772e4e4d179f1a6e335a4"
+    },
+    {
+      "path": "docs/infrastructure/evidence/observed_nonzero_h_fixed_station_efd335d.json",
+      "sha256": "b04c8480db249377300c0388a54135ea684d44789543b137a84c803d64f20812"
+    },
+    {
+      "path": "docs/infrastructure/evidence/observed_nonzero_h_mobile_robot_efd335d.json",
+      "sha256": "21d4d2062ee11497af28a50cba96526d2d47aedb300be4e1f8d28e35c7758bb5"
     }
   ],
   "historical_status_files": [
