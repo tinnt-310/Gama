@@ -45,3 +45,23 @@ def test_progress_watchdog_can_poll_without_wall_deadline(tmp_path):
     with patch.object(monitoring.time,'monotonic',side_effect=[0.,1.]),patch.object(monitoring,'process_group',return_value=[]),patch.object(monitoring,'check_training_cancelled'):
         assert monitoring.wait_for_gama(process,tmp_path/'launch.log',None,{'RANR_STALL_SECONDS':'10'})==0
     process.wait.assert_called_once_with(timeout=30.)
+
+
+@pytest.mark.parametrize('configured,budget',[(None,None),(None,60.),(10.,100.)])
+def test_actual_run_passes_optional_timeout_through_both_launch_phases(tmp_path,configured,budget):
+    from ranr.gama.headless import run
+    import xml.etree.ElementTree as ET
+    folder=tmp_path/'native';limits=[]
+    class ReachedSimulation(Exception):pass
+    def launcher(arguments,log,timeout,environment):
+        limits.append(timeout)
+        if arguments[0]=='-xml':
+            root=ET.Element('Experiment_plan');sim=ET.SubElement(root,'Simulation');ET.SubElement(sim,'Parameters');ET.SubElement(sim,'Outputs');ET.ElementTree(root).write(arguments[-1])
+        else:raise ReachedSimulation('Both compile and simulation launches reached')
+    with patch('ranr.gama.headless._launch',side_effect=launcher):
+        with pytest.raises(ReachedSimulation):run(RunConfig(development=True,timeout_seconds=configured),[0.]*20,folder,wall_limit=budget)
+    assert len(limits)==2
+    if configured is None and budget is None:assert limits==[None,None]
+    else:
+        maximum=min(v for v in [configured,budget] if v is not None)
+        assert all(0<v<=maximum for v in limits)

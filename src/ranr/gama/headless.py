@@ -569,7 +569,7 @@ def run(
                     str(folder / "plan.xml"),
                 ],
                 folder / "xml.log",
-                min(120, remaining()),
+                bounded_wall_timeout(None if config.timeout_seconds is None else min(120., config.timeout_seconds), remaining()),
                 env,
             )
             tree = ET.parse(folder / "plan.xml")
