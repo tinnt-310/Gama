@@ -197,7 +197,10 @@ def validate_calibration_binding(config):
         raise ValueError('Calibration environment changed')
     if config.calibration_import_certificate:
         from .calibration_import import verify_calibration_import
-        verify_calibration_import(Path(config.calibration_import_certificate), Path(config.calibration))
+        imported=verify_calibration_import(Path(config.calibration_import_certificate), Path(config.calibration))
+        if imported.get('kind')=='exploratory_train_prior_import_v1':
+            from .exploratory_prior_import import verify_config
+            verify_config(config,imported)
     elif calibration.get('source') != provenance():
         raise ValueError('Calibration source changed; verified scoped import certificate required')
 

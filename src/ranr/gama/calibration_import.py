@@ -104,6 +104,9 @@ def verify_algorithm_scope(registration):
 
 
 def verify_record(proof, calibration_path=None):
+    if proof.get('kind')=='exploratory_train_prior_import_v1':
+        from .exploratory_prior_import import verify_record as verify_exploratory
+        return verify_exploratory(proof,calibration_path)
     if proof.get('kind')=='scoped_coupled_clock_prior_import':
         from .adoption import verify_clock_certificate
         return verify_clock_certificate(proof,calibration_path)
