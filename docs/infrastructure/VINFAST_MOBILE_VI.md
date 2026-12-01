@@ -41,6 +41,8 @@ Một robot phục vụ trọn một xe. FIFO theo thời điểm đến, giữ 
 
 Chỗ đỗ, robot, hàng đợi xe, dock và hàng đợi robot là các tài nguyên riêng. Khi hết chỗ, xe ở hàng chờ nhập bãi; thời gian này được tính vào thời gian đợi. Chỗ chỉ được trả sau ngắt kết nối. Khi hủy phiên, ngừng cấp điện và giữ thời gian ngắt kết nối; không tiếp tục sạc sau hủy.
 
+Thời điểm `service_started` trong ledger dùng đúng thời điểm bắt đầu truyền điện, kể cả khi xảy ra giữa hai lần đồng bộ. `waiting_min` gồm chờ robot, robot đi đến xe và kết nối. `charging_min` là thời gian chiếm dụng dịch vụ từ bắt đầu truyền điện đến trả xe, gồm ngắt kết nối; nó khớp định nghĩa service duration của predictor. Biến EV `charging_time` riêng ghi thời gian pha truyền điện; ledger robot giữ `charge_finish` và `finish` để kiểm tra riêng thời gian ngắt kết nối. Không tính điện năng từ thời gian chiếm dụng này; điện năng được tích phân theo công suất thực tế.
+
 Công suất robot→EV được định nghĩa tại đầu ra pin robot: `min(66.67, EV.max_kw)`. Pin xe nhận `0.90 * P * dt/3600`; pin robot giảm `P * dt/3600`. Hiệu suất EV chung và hiệu suất truyền cùng biểu diễn một ranh giới vật lý; không nhân 0,90 hai lần. Nạp robot: công suất lưới vào mỗi dock tối đa 120 kW, chia theo giới hạn lưới trạm; pin robot nhận thêm hiệu suất dock. Mất điện lưới làm giảm nạp dock; trạm không hoạt động thì tạm dừng cả cấp điện cho EV và dock.
 
 Ledger phải thỏa:
@@ -50,6 +52,8 @@ pin robot ban đầu + điện lưới
 = pin robot cuối + điện vào pin EV
 + năng lượng di chuyển + tổn hao truyền + tổn hao dock
 ```
+
+Outcome từng EV ghi `source_output_kwh` từ pin robot và `energy_source=robot_battery`. Điện lưới nạp dock thuộc ledger trạm; không gán lượng điện đó cho từng EV khi chưa có quy tắc phân bổ được kiểm chứng. Chế độ cố định tiếp tục ghi điện lưới trực tiếp của phiên.
 
 Trước phân công, kiểm tra năng lượng đến xe, cấp đủ điện, quay về dock và dự phòng. Đường về có dự trữ cho việc chuyển sang dock khác đang trống. Kiểm tra độc lập nằm trong `ranr.gama.infrastructure.validate_robot_state`.
 

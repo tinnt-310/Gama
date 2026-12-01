@@ -29,7 +29,7 @@ global {
         if ev.request_id="" { return nil; }
         string recorded_intent <- ev.charging_intent_id;
         bool terminal <- event_type in ["completed","service_completed","no_feasible_station","voluntary_deferred","declined","abandoned","deadline_missed","stranded","unresolved"];
-        float event_at <- event_type="service_completed" ? ev.service_finish : ranr_event_minutes;
+        float event_at <- event_type="service_completed" ? ev.service_finish : (event_type="service_started" ? ev.service_start : ranr_event_minutes);
         if event_type="choice" { do ranr_intent_transition(ev,"travel",event_at); }
         if event_type="arrival" { do ranr_intent_transition(ev,"waiting",event_at); do ranr_queue_arrived(ev); }
         if event_type="service_started" { do ranr_intent_transition(ev,"charging",event_at); }
@@ -37,11 +37,11 @@ global {
             if (terminal_session_ids contains_key ev.request_id) { return nil; }
             terminal_session_ids[ev.request_id] <- true;
             do ranr_capture_attempt_energy(ev);
-            do ranr_terminal_intent_event(ev,event_type="service_completed" ? "completed" : event_type,event_type="service_completed" ? ev.service_finish : ranr_event_minutes);
-            ranr_terminal_events << ["request_id"::ev.request_id,"key"::ev.ranr_demand_key,"at"::(event_type="service_completed" ? ev.service_finish : ranr_event_minutes),
+            do ranr_terminal_intent_event(ev,event_type="service_completed" ? "completed" : event_type,event_at);
+            ranr_terminal_events << ["request_id"::ev.request_id,"key"::ev.ranr_demand_key,"at"::event_at,
             "status"::(event_type="service_completed" ? "completed" : event_type),"energy"::ev.delivered_energy,"waiting"::ev.waiting_time,"travel"::ev.ranr_travel_min,"charging"::ev.ranr_charge_elapsed];
         }
-        session_events << ["request_id"::ev.request_id,"token"::ev.ranr_token,"leg"::ev.ranr_leg,"event"::event_type,"time_min"::(event_type="service_completed" ? ev.service_finish : ranr_event_minutes),"energy_kwh"::ev.delivered_energy,"waiting_min"::ev.waiting_time,"travel_m"::ev.total_distance,
+        session_events << ["request_id"::ev.request_id,"token"::ev.ranr_token,"leg"::ev.ranr_leg,"event"::event_type,"time_min"::event_at,"energy_kwh"::ev.delivered_energy,"waiting_min"::ev.waiting_time,"travel_m"::ev.total_distance,
             "station_sid"::(ev.current_station=nil ? -1 : ev.current_station.ranr_sid),"port_id"::ev.ranr_port_id,"vehicle_id"::ev.mobility_id,"capacity"::ev.battery_capacity_kwh,"soc"::ev.battery_level,"target_soc"::ev.soc_session_target,"intent_id"::recorded_intent,"port_kw"::float(ev.charge_port_rate),"ev_limit_kw"::ev.ranr_max_kw];
     }
 }
@@ -110,6 +110,7 @@ species charging_station parent:ranr_station_agent {
             ev.ranr_lifetime_charged_kwh <- ev.ranr_lifetime_charged_kwh+max(0.0,increment);
             ev.ranr_lifetime_source_output_kwh <- ev.ranr_lifetime_source_output_kwh+max(0.0,increment)/float(robot_config["transfer_efficiency"]);
             ev.battery_level <- min(100.0,ev.battery_level+100.0*max(0.0,increment)/ev.battery_capacity_kwh);
+            if ev.service_start<0.0 { ev.waiting_time <- ev.ranr_previous_wait+max(0.0,float(robot_state["clock"])/60.0-ev.arrival_time); }
             if float(row["start"])>=0.0 and ev.service_start<0.0 {
                 remove ev from:waiting_queue; charging_vehicles << ev;
                 ev.ranr_port_id <- int(row["robot"]); ev.charge_port_rate <- min(float(robot_config["ev_power_kw"]),ev.ranr_max_kw);
@@ -121,7 +122,10 @@ species charging_station parent:ranr_station_agent {
             }
             if ev.service_start>=0.0 {
                 float end_at <- float(row["charge_finish"])>=0.0 ? float(row["charge_finish"])/60.0 : float(robot_state["clock"])/60.0;
-                ev.charging_time <- max(0.0,end_at-ev.service_start); ev.ranr_charge_elapsed <- ev.charging_time;
+                ev.charging_time <- max(0.0,end_at-ev.service_start);
+                // Service occupancy includes disconnect before the EV can depart, as in the shadow forecast.
+                float release_at <- float(row["finish"])>=0.0 ? float(row["finish"])/60.0 : float(robot_state["clock"])/60.0;
+                ev.ranr_charge_elapsed <- max(0.0,release_at-ev.service_start);
             }
             if string(row["status"])="completed" and ev.session_state="charging" {
                 ev.service_finish <- float(row["finish"])/60.0; ev.completion_pending <- true;

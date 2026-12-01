@@ -34,16 +34,27 @@ global {
   loop t over:[4.126,20.125,70.125,100.0,200.0] {
    ranr_physical_event_at <- t/60.0;
    ask charging_station[0] { do ranr_advance_service(t/60.0); do process_queue; }
+   if charging_system_mode="mobile_robot" and t=20.125 {
+    loop ev over:ev_population { assert abs(ev.waiting_time-(t-4.125)/60.0)<1e-10; }
+   }
   }
   assert charging_station[0].served_customer=2;
   loop ev over:ev_population {
    assert abs(ev.delivered_energy-0.02)<1e-9;
    assert abs(ev.battery_level-50.0-0.02*100.0/18.64)<1e-8;
    assert ev.service_start>=4.125/60.0;
+   assert abs(ev.ranr_charge_elapsed-(ev.service_finish-ev.service_start))<1e-9;
+   loop recorded over:session_events where (each["request_id"]=ev.request_id and each["event"]="service_started") {
+    assert abs(float(recorded["time_min"])-ev.service_start)<1e-9;
+   }
   }
   if charging_system_mode="mobile_robot" {
    assert float(charging_station[0].robot_state["movement_m"])>0.0;
    assert private_ev[0].service_start>=74.125/60.0;
+   loop ev over:ev_population {
+    assert abs(ev.charging_time-0.02*60.0/(0.9*24.0))<1e-9;
+    assert abs(ev.ranr_charge_elapsed-ev.charging_time-0.5)<1e-9;
+   }
   } else {
    assert abs(charging_station[0].power_consumed*charge_efficiency-0.04)<1e-9;
   }
