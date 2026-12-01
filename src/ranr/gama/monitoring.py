@@ -99,7 +99,7 @@ def diagnose(folder: Path, pgid: int, reason: str) -> Path:
     return target
 
 
-def wait_for_gama(process, log: Path, timeout: float, environment: dict) -> int:
+def wait_for_gama(process, log: Path, timeout: float | None, environment: dict) -> int:
     stall_seconds = float(environment.get("RANR_STALL_SECONDS", "0"))
     if log.name != "launch.log" or stall_seconds <= 0:
         started = time.monotonic()
@@ -107,8 +107,8 @@ def wait_for_gama(process, log: Path, timeout: float, environment: dict) -> int:
         while True:
             check_training_cancelled()
             now = time.monotonic()
-            remaining = timeout - (now - started)
-            if remaining <= 0:
+            remaining = None if timeout is None else timeout - (now - started)
+            if remaining is not None and remaining <= 0:
                 if log.name == 'launch.log':
                     diagnose(log.parent, process.pid, 'wall timeout; bounded allowance unchanged')
                 raise subprocess.TimeoutExpired(process.args, timeout)
@@ -125,7 +125,7 @@ def wait_for_gama(process, log: Path, timeout: float, environment: dict) -> int:
                 })
                 next_heartbeat = now + 30.0
             try:
-                return process.wait(timeout=min(1.0, remaining))
+                return process.wait(timeout=1.0 if remaining is None else min(1.0, remaining))
             except subprocess.TimeoutExpired:
                 pass
     from .headless import last_simulation_minute
@@ -164,11 +164,11 @@ def wait_for_gama(process, log: Path, timeout: float, environment: dict) -> int:
             diagnostic = diagnose(folder, process.pid, "no simulation progress")
             raise ProgressStalled(f"No physical progress for {now-last_change:.0f}s; "
                                   f"last minute {last}; diagnostics: {diagnostic}")
-        remaining = timeout - (now - started)
-        if remaining <= 0:
+        remaining = None if timeout is None else timeout - (now - started)
+        if remaining is not None and remaining <= 0:
             diagnose(folder, process.pid, "wall timeout")
             raise subprocess.TimeoutExpired(process.args, timeout)
         try:
-            return process.wait(timeout=min(poll_seconds, remaining))
+            return process.wait(timeout=poll_seconds if remaining is None else min(poll_seconds, remaining))
         except subprocess.TimeoutExpired:
             pass

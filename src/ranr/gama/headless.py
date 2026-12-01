@@ -75,7 +75,7 @@ class RunConfig:
     station_events: str = ""
     calibration: str = ""
     calibration_import_certificate: str = ""
-    timeout_seconds: float = 21600
+    timeout_seconds: float | None = 21600
 
     def __post_init__(self):
         if self.charging_system_mode not in {"fixed_station", "mobile_robot"}:
@@ -138,10 +138,11 @@ class RunConfig:
             "step_seconds",
             "ev_speed_kmh",
             "car_speed_kmh",
-            "timeout_seconds",
         ):
             if not math.isfinite(getattr(self, name)) or getattr(self, name) <= 0:
                 raise ValueError(f"Invalid {name}")
+        if self.timeout_seconds is not None and (type(self.timeout_seconds) not in (int,float) or not math.isfinite(self.timeout_seconds) or self.timeout_seconds<=0):
+            raise ValueError("Invalid timeout_seconds")
         if not math.isfinite(self.abandon_after_minutes) or not 0<=self.decline_probability<=1 or self.decline_probability+self.defer_probability>1 or not 0 <= self.compliance <= 1 or not 0 <= self.defer_probability <= 1:
             raise ValueError("Invalid driver probabilities")
         if (
@@ -330,8 +331,14 @@ def load_model(path: Path, method: str, config: RunConfig) -> list[float]:
     return record["parameters"]
 
 
+def bounded_wall_timeout(configured: float | None, remaining: float | None) -> float | None:
+    """An explicit absent internal deadline never removes a supplied wall budget."""
+    limits = [value for value in (configured, remaining) if value is not None]
+    return min(limits) if limits else None
+
+
 def _launch(
-    arguments: list[str], log: Path, timeout: float, environment: dict[str, str]
+    arguments: list[str], log: Path, timeout: float | None, environment: dict[str, str]
 ) -> None:
     from .monitoring import check_training_cancelled
     check_training_cancelled()
@@ -662,7 +669,7 @@ def run(
             _launch(
                 [str(folder / "plan.xml"), str(folder / "headless")],
                 folder / "launch.log",
-                min(config.timeout_seconds, remaining()),
+                bounded_wall_timeout(config.timeout_seconds, remaining()),
                 env,
             )
             console = (
