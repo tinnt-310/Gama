@@ -31,6 +31,7 @@ global {
     string ranr_parameter_file <- "";
     string ranr_calibration_file <- "";
     bool ranr_development <- false;
+    bool ranr_exact_forecast_candidate <- false;
     bool ranr_calibrating <- false;
     bool ranr_trace <- true;
     bool ranr_render <- true;

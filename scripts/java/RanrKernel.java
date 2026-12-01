@@ -444,7 +444,10 @@ public final class RanrKernel {
             job.put("max_kw",powers[p]);backlog.add(job);
         }
         int offset=backlog.size();backlog.addAll(sourceJobs);
-        Schedule result=scheduleRaw(get(payload,"step",60)/60.0,get(payload,"efficiency",.9),get(payload,"capacity",60),
+        boolean exact=Boolean.TRUE.equals(payload.get("exact_prediction_schedule"));
+        if(exact && (!Boolean.TRUE.equals(payload.get("physical_forecast_clearance")) || Boolean.TRUE.equals(payload.get("incremental_externality"))))
+            throw new IllegalArgumentException("Exact forecast candidate requires physical clock and separate paired branches");
+        Schedule result=exact?exactConstantQueue(get(payload,"efficiency",.9),powers,backlog,get(snapshot,"aggregate_kw",sum(scope,powers)),1e6,array(payload.get("taper_factors"))):scheduleRaw(get(payload,"step",60)/60.0,get(payload,"efficiency",.9),get(payload,"capacity",60),
             powers,backlog,get(snapshot,"aggregate_kw",sum(scope,powers)),1e6,
             array(payload.get("taper_soc")),array(payload.get("taper_factors")),Boolean.TRUE.equals(payload.get("physical_forecast_clearance")));
         double[] waits=Arrays.copyOfRange(result.waits,offset,result.waits.length);
@@ -466,6 +469,8 @@ public final class RanrKernel {
     @operator(value={"ranr_kernel_estimate"}, can_be_const=false,
               type=IType.MAP,index_type=IType.STRING,content_type=IType.NONE)
     public static IMap<String,Object> estimate(IScope scope,IMap<String,Object> payload) {
+        if(Boolean.TRUE.equals(payload.get("exact_prediction_schedule")) && (!Boolean.TRUE.equals(payload.get("physical_forecast_clearance")) || Boolean.TRUE.equals(payload.get("incremental_externality"))))
+            throw new IllegalArgumentException("Exact forecast candidate requires physical clock and separate paired branches");
         Map<?,?> supplied=map(payload.get("snapshot")), observation=map(payload.get("observation"));
         IMap<String,Object> request=record(map(payload.get("request")));
         int sid=integer(supplied.get("sid")),entity=integer(request.get("key")),samples=integer(payload.get("samples"));
@@ -912,6 +917,72 @@ public final class RanrKernel {
         }
         return new Schedule(starts,finishes,received,remaining,services,waits,total,clock,cleared,iterations);
     }
+    /** Experimental exact FIFO for constant per-port rates and unconstrained grid.
+     * No timestamp epsilon; all exact simultaneous releases precede dispatch.
+     * Unsupported physical regimes are rejected, never silently approximated.
+     */
+    static Schedule exactConstantQueue(double eta,double[] powers,List<?> jobs,double aggregate,double until,double[] factors) {
+        if(!(eta>0.0) || !Double.isFinite(until) || until<0.0 || factors.length==0)
+            throw new IllegalArgumentException("Exact FIFO input outside candidate scope");
+        double sumPower=0.0;for(double power:powers){if(!Double.isFinite(power)||power<0)throw new IllegalArgumentException("Invalid port power");sumPower+=power;}
+        for(double factor:factors)if(factor!=factors[0] || !(factor>0))throw new IllegalArgumentException("Exact FIFO requires constant positive taper");
+        if(aggregate<sumPower)throw new IllegalArgumentException("Exact FIFO does not support grid sharing");
+        int n=jobs.size(),ports=powers.length;
+        ExactQ zero=ExactQ.of(0),horizon=ExactQ.of(until),clock=zero;
+        ExactQ[] at=new ExactQ[n],energy=new ExactQ[n],start=new ExactQ[n],finish=new ExactQ[n],rate=new ExactQ[n];
+        int[] owner=new int[ports];Arrays.fill(owner,-1);
+        Integer[] arrivals=new Integer[n];int arrivalsCount=0;
+        record Release(ExactQ at,int port,int job) {}
+        PriorityQueue<Release> releases=new PriorityQueue<>(Comparator.comparing(Release::at).thenComparingInt(Release::port));
+        for(int j=0;j<n;j++) {
+            Map<?,?> job=map(jobs.get(j));at[j]=ExactQ.of(Math.max(0.0,get(job,"at",0)));energy[j]=ExactQ.of(get(job,"energy",0));
+            if(energy[j].compareTo(zero)<0 || !(get(job,"max_kw",0)>0) || get(job,"service_until",1e100)<=until)
+                throw new IllegalArgumentException("Exact FIFO requires nonnegative demand, positive EV power and no cancellation");
+            if(job.containsKey("port")) {
+                int p=integer(job.get("port"));
+                if(p<0||p>=ports||owner[p]>=0||!(powers[p]>0))throw new IllegalArgumentException("Invalid observed port ownership");
+                owner[p]=j;start[j]=zero;
+                rate[j]=ExactQ.of(eta).mul(qmin(ExactQ.of(powers[p]),ExactQ.of(get(job,"max_kw",0)).mul(ExactQ.of(factors[0])))).div(ExactQ.of(60));
+                finish[j]=energy[j].div(rate[j]);releases.add(new Release(finish[j],p,j));
+            } else arrivals[arrivalsCount++]=j;
+        }
+        arrivals=Arrays.copyOf(arrivals,arrivalsCount);
+        Arrays.sort(arrivals,Comparator.<Integer,ExactQ>comparing(j->at[j]).thenComparingInt(j->j));
+        ArrayDeque<Integer> ready=new ArrayDeque<>();int next=0,iterations=0;
+        while(next<arrivalsCount || !releases.isEmpty()) {
+            ExactQ boundary=next<arrivalsCount?at[arrivals[next]]:horizon;
+            if(!releases.isEmpty())boundary=qmin(boundary,releases.peek().at());
+            if(boundary.compareTo(horizon)>0)break;
+            clock=boundary;iterations++;
+            while(!releases.isEmpty() && releases.peek().at().compareTo(clock)<=0) {
+                Release r=releases.remove();if(owner[r.port()]!=r.job())throw new IllegalStateException("Exact FIFO owner changed");owner[r.port()]=-1;
+            }
+            while(next<arrivalsCount && at[arrivals[next]].compareTo(clock)<=0)ready.addLast(arrivals[next++]);
+            while(!ready.isEmpty()) {
+                int p=-1;
+                for(int k=0;k<ports;k++)if(owner[k]<0&&powers[k]>0&&(p<0||powers[k]>powers[p]))p=k;
+                if(p<0)break;
+                int j=ready.removeFirst();owner[p]=j;start[j]=clock;
+                rate[j]=ExactQ.of(eta).mul(qmin(ExactQ.of(powers[p]),ExactQ.of(get(map(jobs.get(j)),"max_kw",0)).mul(ExactQ.of(factors[0])))).div(ExactQ.of(60));
+                finish[j]=clock.add(energy[j].div(rate[j]));releases.add(new Release(finish[j],p,j));
+            }
+            if(clock.compareTo(horizon)==0)break;
+        }
+        double[] starts=new double[n],finishes=new double[n],received=new double[n],remaining=new double[n],services=new double[n],waits=new double[n];
+        Arrays.fill(starts,-1);Arrays.fill(finishes,-1);boolean cleared=true;double total=0;
+        for(int j=0;j<n;j++) {
+            if(start[j]!=null) {
+                starts[j]=start[j].value();ExactQ end=qmin(finish[j],horizon);
+                ExactQ duration=end.sub(start[j]);services[j]=duration.value();received[j]=qmin(energy[j],duration.mul(rate[j])).value();
+                remaining[j]=energy[j].sub(qmin(energy[j],duration.mul(rate[j]))).value();
+                if(finish[j].compareTo(horizon)<=0)finishes[j]=finish[j].value();else cleared=false;
+                waits[j]=start[j].sub(at[j]).value();
+            } else {remaining[j]=energy[j].value();waits[j]=Math.max(0.0,horizon.sub(at[j]).value());cleared=false;}
+            total+=waits[j];
+        }
+        return new Schedule(starts,finishes,received,remaining,services,waits,total,clock.value(),cleared,iterations);
+    }
+
     /** Experimental exact-binary arithmetic for owned ports and constant taper. */
     static final class ExactQ implements Comparable<ExactQ> {
         final java.math.BigInteger n,d;

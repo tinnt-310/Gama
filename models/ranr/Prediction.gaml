@@ -110,7 +110,7 @@ global {
         assert !ranr_stratified_priors or ranr_compiled_estimate;
         float started <- machine_time;
         if !("snapshots" in observation.keys) { observation <- ranr_record(observation); observation["origin"] <- supplied_snapshot["issued"]; }
-        string cache_key <- to_json([observation,request,ranr_method,ranr_horizon,ranr_assumed_defer,ranr_assumed_compliance,ranr_samples,ranr_response_prior,ranr_calibration_source,ranr_arrival_probability,step,ranr_prediction_physical_clock,ranr_incremental_externality]);
+        string cache_key <- to_json([observation,request,ranr_method,ranr_horizon,ranr_assumed_defer,ranr_assumed_compliance,ranr_samples,ranr_response_prior,ranr_calibration_source,ranr_arrival_probability,step,ranr_prediction_physical_clock,ranr_incremental_externality,ranr_exact_forecast_candidate]);
         if cache_key!=ranr_scenario_cache_key { ranr_scenario_cache <- []; ranr_scenario_cache_key <- cache_key; }
         if ranr_compiled_estimate {
             map<string,unknown> output <- ranr_kernel_estimate(["snapshot"::supplied_snapshot,"observation"::observation,"request"::request,
@@ -118,7 +118,7 @@ global {
                 "stratified_priors"::ranr_stratified_priors,"report_prior_counts"::ranr_prior_sampling_diagnostics,
                 "scenario_cache"::ranr_scenario_cache,"reuse"::ranr_reuse_scenarios,"release_fractions"::ranr_release_fractions,
                 "energy_fractions"::ranr_energy_fractions,"seed"::(ranr_master_seed>=0.0 ? ranr_master_seed : float(seed)),
-                "step"::step,"physical_forecast_clearance"::ranr_prediction_physical_clock,"incremental_externality"::ranr_incremental_externality,"efficiency"::charge_efficiency,"capacity"::float(ranr_environment["battery_capacity_kwh"]),
+                "step"::step,"physical_forecast_clearance"::ranr_prediction_physical_clock,"exact_prediction_schedule"::ranr_exact_forecast_candidate,"incremental_externality"::ranr_incremental_externality,"efficiency"::charge_efficiency,"capacity"::float(ranr_environment["battery_capacity_kwh"]),
                 "taper_soc"::ranr_taper_soc,"taper_factors"::ranr_taper_factors,"horizon"::ranr_horizon,"ttl"::ranr_ttl,
                 "probability"::ranr_arrival_probability,"etas"::ranr_eta_factors,"response_prior"::ranr_response_prior,
                 "contexts"::ranr_contexts_by_issuer,"has_arrival_prior"::!empty(ranr_arrival_prior),

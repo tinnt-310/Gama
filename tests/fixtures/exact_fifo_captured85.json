@@ -1,0 +1,755 @@
+{
+  "snapshot": {
+    "sid": 4,
+    "issued": 0.0,
+    "powers": [
+      60.0,
+      60.0,
+      30.0,
+      30.0,
+      11.0,
+      11.0,
+      60.0,
+      60.0
+    ],
+    "release_lo": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      13.0,
+      24.0
+    ],
+    "release_hi": [
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      0.0,
+      13.0,
+      24.0
+    ],
+    "queue": [],
+    "aggregate_kw": 322.0,
+    "source": "prior",
+    "operational": true,
+    "connectors": [
+      "generic-public"
+    ],
+    "anonymous_count": 0,
+    "anonymous_window": 1188.0,
+    "busy": [
+      {
+        "port": 6,
+        "physical_port": 1,
+        "at": 0.0,
+        "energy": 11.28202224,
+        "max_kw": 120.0,
+        "soc": 61.1966296,
+        "token": "7:619:0",
+        "service_until": 1e+100
+      },
+      {
+        "port": 7,
+        "physical_port": 2,
+        "at": 0.0,
+        "energy": 21.11030316,
+        "max_kw": 120.0,
+        "soc": 54.81616141,
+        "token": "7:578:0",
+        "service_until": 1e+100
+      }
+    ]
+  },
+  "jobs": [
+    {
+      "port": 6,
+      "physical_port": 1,
+      "at": 0.0,
+      "energy": 11.28202224,
+      "max_kw": 120.0,
+      "soc": 61.1966296,
+      "token": "7:619:0",
+      "service_until": 1e+100,
+      "probe": false
+    },
+    {
+      "port": 7,
+      "physical_port": 2,
+      "at": 0.0,
+      "energy": 21.11030316,
+      "max_kw": 120.0,
+      "soc": 54.81616141,
+      "token": "7:578:0",
+      "service_until": 1e+100,
+      "probe": false
+    },
+    {
+      "sid": 4.0,
+      "at": 20.207196223471527,
+      "energy": 20.0,
+      "max_kw": 120.0,
+      "service_until": 1e+100,
+      "probe": false
+    },
+    {
+      "sid": 4.0,
+      "at": 20.20726145520281,
+      "energy": 20.0,
+      "max_kw": 120.0,
+      "service_until": 1e+100,
+      "probe": false
+    },
+    {
+      "sid": 4.0,
+      "at": 20.252384580841607,
+      "energy": 20.0,
+      "max_kw": 120.0,
+      "service_until": 1e+100,
+      "probe": false
+    },
+    {
+      "sid": 4.0,
+      "at": 20.252384580841692,
+      "energy": 20.0,
+      "max_kw": 120.0,
+      "service_until": 1e+100,
+      "probe": false
+    },
+    {
+      "sid": 4.0,
+      "at": 20.27669528877118,
+      "energy": 20.0,
+      "max_kw": 120.0,
+      "service_until": 1e+100,
+      "probe": false
+    },
+    {
+      "sid": 4.0,
+      "at": 20.307957807666597,
+      "energy": 20.0,
+      "max_kw": 120.0,
+      "service_until": 1e+100,
+      "probe": false
+    },
+    {
+      "sid": 4.0,
+      "at": 20.33836866467928,
+      "energy": 20.0,
+      "max_kw": 120.0,
+      "service_until": 1e+100,
+      "probe": false
+    },
+    {
+      "sid": 4.0,
+      "at": 20.33836866467928,
+      "energy": 20.0,
+      "max_kw": 120.0,
+      "service_until": 1e+100,
+      "probe": false
+    },
+    {
+      "sid": 4.0,
+      "at": 20.38839922868536,
+      "energy": 20.0,
+      "max_kw": 120.0,
+      "service_until": 1e+100,
+      "probe": false
+    },
+    {
+      "sid": 4.0,
+      "at": 20.417806745399943,
+      "energy": 20.0,
+      "max_kw": 120.0,
+      "service_until": 1e+100,
+      "probe": false
+    },
+    {
+      "sid": 4.0,
+      "at": 20.428781473273602,
+      "energy": 20.0,
+      "max_kw": 120.0,
+      "service_until": 1e+100,
+      "probe": false
+    },
+    {
+      "sid": 4.0,
+      "at": 20.4420377728772,
+      "energy": 20.0,
+      "max_kw": 120.0,
+      "service_until": 1e+100,
+      "probe": false
+    },
+    {
+      "sid": 4.0,
+      "at": 20.475974678044366,
+      "energy": 20.0,
+      "max_kw": 120.0,
+      "service_until": 1e+100,
+      "probe": false
+    },
+    {
+      "sid": 4.0,
+      "at": 20.50814543182426,
+      "energy": 20.0,
+      "max_kw": 120.0,
+      "service_until": 1e+100,
+      "probe": false
+    },
+    {
+      "sid": 4.0,
+      "at": 20.51754649691709,
+      "energy": 20.0,
+      "max_kw": 120.0,
+      "service_until": 1e+100,
+      "probe": false
+    },
+    {
+      "sid": 4.0,
+      "at": 20.528455161000707,
+      "energy": 20.0,
+      "max_kw": 120.0,
+      "service_until": 1e+100,
+      "probe": false
+    },
+    {
+      "sid": 4.0,
+      "at": 20.541832287440855,
+      "energy": 20.0,
+      "max_kw": 120.0,
+      "service_until": 1e+100,
+      "probe": false
+    },
+    {
+      "sid": 4.0,
+      "at": 20.550665570564604,
+      "energy": 20.0,
+      "max_kw": 120.0,
+      "service_until": 1e+100,
+      "probe": false
+    },
+    {
+      "sid": 4.0,
+      "at": 20.637608523156104,
+      "energy": 20.0,
+      "max_kw": 120.0,
+      "service_until": 1e+100,
+      "probe": false
+    },
+    {
+      "sid": 4.0,
+      "at": 20.64777291937922,
+      "energy": 20.0,
+      "max_kw": 120.0,
+      "service_until": 1e+100,
+      "probe": false
+    },
+    {
+      "sid": 4.0,
+      "at": 20.64842873800407,
+      "energy": 20.0,
+      "max_kw": 120.0,
+      "service_until": 1e+100,
+      "probe": false
+    },
+    {
+      "sid": 4.0,
+      "at": 20.651413439436126,
+      "energy": 20.0,
+      "max_kw": 120.0,
+      "service_until": 1e+100,
+      "probe": false
+    },
+    {
+      "sid": 4.0,
+      "at": 20.658876734543014,
+      "energy": 20.0,
+      "max_kw": 120.0,
+      "service_until": 1e+100,
+      "probe": false
+    },
+    {
+      "sid": 4.0,
+      "at": 20.707877364711294,
+      "energy": 20.0,
+      "max_kw": 120.0,
+      "service_until": 1e+100,
+      "probe": false
+    },
+    {
+      "sid": 4.0,
+      "at": 20.82578536402623,
+      "energy": 20.0,
+      "max_kw": 120.0,
+      "service_until": 1e+100,
+      "probe": false
+    },
+    {
+      "sid": 4.0,
+      "at": 20.833780596672256,
+      "energy": 20.0,
+      "max_kw": 120.0,
+      "service_until": 1e+100,
+      "probe": false
+    },
+    {
+      "sid": 4.0,
+      "at": 20.880063005386063,
+      "energy": 20.0,
+      "max_kw": 120.0,
+      "service_until": 1e+100,
+      "probe": false
+    },
+    {
+      "sid": 4.0,
+      "at": 20.88855690576773,
+      "energy": 20.0,
+      "max_kw": 120.0,
+      "service_until": 1e+100,
+      "probe": false
+    },
+    {
+      "sid": 4.0,
+      "at": 20.90331905181347,
+      "energy": 20.0,
+      "max_kw": 120.0,
+      "service_until": 1e+100,
+      "probe": false
+    },
+    {
+      "sid": 4.0,
+      "at": 20.91276536476616,
+      "energy": 20.0,
+      "max_kw": 120.0,
+      "service_until": 1e+100,
+      "probe": false
+    },
+    {
+      "sid": 4.0,
+      "at": 20.913287895980503,
+      "energy": 20.0,
+      "max_kw": 120.0,
+      "service_until": 1e+100,
+      "probe": false
+    },
+    {
+      "sid": 4.0,
+      "at": 20.956221511280773,
+      "energy": 20.0,
+      "max_kw": 120.0,
+      "service_until": 1e+100,
+      "probe": false
+    },
+    {
+      "sid": 4.0,
+      "at": 20.96100715270933,
+      "energy": 20.0,
+      "max_kw": 120.0,
+      "service_until": 1e+100,
+      "probe": false
+    },
+    {
+      "sid": 4.0,
+      "at": 20.991056251610104,
+      "energy": 20.0,
+      "max_kw": 120.0,
+      "service_until": 1e+100,
+      "probe": false
+    },
+    {
+      "sid": 4.0,
+      "at": 20.997714272749064,
+      "energy": 20.0,
+      "max_kw": 120.0,
+      "service_until": 1e+100,
+      "probe": false
+    },
+    {
+      "sid": 4.0,
+      "at": 20.99780408875347,
+      "energy": 20.0,
+      "max_kw": 120.0,
+      "service_until": 1e+100,
+      "probe": false
+    },
+    {
+      "sid": 4.0,
+      "at": 21.013382779061274,
+      "energy": 20.0,
+      "max_kw": 120.0,
+      "service_until": 1e+100,
+      "probe": false
+    },
+    {
+      "sid": 4.0,
+      "at": 21.014638041955322,
+      "energy": 20.0,
+      "max_kw": 120.0,
+      "service_until": 1e+100,
+      "probe": false
+    },
+    {
+      "sid": 4.0,
+      "at": 21.045505218628037,
+      "energy": 20.0,
+      "max_kw": 120.0,
+      "service_until": 1e+100,
+      "probe": false
+    },
+    {
+      "sid": 4.0,
+      "at": 21.049060204060197,
+      "energy": 20.0,
+      "max_kw": 120.0,
+      "service_until": 1e+100,
+      "probe": false
+    },
+    {
+      "sid": 4.0,
+      "at": 21.070973338329978,
+      "energy": 20.0,
+      "max_kw": 120.0,
+      "service_until": 1e+100,
+      "probe": false
+    },
+    {
+      "sid": 4.0,
+      "at": 21.094365969375446,
+      "energy": 20.0,
+      "max_kw": 120.0,
+      "service_until": 1e+100,
+      "probe": false
+    },
+    {
+      "sid": 4.0,
+      "at": 21.16016855626006,
+      "energy": 20.0,
+      "max_kw": 120.0,
+      "service_until": 1e+100,
+      "probe": false
+    },
+    {
+      "sid": 4.0,
+      "at": 21.16343314690934,
+      "energy": 20.0,
+      "max_kw": 120.0,
+      "service_until": 1e+100,
+      "probe": false
+    },
+    {
+      "sid": 4.0,
+      "at": 21.1677239066764,
+      "energy": 20.0,
+      "max_kw": 120.0,
+      "service_until": 1e+100,
+      "probe": false
+    },
+    {
+      "sid": 4.0,
+      "at": 21.199890117537166,
+      "energy": 20.0,
+      "max_kw": 120.0,
+      "service_until": 1e+100,
+      "probe": false
+    },
+    {
+      "sid": 4.0,
+      "at": 21.203297019850794,
+      "energy": 20.0,
+      "max_kw": 120.0,
+      "service_until": 1e+100,
+      "probe": false
+    },
+    {
+      "sid": 4.0,
+      "at": 21.268125884478195,
+      "energy": 20.0,
+      "max_kw": 120.0,
+      "service_until": 1e+100,
+      "probe": false
+    },
+    {
+      "sid": 4.0,
+      "at": 21.270461541929762,
+      "energy": 20.0,
+      "max_kw": 120.0,
+      "service_until": 1e+100,
+      "probe": false
+    },
+    {
+      "sid": 4.0,
+      "at": 21.278218925693366,
+      "energy": 20.0,
+      "max_kw": 120.0,
+      "service_until": 1e+100,
+      "probe": false
+    },
+    {
+      "sid": 4.0,
+      "at": 21.464521927938307,
+      "energy": 20.0,
+      "max_kw": 120.0,
+      "service_until": 1e+100,
+      "probe": false
+    },
+    {
+      "sid": 4.0,
+      "at": 21.573144900885964,
+      "energy": 20.0,
+      "max_kw": 120.0,
+      "service_until": 1e+100,
+      "probe": false
+    },
+    {
+      "sid": 4.0,
+      "at": 21.642053560381754,
+      "energy": 20.0,
+      "max_kw": 120.0,
+      "service_until": 1e+100,
+      "probe": false
+    },
+    {
+      "sid": 4.0,
+      "at": 21.650131305994933,
+      "energy": 20.0,
+      "max_kw": 120.0,
+      "service_until": 1e+100,
+      "probe": false
+    },
+    {
+      "sid": 4.0,
+      "at": 21.657377789267215,
+      "energy": 20.0,
+      "max_kw": 120.0,
+      "service_until": 1e+100,
+      "probe": false
+    },
+    {
+      "sid": 4.0,
+      "at": 21.672172357953883,
+      "energy": 20.0,
+      "max_kw": 120.0,
+      "service_until": 1e+100,
+      "probe": false
+    },
+    {
+      "sid": 4.0,
+      "at": 21.68317587843127,
+      "energy": 20.0,
+      "max_kw": 120.0,
+      "service_until": 1e+100,
+      "probe": false
+    },
+    {
+      "sid": 4.0,
+      "at": 21.705216096568734,
+      "energy": 20.0,
+      "max_kw": 120.0,
+      "service_until": 1e+100,
+      "probe": false
+    },
+    {
+      "sid": 4.0,
+      "at": 21.740176745650473,
+      "energy": 20.0,
+      "max_kw": 120.0,
+      "service_until": 1e+100,
+      "probe": false
+    },
+    {
+      "sid": 4.0,
+      "at": 21.856672381661184,
+      "energy": 20.0,
+      "max_kw": 120.0,
+      "service_until": 1e+100,
+      "probe": false
+    },
+    {
+      "sid": 4.0,
+      "at": 21.928590093530943,
+      "energy": 20.0,
+      "max_kw": 120.0,
+      "service_until": 1e+100,
+      "probe": false
+    },
+    {
+      "sid": 4.0,
+      "at": 21.932826650349483,
+      "energy": 20.0,
+      "max_kw": 120.0,
+      "service_until": 1e+100,
+      "probe": false
+    },
+    {
+      "sid": 4.0,
+      "at": 21.963411414151054,
+      "energy": 20.0,
+      "max_kw": 120.0,
+      "service_until": 1e+100,
+      "probe": false
+    },
+    {
+      "sid": 4.0,
+      "at": 22.079060919808143,
+      "energy": 20.0,
+      "max_kw": 120.0,
+      "service_until": 1e+100,
+      "probe": false
+    },
+    {
+      "sid": 4.0,
+      "at": 22.23125365443198,
+      "energy": 20.0,
+      "max_kw": 120.0,
+      "service_until": 1e+100,
+      "probe": false
+    },
+    {
+      "sid": 4.0,
+      "at": 22.23684965462614,
+      "energy": 20.0,
+      "max_kw": 120.0,
+      "service_until": 1e+100,
+      "probe": false
+    },
+    {
+      "sid": 4.0,
+      "at": 22.43068801164341,
+      "energy": 20.0,
+      "max_kw": 120.0,
+      "service_until": 1e+100,
+      "probe": false
+    },
+    {
+      "sid": 4.0,
+      "at": 22.536139526510198,
+      "energy": 20.0,
+      "max_kw": 120.0,
+      "service_until": 1e+100,
+      "probe": false
+    },
+    {
+      "sid": 4.0,
+      "at": 23.102245083877833,
+      "energy": 20.0,
+      "max_kw": 120.0,
+      "service_until": 1e+100,
+      "probe": false
+    },
+    {
+      "sid": 4.0,
+      "at": 23.865316444625194,
+      "energy": 20.0,
+      "max_kw": 120.0,
+      "service_until": 1e+100,
+      "probe": false
+    },
+    {
+      "sid": 4.0,
+      "at": 24.042532161840683,
+      "energy": 20.0,
+      "max_kw": 120.0,
+      "service_until": 1e+100,
+      "probe": false
+    },
+    {
+      "sid": 4.0,
+      "at": 24.2345408976429,
+      "energy": 20.0,
+      "max_kw": 120.0,
+      "service_until": 1e+100,
+      "probe": false
+    },
+    {
+      "sid": 4.0,
+      "at": 24.35969179874303,
+      "energy": 20.0,
+      "max_kw": 120.0,
+      "service_until": 1e+100,
+      "probe": false
+    },
+    {
+      "sid": 4.0,
+      "at": 25.191057620907785,
+      "energy": 20.0,
+      "max_kw": 120.0,
+      "service_until": 1e+100,
+      "probe": false
+    },
+    {
+      "sid": 4.0,
+      "at": 25.762131862097817,
+      "energy": 20.0,
+      "max_kw": 120.0,
+      "service_until": 1e+100,
+      "probe": false
+    },
+    {
+      "sid": 4.0,
+      "at": 25.889040640627,
+      "energy": 20.0,
+      "max_kw": 120.0,
+      "service_until": 1e+100,
+      "probe": false
+    },
+    {
+      "sid": 4.0,
+      "at": 27.38771409238572,
+      "energy": 20.0,
+      "max_kw": 120.0,
+      "service_until": 1e+100,
+      "probe": false
+    },
+    {
+      "sid": 4.0,
+      "at": 63.66981597472932,
+      "energy": 20.0,
+      "max_kw": 120.0,
+      "service_until": 1e+100,
+      "probe": false
+    },
+    {
+      "sid": 4.0,
+      "at": 73.57384469702836,
+      "energy": 22.13820279,
+      "max_kw": 120.0,
+      "service_until": 1e+100,
+      "probe": false
+    },
+    {
+      "at": 114.14200643972366,
+      "energy": 20.0,
+      "max_kw": 120.0,
+      "service_until": 1e+100,
+      "probe": true
+    },
+    {
+      "sid": 4.0,
+      "at": 157.671132979679,
+      "energy": 24.6387695,
+      "max_kw": 120.0,
+      "service_until": 1e+100,
+      "probe": false
+    },
+    {
+      "sid": 4.0,
+      "at": 165.64504019100679,
+      "energy": 36.24413856,
+      "max_kw": 250.0,
+      "service_until": 1e+100,
+      "probe": false
+    },
+    {
+      "sid": 4.0,
+      "at": 169.7608132649773,
+      "energy": 24.37647419,
+      "max_kw": 120.0,
+      "service_until": 1e+100,
+      "probe": false
+    }
+  ],
+  "probe_index": 81
+}
