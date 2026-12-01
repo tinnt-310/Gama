@@ -56,7 +56,7 @@ def execute(source, prerequisites, output):
         'compiled_kernel_contents': content,
         'kernel_binding': 'Sources and every archived class/resource are identical; ZIP container timestamps may differ.',
         'jobs': [{'config': asdict(c), 'parameters': theta, 'output': str(p)} for c, theta, p in jobs],
-        'criteria': 'strict native collection then unchanged-source parser; fleet/mode and per-EV context fields preserved',
+        'criteria': 'strict native collection then schema-only audit; fleet/mode and exact per-EV profiles preserved. Full-duration calibration builder is not invoked for a development pilot.',
         'not_for_official_training': True, 'scientific_acceptance': False,
         'limitations': 'Small development population and seed91001; not the registered three-seed full-population collection.'})
     write_json(output/'state.json', {'phase': 'NATIVE_RUNNING'})

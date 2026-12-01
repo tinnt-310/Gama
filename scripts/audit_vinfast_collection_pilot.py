@@ -9,12 +9,22 @@ from pathlib import Path
 import sys
 
 
+def validate_context_profile(context, profiles):
+    selected = {p['name']: p for p in profiles if p['key'] != 'vf5'}
+    shared = next(p for p in profiles if p['key'] == 'vf5')
+    selected.update({'VF 5': shared, 'Herio Green': shared})
+    expected = selected.get(context.get('vehicle_model'))
+    if (expected is None or context.get('capacity') != expected['battery_capacity_kwh']
+            or context.get('max_kw') != expected['max_kw']):
+        raise ValueError('Calibration context does not match the selected VinFast profile')
+
+
 def audit_pilot(source, pilot, output):
     sys.path.insert(0, str(source.resolve()/'src'))
     from ranr.paths import ROOT, digest, write_json
     from ranr.gama.headless import checked_result, provenance
     from ranr.gama.pipeline import arrival_context
-    from ranr.gama.infrastructure import validate_robot_state
+    from ranr.gama.infrastructure import FLEET, validate_robot_state
     if ROOT.resolve() != source.resolve():
         raise ValueError('Incorrect execution checkout')
     registration = json.loads((pilot/'registration.json').read_text())
@@ -29,6 +39,7 @@ def audit_pilot(source, pilot, output):
         config = job['config']; folder = Path(job['output'])
         if config.get('development') is not True or config.get('calibrating') is not True:
             raise ValueError('Not a development collection')
+        assert config['fleet_identity'] == 'vinfast-heterogeneous-v1'
         manifest = json.loads((folder/'manifest.json').read_text())
         checked_result(folder, {'source': identity, 'config': config}, validate_raw=True)
         def records(filename, column):
@@ -42,6 +53,7 @@ def audit_pilot(source, pilot, output):
             assert isinstance(context['capacity'], (int, float)) and context['capacity'] > 0
             assert 0 <= context['soc'] <= 100 and context['vehicle_model']
             assert context['energy'] <= context['capacity']+1e-7
+            validate_context_profile(context, FLEET['profiles'])
         mode = config['charging_system_mode']
         counts = Counter(s['sid'] for s in snapshots)
         assert set(counts) == set(range(11))
@@ -64,13 +76,15 @@ def audit_pilot(source, pilot, output):
                     assert value == -1 or 0 <= value <= 1
                     if value >= 0:
                         fractions[key] += 1
-        cases.append({'mode': mode, 'contexts': len(contexts), 'snapshots': len(snapshots),
+        cases.append({'mode': mode, 'contexts': len(contexts), 'profile_checked_contexts': len(contexts),
+                      'snapshots': len(snapshots),
                       'snapshot_stations': dict(counts), 'fraction_counts': dict(fractions),
                       'maximum_robot_energy_residual_kwh': max(residuals, default=None),
                       'native_manifest_sha256': digest(folder/'manifest.json')})
     unchanged = provenance() == identity
     report = {'kind': 'development_collection_schema_audit', 'schema_passed': unchanged,
               'source_unchanged': unchanged, 'cases': cases,
+              'auditor_sha256': digest(Path(__file__)),
               'parent_registration_sha256': digest(pilot/'registration.json'),
               'full_collection_gate_passed': False, 'calibration_created': False,
               'calibration_accepted': False, 'scientific_acceptance': False,
