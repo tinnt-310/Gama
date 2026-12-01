@@ -1,0 +1,17 @@
+{
+  "kind": "PUBLIC_CONTROL_REPAIR_SUMMARY",
+  "control_commit": "4d134e6",
+  "tests_passed": 108,
+  "kill_mode": "process",
+  "old_native_jobs_completed_before_reload": true,
+  "live_retention_across_reload_tested": false,
+  "managed_root_count": 2,
+  "native_count": 2,
+  "unmanaged_count": 0,
+  "invalid_fingerprint_leaves_unknown": 1,
+  "live_state_modified": false,
+  "raw_local_review_sha256": "89817b3a547bdaa51eb132520262b1d931c256d4269cd834409b9993f527157b",
+  "unknown_orphans_remain_blocked": true,
+  "AI_auto_resume_proven": false,
+  "scientific_acceptance": false
+}

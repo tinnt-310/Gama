@@ -1,0 +1,145 @@
+From 4d134e686247ed8bdd1043f05d7c1ef9bc47b94d Mon Sep 17 00:00:00 2001
+From: Codex <codex@localhost>
+Date: Tue, 1 Dec 2026 16:34:14 +0700
+Subject: [PATCH] Exclude verified managed JVM descendants from peer-failure
+ orphan quarantine
+
+---
+ master.py      | 37 ++++++++++++++++++++++++++++++++++---
+ test_master.py | 49 +++++++++++++++++++++++++++++++++++++++++++++++++
+ 2 files changed, 83 insertions(+), 3 deletions(-)
+
+diff --git a/master.py b/master.py
+index 497b794..fff8b06 100644
+--- a/master.py
++++ b/master.py
+@@ -200,6 +200,21 @@ def unrecognized_native_processes():
+  return [owner for owner in native_processes() if json.dumps(owner,sort_keys=True) not in known]
+ 
+ 
++
++def descendant_of(owner,root):
++ """Only a live PID/start/boot lineage can identify a managed native child."""
++ if not alive(owner) or not alive(root):return False
++ pid=owner['pid'];seen=set()
++ try:
++  while pid>1 and pid not in seen:
++   if pid==root['pid']:return alive(owner) and alive(root)
++   seen.add(pid)
++   fields=(Path('/proc')/str(pid)/'stat').read_text().rsplit(')',1)[1].split()
++   pid=int(fields[1])
++ except (OSError,ValueError,IndexError):return False
++ return False
++
++
+ def evidence_refs(row):
+  items=list(row.get('evidence',[]));observation=row.get('observation',{})
+  items+=observation.get('manifests',[])
+@@ -326,9 +341,25 @@ class Dispatcher:
+    except (OSError,ValueError,KeyError,subprocess.CalledProcessError) as error:
+     write(result,dict(status='REJECTED',request=ref(request),reason=repr(error),at=time.time()))
+     self.event('registration_request_rejected',request=ref(request),reason=repr(error))
++ def managed_native_roots(self):
++  definitions={task['id']:task for task in self.reg['tasks']};roots=[]
++  for ident in set(self.children)|set(self.recovered):
++   task=definitions.get(ident,{});row=self.state['tasks'].get(ident,{})
++   owner=row.get('owner')
++   if task.get('execution_type') not in NATIVE_TYPES or row.get('state')!='RUNNING' or not alive(owner):continue
++   try:
++    verify_attempt(task,row)
++    wrapper=read(Path(row['attempt_directory'])/'WRAPPER_OWNER.json')
++    if wrapper.get('owner')!=owner or wrapper.get('task_fingerprint')!=fingerprint(task):continue
++   except (ValueError,OSError,KeyError,TypeError):continue
++   roots.append(owner)
++  return roots
++ def unmanaged_native_processes(self):
++  roots=self.managed_native_roots()
++  return [owner for owner in unrecognized_native_processes() if not any(descendant_of(owner,root) for root in roots)]
+  def native_lane(self):
+   if self.orphan_review_required:
+-   remaining=unrecognized_native_processes()
++   remaining=self.unmanaged_native_processes()
+    if remaining:return False
+    self.orphan_review_required=False;self.state.pop('orphan_native_quarantine',None)
+   if self.native_lock is not None:return True
+@@ -337,7 +368,7 @@ class Dispatcher:
+   except BlockingIOError:f.close();return False
+   # Independent/headless JVMs may outlive the lease-owning Python process.
+   # Initial acquisition cannot safely classify such JVMs as our current work.
+-  remaining=unrecognized_native_processes()
++  remaining=self.unmanaged_native_processes()
+   if remaining:
+    f.close();self.state['orphan_native_quarantine']=dict(owners=remaining,reason='Existing GAMA JVMs require native owner reconciliation',requires_AI=True)
+    self.orphan_review_required=True;return False
+@@ -347,7 +378,7 @@ class Dispatcher:
+   active=any(x['task']['execution_type'] in NATIVE_TYPES for x in self.children.values()) or any(definitions[i]['execution_type'] in NATIVE_TYPES for i in self.recovered)
+   if active:return
+   if self.native_lock is not None or self.orphan_review_required:
+-   remaining=unrecognized_native_processes()
++   remaining=self.unmanaged_native_processes()
+    if remaining:
+     self.state['orphan_native_quarantine']=dict(owners=remaining,reason='GAMA JVM remains after worker exit; no native admission',requires_AI=True)
+     self.orphan_review_required=True;return
+diff --git a/test_master.py b/test_master.py
+index 7d2275d..eca9762 100644
+--- a/test_master.py
++++ b/test_master.py
+@@ -168,6 +168,55 @@ class RecoverySafety(unittest.TestCase):
+   self.assertTrue(dispatcher.orphan_review_required)
+   dispatcher.release_native();self.assertIsNone(dispatcher.native_lock)
+ 
++ def managed_fixture(self,recovered=False):
++  task=self.task(execution_type='NATIVE_DIAGNOSTIC')
++  folder,row=self.attempt(task,state='RUNNING');owner=m.token(os.getpid());row['owner']=owner
++  m.write(folder/'WRAPPER_OWNER.json',dict(owner=owner,task_fingerprint=m.fingerprint(task)))
++  dispatcher=self.dispatcher([task],self.state(task,row))
++  (dispatcher.recovered if recovered else dispatcher.children)[task['id']]={}
++  return dispatcher,owner,folder
++
++ def test_failed_peer_does_not_quarantine_healthy_managed_jvm(self):
++  dispatcher,root,_=self.managed_fixture();dispatcher.orphan_review_required=True
++  leaf=dict(pid=98765,start_ticks='test',boot_id=root['boot_id'])
++  with patch.object(m,'native_processes',return_value=[leaf]),patch.object(m,'descendant_of',return_value=True):
++   self.assertTrue(dispatcher.native_lane())
++   self.assertFalse(dispatcher.orphan_review_required)
++  dispatcher.children.clear();dispatcher.release_native()
++
++ def test_unknown_orphan_still_blocks_beside_healthy_managed_jvm(self):
++  dispatcher,root,_=self.managed_fixture();dispatcher.orphan_review_required=True
++  known=dict(pid=98765);unknown=dict(pid=98766)
++  with patch.object(m,'native_processes',return_value=[known,unknown]),patch.object(m,'descendant_of',side_effect=lambda child,parent:child==known):
++   self.assertFalse(dispatcher.native_lane());self.assertTrue(dispatcher.orphan_review_required)
++
++ def test_recovered_managed_jvm_allows_initial_native_lease(self):
++  dispatcher,root,_=self.managed_fixture(recovered=True)
++  with patch.object(m,'native_processes',return_value=[dict(pid=98765)]),patch.object(m,'descendant_of',return_value=True):
++   self.assertTrue(dispatcher.native_lane())
++  dispatcher.recovered.clear();dispatcher.release_native()
++
++ def test_wrong_wrapper_fingerprint_cannot_identify_managed_native(self):
++  dispatcher,root,folder=self.managed_fixture();m.write(folder/'WRAPPER_OWNER.json',dict(owner=root,task_fingerprint='foreign'))
++  self.assertEqual(dispatcher.managed_native_roots(),[])
++
++ def test_changed_attempt_evidence_cannot_identify_managed_native(self):
++  dispatcher,root,folder=self.managed_fixture();(folder/'EXECUTION.json').write_text('changed')
++  self.assertEqual(dispatcher.managed_native_roots(),[])
++
++ def test_only_running_managed_attempt_can_identify_native(self):
++  dispatcher,root,_=self.managed_fixture();dispatcher.state['tasks']['engineering']['state']='FAIL'
++  self.assertEqual(dispatcher.managed_native_roots(),[])
++
++ def test_live_descendant_requires_exact_process_fingerprints(self):
++  process=subprocess.Popen(['/usr/bin/python3','-c','import time; time.sleep(30)'])
++  try:
++   child=m.token(process.pid);root=m.token(os.getpid())
++   self.assertTrue(m.descendant_of(child,root))
++   self.assertFalse(m.descendant_of(dict(child,start_ticks='reused'),root))
++   self.assertFalse(m.descendant_of(child,dict(root,boot_id='foreign')))
++  finally:process.terminate();process.wait(timeout=5)
++
+  def test_stale_completed_status_cannot_replace_missing_native_pair(self):
+   status=self.g/'external.json';m.write(status,dict(status='COMPLETED'))
+   task=dict(observe=dict(path=str(status),completion_kind='MANIFEST_PAIR',manifests=[str(self.g/'missing')]))
+-- 
+2.34.1
+
