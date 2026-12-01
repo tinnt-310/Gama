@@ -6,6 +6,8 @@ Cặp native mới nhất trên source `816a8d6` đã chạy hết 370 phút cho
 
 Cả bốn phương pháp đã hoàn tất trên hai chế độ: 8 episode phát triển, tất cả qua validator native; bốn tệp đầu vào ngoại sinh giống hệt nhau. Probe chuyển động GIS với 4.700 xe cũng hoàn tất: snapshot đúng mốc 120 giây, 568.700 dòng trajectory và 121 checkpoint RNG khớp hoàn toàn giữa hai chế độ. Probe này giữ tuyến cố định, không kiểm tra quyết định sạc ở toàn bộ dân số. Hai pilot collection 370 phút cũng đã hoàn tất; schema giữ đúng model/pin/công suất của từng EV. Pilot ngắn bị gate collection đầy đủ từ chối đúng quy định; chỉ tái sử dụng raw output để kiểm tra schema, chưa tạo calibration. [Báo cáo pilot](docs/infrastructure/evidence/development_collection_pilot_816a8d6.json).
 
+API replay công khai cũng đã chạy trên hai episode sealed: 4 cohort dự báo, 6 so sánh insertion fidelity, sai số lớn nhất khoảng 3,4×10⁻⁹ phút. Cả 4 H đều bằng 0, chưa chứng minh dự báo H khác 0 hoặc predictive validity toàn cục.
+
 Calibration mới theo từng chế độ, predictive validity, MC accuracy, canonical freeze và official training chưa được chấp nhận. Không chuyển acceptance của dữ liệu/đội xe cũ sang model mới.
 
 - [Hướng dẫn cấu hình và ranh giới năng lượng](docs/infrastructure/VINFAST_MOBILE_VI.md).
