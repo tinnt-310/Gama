@@ -573,7 +573,13 @@ public final class RanrKernel {
         result.put("source",method.equals("No-Prediction")?"snapshot_fifo_zero":supplied.get("source"));
         IMap<String,Object> output=GamaMapFactory.create(Types.STRING,Types.NO_TYPE);
         output.put("result",result);output.put("queue_calls",queueCalls);output.put("future_calls",futureCalls);
-        output.put("generations",generations);output.put("paired_schedule_ms",pairedNanos/1e6);output.put("externality_ms",externalNanos/1e6);return output;
+        output.put("generations",generations);output.put("paired_schedule_ms",pairedNanos/1e6);output.put("externality_ms",externalNanos/1e6);
+        // Explicit forensic opt-in; no new draws, scheduling, cache writes or summary changes.
+        if(Boolean.TRUE.equals(payload.get("diagnostics"))) {
+            output.put("waiting_samples",list(waits));output.put("charging_samples",list(charges));
+            output.put("externality_samples",list(externalities));
+        }
+        return output;
     }
 
     private static double uniform(double master,int domain,int entity,int draw) {
