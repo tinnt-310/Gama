@@ -4,11 +4,11 @@ Nhánh triển khai dùng đội xe VinFast dị thể; mặc định 3.000 xe t
 
 Cặp native mới nhất trên source `816a8d6` đã chạy hết 370 phút cho cả hai chế độ và qua validator vật lý/fitness nghiêm ngặt. Đây là kiểm tra phát triển với 19 xe và 4 scenario MC, chưa phải kết quả khoa học ở dân số mặc định. Khởi tạo 4.700 xe/phân bổ 1.700 EV, service/recharge, replay H và 144 trường hợp pin/tài nguyên đã có chứng cứ riêng.
 
-Các baseline đầy đủ và probe chuyển động với 4.700 xe đang chạy. Calibration mới theo từng chế độ, predictive validity, MC accuracy, canonical freeze và official training chưa được chấp nhận. Không chuyển acceptance của dữ liệu/đội xe cũ sang model mới.
+Cả bốn phương pháp đã hoàn tất trên hai chế độ: 8 episode phát triển, tất cả qua validator native; bốn tệp đầu vào ngoại sinh giống hệt nhau. Probe chuyển động GIS với 4.700 xe cũng hoàn tất: snapshot đúng mốc 120 giây, 568.700 dòng trajectory và 121 checkpoint RNG khớp hoàn toàn giữa hai chế độ. Probe này giữ tuyến cố định, không kiểm tra quyết định sạc ở toàn bộ dân số. Calibration mới theo từng chế độ, predictive validity, MC accuracy, canonical freeze và official training chưa được chấp nhận. Không chuyển acceptance của dữ liệu/đội xe cũ sang model mới.
 
 - [Hướng dẫn cấu hình và ranh giới năng lượng](docs/infrastructure/VINFAST_MOBILE_VI.md).
 - [Trạng thái engineering và phạm vi chứng cứ](docs/infrastructure/evidence/ENGINEERING_STATUS.json).
 - [Receipt native fixed](docs/infrastructure/evidence/fixed_station_native_smoke_816a8d6.json), [receipt native robot](docs/infrastructure/evidence/mobile_robot_native_smoke_816a8d6.json).
 - [Snapshot main trước tích hợp](docs/work_status/history/remote_main_9fddd62.md), [snapshot DES cũ](docs/work_status/history/legacy_des_source_e393579.md).
 
-Đây là snapshot tại commit, không phải monitor trực tiếp. Chứng cứ native gốc và tiến độ còn chạy ở workspace nghiên cứu; xem `research/ranr-vinfast-validation` và `research/ranr-vinfast-accounting-execution` trên host. Không suy rằng service/controller active đồng nghĩa scientific acceptance.
+Đây là snapshot tại commit, không phải monitor trực tiếp. Chứng cứ native gốc và các nghiên cứu tiếp theo ở workspace nghiên cứu; xem `research/ranr-vinfast-validation` và `research/ranr-vinfast-accounting-execution` trên host. Không suy rằng service/controller active đồng nghĩa scientific acceptance.

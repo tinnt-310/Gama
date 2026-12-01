@@ -1,0 +1,120 @@
+{
+  "kind": "eight_run_matched_development_input_audit",
+  "passed": true,
+  "runs": [
+    {
+      "path": "/home/tinnt/Vinuni/research/ranr-vinfast-accounting-execution/runs/S01_v1/fixed_station_episode",
+      "method": "RANR-AW",
+      "mode": "fixed_station",
+      "status": "complete",
+      "fitness": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.04353487
+      ],
+      "exogenous_hash": "afcf9c23d39c70de3a5e7b780b66782f059d90d40bd7fd633020cc2f85fd3ef5"
+    },
+    {
+      "path": "/home/tinnt/Vinuni/research/ranr-vinfast-accounting-execution/runs/S02_v1/mobile_robot_episode",
+      "method": "RANR-AW",
+      "mode": "mobile_robot",
+      "status": "complete",
+      "fitness": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.04015047
+      ],
+      "exogenous_hash": "afcf9c23d39c70de3a5e7b780b66782f059d90d40bd7fd633020cc2f85fd3ef5"
+    },
+    {
+      "path": "/home/tinnt/Vinuni/research/ranr-vinfast-accounting-execution/method_matrix_v1/Fixed-Weights_mobile_robot",
+      "method": "Fixed-Weights",
+      "mode": "mobile_robot",
+      "status": "complete",
+      "fitness": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.04008102
+      ],
+      "exogenous_hash": "afcf9c23d39c70de3a5e7b780b66782f059d90d40bd7fd633020cc2f85fd3ef5"
+    },
+    {
+      "path": "/home/tinnt/Vinuni/research/ranr-vinfast-accounting-execution/method_matrix_v1/No-Prediction_mobile_robot",
+      "method": "No-Prediction",
+      "mode": "mobile_robot",
+      "status": "complete",
+      "fitness": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.04015047
+      ],
+      "exogenous_hash": "afcf9c23d39c70de3a5e7b780b66782f059d90d40bd7fd633020cc2f85fd3ef5"
+    },
+    {
+      "path": "/home/tinnt/Vinuni/research/ranr-vinfast-accounting-execution/method_matrix_v1/Fixed-Weights_fixed_station",
+      "method": "Fixed-Weights",
+      "mode": "fixed_station",
+      "status": "complete",
+      "fitness": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.04345385
+      ],
+      "exogenous_hash": "afcf9c23d39c70de3a5e7b780b66782f059d90d40bd7fd633020cc2f85fd3ef5"
+    },
+    {
+      "path": "/home/tinnt/Vinuni/research/ranr-vinfast-accounting-execution/method_matrix_v1/No-P2P_mobile_robot",
+      "method": "No-P2P",
+      "mode": "mobile_robot",
+      "status": "complete",
+      "fitness": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.04015047
+      ],
+      "exogenous_hash": "afcf9c23d39c70de3a5e7b780b66782f059d90d40bd7fd633020cc2f85fd3ef5"
+    },
+    {
+      "path": "/home/tinnt/Vinuni/research/ranr-vinfast-accounting-execution/method_matrix_v1/No-P2P_fixed_station",
+      "method": "No-P2P",
+      "mode": "fixed_station",
+      "status": "complete",
+      "fitness": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.04345385
+      ],
+      "exogenous_hash": "afcf9c23d39c70de3a5e7b780b66782f059d90d40bd7fd633020cc2f85fd3ef5"
+    },
+    {
+      "path": "/home/tinnt/Vinuni/research/ranr-vinfast-accounting-execution/method_matrix_v1/No-Prediction_fixed_station",
+      "method": "No-Prediction",
+      "mode": "fixed_station",
+      "status": "complete",
+      "fitness": [
+        0.0,
+        0.0,
+        0.0,
+        0.0,
+        0.04345385
+      ],
+      "exogenous_hash": "afcf9c23d39c70de3a5e7b780b66782f059d90d40bd7fd633020cc2f85fd3ef5"
+    }
+  ],
+  "all_four_exogenous_files_identical": true,
+  "scientific_acceptance": false
+}

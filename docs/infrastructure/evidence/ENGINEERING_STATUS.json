@@ -21,7 +21,9 @@
     "Native default 4700 fleet initialization and exact 1700 EV profile allocation",
     "Native fractional service, recharge and four-method prediction fixtures",
     "144 generated finite battery/grid/resource cases",
-    "Matched RANR-AW 370-minute strict small-population native episodes in both modes"
+    "Matched RANR-AW 370-minute strict small-population native episodes in both modes",
+    "All8 method/mode strict small episodes and matched exogenous inputs",
+    "Real-GIS controlled movement of4700 vehicles in both modes at the registered120-second horizon"
   ],
   "scope_limits": {
     "strict_episode_population": {
@@ -30,8 +32,8 @@
       "electric_taxis": 7
     },
     "strict_episode_samples": 4,
-    "additional_baseline_matrix": "RUNNING; separate native receipts required",
-    "default4700_movement_probe": "RUNNING; no completion claim"
+    "additional_baseline_matrix": "COMPLETE/PASS; all4 methods x2 modes,8 strict native episodes, identical exogenous files",
+    "default4700_movement_probe": "COMPLETE/PASS; exact120-second snapshots,568700 trajectory rows and121 RNG checkpoints identical between modes; individual EV energy audit passed"
   },
   "scientific_gates": {
     "calibration_acceptance": false,
@@ -41,6 +43,14 @@
     "heldout_evaluation_started": false
   },
   "evidence": [
+    {
+      "path": "docs/infrastructure/evidence/baseline_native_matrix_816a8d6.json",
+      "sha256": "46b808c3ecb54917ba5aad30445d6b677d2bbe0acee6a73e8adb0e2434056bc4"
+    },
+    {
+      "path": "docs/infrastructure/evidence/eight_native_method_input_audit.json",
+      "sha256": "ce55650a5dd87bd001196c58b77877acd1617d7e0a9b9b8974de1ab3a622ddf9"
+    },
     {
       "path": "docs/infrastructure/evidence/fixed_station_native_smoke_816a8d6.json",
       "sha256": "65591482e5daf9d83297bfd631c671e50d2f1370387ceb5bbf4b7a93a84c7fad"
@@ -60,11 +70,16 @@
     {
       "path": "docs/infrastructure/evidence/paired_h_816a8d6.json",
       "sha256": "23a0f3136de15caeefc4a370b2e6bb099d56fa76b4b3c21efd7b238e1e70e345"
+    },
+    {
+      "path": "docs/infrastructure/evidence/registered120_full_fleet_audit_a47f015.json",
+      "sha256": "c63d33c08c3def32f3d6528125d5b80d47a207c665d5b348683fba453af989a6"
     }
   ],
   "historical_status_files": [
     "docs/work_status/history/legacy_des_source_e393579.md",
     "docs/work_status/history/remote_main_9fddd62.md"
   ],
-  "historical_v5_snapshot_scope": "docs/work_status/snapshot.json is remote-main historical state; does not accept the new VinFast fleet or robot model"
+  "historical_v5_snapshot_scope": "docs/work_status/snapshot.json is remote-main historical state; does not accept the new VinFast fleet or robot model",
+  "full_population_protocol_deviation": "Parent finalStep4 continued after GUI pause to180s. Exact originally registered120s snapshots and trajectories were preserved and audited; surplus retained, not substituted."
 }
