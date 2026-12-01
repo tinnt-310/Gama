@@ -26,7 +26,9 @@
     "Real-GIS controlled movement of4700 vehicles in both modes at the registered120-second horizon",
     "Two370-minute development collection pilots; native physical outputs and typed profile schemas verified; full collection duration gate remains false",
     "Public VinFast counterfactual prepare/execute on2 sealed small episodes;4 forecast cohorts,6 insertion-wait comparisons; both modes native verified",
-    "Controlled native VF3/VF5 physical traces through actual coupled clock followed by public replay API: fixedH2.27777778min and robotH3.37777778min; analytic errors2.23e-9min; insertion errors0"
+    "Controlled native VF3/VF5 physical traces through actual coupled clock followed by public replay API: fixedH2.27777778min and robotH3.37777778min; analytic errors2.23e-9min; insertion errors0",
+    "Two full resident fleet native episodes:4700 initial vehicles,1700 residentEVs plus131 planned rush visitorEVs;361minutes, physical/fitness validation pass; exogenous inputs identical. Original wrapper failures preserved; analyzer recovered with no episode rerun.",
+    "Explicit absent internal wall deadline tested through native XML and simulation;403active Python tests pass"
   ],
   "scope_limits": {
     "strict_episode_population": {
@@ -39,7 +41,8 @@
     "default4700_movement_probe": "COMPLETE/PASS; exact120-second snapshots,568700 trajectory rows and121 RNG checkpoints identical between modes; individual EV energy audit passed",
     "collection_pilot": "19 vehicles,2 served contexts per mode; schema-only evidence, insufficient duration and independent seeds for calibration acceptance",
     "public_replay_api": "4 finite H all0; does not validate nonzeroH prediction, all profiles or global predictive validity",
-    "observed_nonzero_H": "One-resource stationary adversarial fixture; installed registry remains unchanged. Public insertion/nonzeroH verified here, not global predictive validity."
+    "observed_nonzero_H": "One-resource stationary adversarial fixture; installed registry remains unchanged. Public insertion/nonzeroH verified here, not global predictive validity.",
+    "full_population_drain": "One-minute measurement plus360-minute drain; not full-duration calibration or representative decision-quality evidence."
   },
   "scientific_gates": {
     "calibration_acceptance": false,
@@ -100,6 +103,14 @@
     {
       "path": "docs/infrastructure/evidence/observed_nonzero_h_mobile_robot_efd335d.json",
       "sha256": "21d4d2062ee11497af28a50cba96526d2d47aedb300be4e1f8d28e35c7758bb5"
+    },
+    {
+      "path": "docs/infrastructure/evidence/full_fleet_361min_13a7513.json",
+      "sha256": "1e12db09eaf5b196c3926c1c794add790befe0a718c468a0363f444d2495891b"
+    },
+    {
+      "path": "docs/infrastructure/evidence/optional_timeout_13a7513.json",
+      "sha256": "c9146332dba2f7d891dfe6df0b35dbb85daf32a6d98ea366a57c1e445f92be33"
     }
   ],
   "historical_status_files": [
@@ -107,5 +118,27 @@
     "docs/work_status/history/remote_main_9fddd62.md"
   ],
   "historical_v5_snapshot_scope": "docs/work_status/snapshot.json is remote-main historical state; does not accept the new VinFast fleet or robot model",
-  "full_population_protocol_deviation": "Parent finalStep4 continued after GUI pause to180s. Exact originally registered120s snapshots and trajectories were preserved and audited; surplus retained, not substituted."
+  "full_population_protocol_deviation": "Parent finalStep4 continued after GUI pause to180s. Exact originally registered120s snapshots and trajectories were preserved and audited; surplus retained, not substituted.",
+  "observed_at": "2026-12-01T20:47:39.203252+07:00",
+  "mode_specific_collection": {
+    "status": "REGISTERED_AND_STARTED; no sealed collection receipt yet",
+    "source_commit": "13a7513",
+    "seed_identities": [
+      800101,
+      800102,
+      800103
+    ],
+    "first_seed_running_each_mode": true,
+    "physical_minutes_per_seed": 4320,
+    "separate_datasets": true,
+    "build_waits_for_three_valid_runs_each": true,
+    "plan": {
+      "path": "/home/tinnt/Vinuni/research/ranr-vinfast-mode-collection/PLAN.json",
+      "sha256": "0e8b02137935e55e213a69d487cc4b0d65056807af93ad615e322c0387815faf"
+    },
+    "task_package": {
+      "path": "/home/tinnt/Vinuni/research/ranr-vinfast-mode-collection/TASK_PACKAGE.json",
+      "sha256": "076b736e21c614311c4098dd2ce232a591c496ccc0535cbc9040f3b56a2fafd8"
+    }
+  }
 }

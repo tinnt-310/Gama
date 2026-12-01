@@ -10,6 +10,12 @@ API replay công khai cũng đã chạy trên hai episode sealed: 4 cohort dự 
 
 Fixture vật lý bổ sung đã chạy qua clock coupled thật rồi vào API công khai: hai EV VF 3/VF 5, một tài nguyên phục vụ, arrival phân số giây. H fixed = 2,27777778 phút, H robot = 3,37777778 phút; sai số với công thức độc lập khoảng 2,23×10⁻⁹ phút và insertion fidelity khớp hoàn toàn. Đây là kiểm chứng nonzero H trên fixture có kiểm soát; predictive validity toàn cục vẫn chưa được cấp. Chạy verifier bằng `python scripts/verify_vinfast_observed_h.py --output /đường/dẫn/mới` sau khi build kernel tại checkout tương ứng.
 
+Hai lượt native dân số đầy đủ trên source `13a7513` đã hoàn tất **361 phút**: 4.700 xe thường trú, đúng 1.700 EV và 131 EV khách có lịch; cả hai đạt validator vật lý/fitness, bốn tệp ngoại sinh giống hệt nhau. Analyzer ban đầu đếm nhầm EV khách vào đội xe thường trú; FAIL được giữ nguyên và phân tích phục hồi dùng lại raw output, không rerun. Mỗi lượt chỉ đo 1 phút rồi drain 360 phút, nên chưa phải bằng chứng chất lượng quyết định hay calibration đầy đủ. [Bằng chứng](docs/infrastructure/evidence/full_fleet_361min_13a7513.json).
+
+API timeout hỗ trợ `None` rõ ràng qua cả compile XML và native simulation; 403 kiểm thử Python pass, timeout mặc định và giới hạn wall-budget được cung cấp vẫn có hiệu lực. Hai prefix 2 phút bị từ chối đúng vì thiếu drain; không chuyển thành PASS. [Kiểm tra](docs/infrastructure/evidence/optional_timeout_13a7513.json).
+
+Đã đăng ký ba seed train `800101–800103` riêng cho mỗi chế độ, mỗi seed 4.320 phút (360 warmup + 3.600 đo + 360 drain). Seed `800101` ở hai chế độ đã khởi chạy; mỗi lane chỉ chạy seed tiếp theo khi lượt trước có đủ receipt hợp lệ. BUILD chờ đủ ba collection cùng chế độ; chưa có collection mới sealed hay calibration mới. Đây là snapshot lúc khởi chạy, không phải trạng thái trực tiếp.
+
 Calibration mới theo từng chế độ, predictive validity, MC accuracy, canonical freeze và official training chưa được chấp nhận. Không chuyển acceptance của dữ liệu/đội xe cũ sang model mới.
 
 - [Hướng dẫn cấu hình và ranh giới năng lượng](docs/infrastructure/VINFAST_MOBILE_VI.md).
