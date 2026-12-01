@@ -4,7 +4,9 @@ Nhánh triển khai dùng đội xe VinFast dị thể; mặc định 3.000 xe t
 
 Cặp native mới nhất trên source `816a8d6` đã chạy hết 370 phút cho cả hai chế độ và qua validator vật lý/fitness nghiêm ngặt. Đây là kiểm tra phát triển với 19 xe và 4 scenario MC, chưa phải kết quả khoa học ở dân số mặc định. Khởi tạo 4.700 xe/phân bổ 1.700 EV, service/recharge, replay H và 144 trường hợp pin/tài nguyên đã có chứng cứ riêng.
 
-Cả bốn phương pháp đã hoàn tất trên hai chế độ: 8 episode phát triển, tất cả qua validator native; bốn tệp đầu vào ngoại sinh giống hệt nhau. Probe chuyển động GIS với 4.700 xe cũng hoàn tất: snapshot đúng mốc 120 giây, 568.700 dòng trajectory và 121 checkpoint RNG khớp hoàn toàn giữa hai chế độ. Probe này giữ tuyến cố định, không kiểm tra quyết định sạc ở toàn bộ dân số. Calibration mới theo từng chế độ, predictive validity, MC accuracy, canonical freeze và official training chưa được chấp nhận. Không chuyển acceptance của dữ liệu/đội xe cũ sang model mới.
+Cả bốn phương pháp đã hoàn tất trên hai chế độ: 8 episode phát triển, tất cả qua validator native; bốn tệp đầu vào ngoại sinh giống hệt nhau. Probe chuyển động GIS với 4.700 xe cũng hoàn tất: snapshot đúng mốc 120 giây, 568.700 dòng trajectory và 121 checkpoint RNG khớp hoàn toàn giữa hai chế độ. Probe này giữ tuyến cố định, không kiểm tra quyết định sạc ở toàn bộ dân số. Hai pilot collection 370 phút cũng đã hoàn tất; schema giữ đúng model/pin/công suất của từng EV. Pilot ngắn bị gate collection đầy đủ từ chối đúng quy định; chỉ tái sử dụng raw output để kiểm tra schema, chưa tạo calibration. [Báo cáo pilot](docs/infrastructure/evidence/development_collection_pilot_816a8d6.json).
+
+Calibration mới theo từng chế độ, predictive validity, MC accuracy, canonical freeze và official training chưa được chấp nhận. Không chuyển acceptance của dữ liệu/đội xe cũ sang model mới.
 
 - [Hướng dẫn cấu hình và ranh giới năng lượng](docs/infrastructure/VINFAST_MOBILE_VI.md).
 - [Trạng thái engineering và phạm vi chứng cứ](docs/infrastructure/evidence/ENGINEERING_STATUS.json).

@@ -1,0 +1,64 @@
+{
+  "kind": "development_collection_schema_audit",
+  "schema_passed": true,
+  "source_unchanged": true,
+  "cases": [
+    {
+      "mode": "fixed_station",
+      "contexts": 2,
+      "profile_checked_contexts": 2,
+      "snapshots": 22,
+      "snapshot_stations": {
+        "0": 2,
+        "1": 2,
+        "2": 2,
+        "3": 2,
+        "4": 2,
+        "5": 2,
+        "6": 2,
+        "7": 2,
+        "8": 2,
+        "9": 2,
+        "10": 2
+      },
+      "fraction_counts": {
+        "release_fraction": 6,
+        "energy_fraction": 1
+      },
+      "maximum_robot_energy_residual_kwh": null,
+      "native_manifest_sha256": "513552a71284922a8f33c4c84468218aae8722c9e728f6665ab07f733cc88284"
+    },
+    {
+      "mode": "mobile_robot",
+      "contexts": 2,
+      "profile_checked_contexts": 2,
+      "snapshots": 22,
+      "snapshot_stations": {
+        "0": 2,
+        "1": 2,
+        "2": 2,
+        "3": 2,
+        "4": 2,
+        "5": 2,
+        "6": 2,
+        "7": 2,
+        "8": 2,
+        "9": 2,
+        "10": 2
+      },
+      "fraction_counts": {
+        "release_fraction": 6,
+        "energy_fraction": 2
+      },
+      "maximum_robot_energy_residual_kwh": 3.824718319833664e-14,
+      "native_manifest_sha256": "93f642e8977267d03a1f4f8709dafb5f0c3409ceeb5eb32c140735b62217210a"
+    }
+  ],
+  "auditor_sha256": "55e767dba9c4531fa0b7bb3d173a46716475a9ee692472650bb4c6f06655b515",
+  "parent_registration_sha256": "658373aa38c2b6e6146de68efa7b87d86e6b1a8c4f07ff2511b63f38a55ae14b",
+  "full_collection_gate_passed": false,
+  "calibration_created": false,
+  "calibration_accepted": false,
+  "scientific_acceptance": false,
+  "scope": "Raw native row schemas and physical metadata only. Full registered collection-duration and independent-seed requirements remain mandatory."
+}

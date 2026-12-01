@@ -23,7 +23,8 @@
     "144 generated finite battery/grid/resource cases",
     "Matched RANR-AW 370-minute strict small-population native episodes in both modes",
     "All8 method/mode strict small episodes and matched exogenous inputs",
-    "Real-GIS controlled movement of4700 vehicles in both modes at the registered120-second horizon"
+    "Real-GIS controlled movement of4700 vehicles in both modes at the registered120-second horizon",
+    "Two370-minute development collection pilots; native physical outputs and typed profile schemas verified; full collection duration gate remains false"
   ],
   "scope_limits": {
     "strict_episode_population": {
@@ -33,7 +34,8 @@
     },
     "strict_episode_samples": 4,
     "additional_baseline_matrix": "COMPLETE/PASS; all4 methods x2 modes,8 strict native episodes, identical exogenous files",
-    "default4700_movement_probe": "COMPLETE/PASS; exact120-second snapshots,568700 trajectory rows and121 RNG checkpoints identical between modes; individual EV energy audit passed"
+    "default4700_movement_probe": "COMPLETE/PASS; exact120-second snapshots,568700 trajectory rows and121 RNG checkpoints identical between modes; individual EV energy audit passed",
+    "collection_pilot": "19 vehicles,2 served contexts per mode; schema-only evidence, insufficient duration and independent seeds for calibration acceptance"
   },
   "scientific_gates": {
     "calibration_acceptance": false,
@@ -74,6 +76,10 @@
     {
       "path": "docs/infrastructure/evidence/registered120_full_fleet_audit_a47f015.json",
       "sha256": "c63d33c08c3def32f3d6528125d5b80d47a207c665d5b348683fba453af989a6"
+    },
+    {
+      "path": "docs/infrastructure/evidence/development_collection_pilot_816a8d6.json",
+      "sha256": "84232fd19074a13ec4e6c3c8536c669d356b0f8925d8c6ff1c0efff0d6719756"
     }
   ],
   "historical_status_files": [
