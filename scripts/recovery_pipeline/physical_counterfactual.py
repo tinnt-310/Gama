@@ -37,8 +37,8 @@ def load_episode(folder):
             jobs[key]['cancel']=dict(at=at,order=order)
     for job in jobs.values():
         if (not all(math.isfinite(job[k]) for k in ['at','energy','soc','max_kw']) or
-            job['at']<0 or abs(job['at']-round(job['at']))>1e-7 or job['max_kw']<=0 or not 0<=job['soc']<=100):
-            raise ValueError('Invalid/non-minute physical replay job')
+            job['at']<0 or job['energy']<=0 or job['max_kw']<=0 or not 0<=job['soc']<=100):
+            raise ValueError('Invalid physical replay job')
     inventory={s['sid']:s for s in json.loads((folder/'station_inventory.json').read_text())}
     return manifest,configuration,jobs,inventory
 
@@ -55,8 +55,9 @@ def prepare(folder,probes,target):
         key=(probe['request_id'],int(probe['leg']))
         if key not in jobs:raise ValueError('Selected counterfactual probe has no arrival')
         subject=jobs[key];sid=subject['station'];cutoff=float(probe['horizon_end'])
+        if not math.isfinite(cutoff) or cutoff<0:raise ValueError('Invalid forecast horizon')
         if subject['at']>cutoff:raise ValueError('Probe arrives beyond registered forecast horizon')
-        cohort=[j for j in jobs.values() if j['station']==sid and j['at']<=cutoff+1e-9]
+        cohort=[j for j in jobs.values() if j['station']==sid and j['at']<=cutoff]
         powers=list(inventory[sid]['ports'].values());counts=Counter(int(p) for p in powers)
         name=inventory[sid]['name'];limits=environment['station_aggregate_power_kw']
         aggregate=float(limits.get(name,sum(powers)))
@@ -72,7 +73,7 @@ def prepare(folder,probes,target):
                     station_index=station_index,energy=job['energy'],soc=job['soc'],max_kw=job['max_kw']))
                 last=max(last,job['at'])
                 if job['cancel'] is not None:
-                    operations.append(dict(operation='cancel',identity=identity,**job['cancel']))
+                    operations.append(dict(operation='cancel',identity=identity,station_index=station_index,**job['cancel']))
                     last=max(last,job['cancel']['at'])
                 if job is not subject:others.append(identity)
                 if branch==0 and job['expected_wait'] is not None:expected[identity]=job['expected_wait']
@@ -85,6 +86,9 @@ def prepare(folder,probes,target):
                  method=manifest['config']['method'],stations=stations,operations=operations,expected_waits=expected,
                  comparisons=comparisons,last_operation_min=last,charge_efficiency=config['charge_efficiency'],
                  battery_capacity_kwh=config['battery_capacity_kwh'],taper_soc=environment['taper_soc'],taper_factors=environment['taper_factors'])
+    # Hash the complete semantic payload, not just the manifest/probe names.
+    del payload['input_identity']
+    payload['input_identity']=hashlib.sha256(json.dumps(payload,sort_keys=True,allow_nan=False).encode()).hexdigest()
     write_json(target,payload)
     return payload
 
@@ -94,10 +98,16 @@ def execute(input_path,output_path,evidence_path):
     from ranr.gama.contracts import OBJECTIVE_SPEC
     from ranr.paths import digest,write_json
     input_path,output_path,evidence_path=map(Path,[input_path,output_path,evidence_path])
-    payload=json.loads(input_path.read_text());steps=int(math.ceil(payload['last_operation_min']))+6001
+    payload=json.loads(input_path.read_text())
+    # The native evaluator consumes a batch even for a single public API request.
+    # Keep the caller's scientific payload unchanged and bind the envelope separately.
+    batch_path=evidence_path.with_suffix('.batch.json')
+    trial={**payload,'output':str(output_path.resolve()),'capture_trace':False}
+    write_json(batch_path,dict(trials=[trial]))
+    steps=1
     resources=evidence_path.with_suffix('.resources.json')
     console=run_model(str(MODEL),'paired_physical_replay',steps,'RANR_PAIRED_PHYSICAL_REPLAY_PASS',
-        parameters=dict(replay_input=('STRING',str(input_path.resolve())),replay_output=('STRING',str(output_path.resolve()))),
+        parameters=dict(replay_input=('STRING',str(batch_path.resolve()))),
         seed=payload['seed'],resource_output=resources)
     result=json.loads(output_path.read_text())
     if result.get('input_identity')!=payload['input_identity']:raise ValueError('Paired physical replay input changed')
@@ -122,7 +132,7 @@ def execute(input_path,output_path,evidence_path):
         rows.append({k:v for k,v in comparison.items() if k!='branches'}|dict(physical_H=h,
                     inserted_others_wait=sum(groups[0]),control_others_wait=sum(groups[1])))
     evidence=dict(passed=True,kind='paired_physical_replay',source=provenance(),model=str(MODEL),model_sha256=digest(MODEL),
-        input_sha256=digest(input_path),output_sha256=digest(output_path),max_fidelity_error_min=maximum,
+        input_sha256=digest(input_path),output_sha256=digest(output_path),batch_input=dict(path=str(batch_path),sha256=digest(batch_path)),max_fidelity_error_min=maximum,
         compared_observed_jobs=len(errors),rows=rows,console=console,
         resources=dict(path=str(resources),sha256=digest(resources)))
     write_json(evidence_path,evidence)

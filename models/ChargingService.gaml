@@ -468,9 +468,10 @@ species elecar parent: vehicle {
     }
 
     action begin_request {
+        if needs_charging { return nil; }
+        // A duplicate request is a no-op; only a genuinely new session resets state.
         ranr_exact_soc <- "";
         ranr_exact_remaining <- "";
-        if needs_charging { return nil; }
 
         assert reference_efficiency > 0.0 and reference_efficiency <= 1.0 and reference_power_kw > 0.0;
         request_id <- "ranr_"+ranr_demand_key;
