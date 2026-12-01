@@ -1,0 +1,22 @@
+{
+  "kind": "exact_execution_driver_snapshot",
+  "source_commit": "13a7513285f23fd4839e9ca123c15e7f539cabae",
+  "files": [
+    {
+      "original_path": "/home/tinnt/Vinuni/research/ranr-vinfast-mode-collection/run.py",
+      "archived_file": "mode_collection_run.py",
+      "sha256": "ce80d9674d19be2cc21fd383c83cbbdec656f439f5b462e8bc1653211a44c5e2"
+    },
+    {
+      "original_path": "/home/tinnt/Vinuni/research/ranr-vinfast-mode-collection/PLAN.json",
+      "archived_file": "mode_collection_PLAN.json",
+      "sha256": "0e8b02137935e55e213a69d487cc4b0d65056807af93ad615e322c0387815faf"
+    },
+    {
+      "original_path": "/home/tinnt/Vinuni/research/ranr-vinfast-drain-validation/recover_analysis_v2.py",
+      "archived_file": "drain_recover_analysis_v2.py",
+      "sha256": "84ba66dc28b32e8ac92cd2b4ff3ce523ad0b27af01fc477251af639c67ef3986"
+    }
+  ],
+  "scope": "Exact copies of local executable research drivers/configuration. Paths bind original registered workspace; archive is not a portable launcher. Master task package remains in original workspace. No source tree used by active native jobs was edited."
+}
