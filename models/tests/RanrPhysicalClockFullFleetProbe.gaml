@@ -42,7 +42,10 @@ global {
    if is_ev { elecar(self).activity_schedule <- []; }
    world.controlled_inputs << ["id"::mobility_id,"x"::location.x,"y"::location.y,
     "destination"::work_place.closest_intersection.index,"kind"::ranr_vehicle_kind,
-    "soc"::(is_ev ? elecar(self).battery_level : -1.0)];
+    "soc"::(is_ev ? elecar(self).battery_level : -1.0),
+    "vehicle_model"::(is_ev ? elecar(self).vehicle_model : "combustion"),
+    "capacity_kwh"::(is_ev ? elecar(self).battery_capacity_kwh : 0.0),
+    "consumption_kwh_km"::(is_ev ? elecar(self).consumption_kwh_km : 0.0)];
   }
  }
  // Override only in this diagnostic model: no policy/P2P/activity decisions.
