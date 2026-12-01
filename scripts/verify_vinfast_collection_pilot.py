@@ -8,12 +8,14 @@ from dataclasses import asdict, replace
 import json
 from pathlib import Path
 import sys
+import hashlib
+import zipfile
 
 
 def execute(source, prerequisites, output):
     sys.path.insert(0, str(source.resolve()/'src'))
     from ranr.paths import ROOT, digest, write_json
-    from ranr.gama.headless import provenance, checked_result
+    from ranr.gama.headless import RunConfig, provenance, checked_result
     from ranr.gama.native_dispatch import NativeDispatcher
     from ranr.gama.pipeline import collect_calibration
     if ROOT.resolve() != source.resolve():
@@ -27,19 +29,33 @@ def execute(source, prerequisites, output):
         for key, value in parent[bucket].items():
             if not key.startswith('models/tests/') and identity[bucket].get(key) != value:
                 raise ValueError('Runtime source differs from physical verification: '+key)
-    parent_java = {Path(a['path']).name: a['sha256'] for a in parent['native_kernel']['artifacts']}
-    actual_java = {Path(a['path']).name: a['sha256'] for a in identity['native_kernel']['artifacts']}
+    parent_java = {Path(a['path']).name: a['sha256'] for a in parent['native_kernel']['artifacts']
+                   if not a['path'].endswith('.jar')}
+    actual_java = {Path(a['path']).name: a['sha256'] for a in identity['native_kernel']['artifacts']
+                   if not a['path'].endswith('.jar')}
     if parent_java != actual_java:
         raise ValueError('Native kernel sources differ from physical verification')
+    def jar_contents(kernel):
+        if digest(Path(kernel['jar'])) != kernel['sha256']:
+            raise ValueError('Registered kernel container changed')
+        with zipfile.ZipFile(kernel['jar']) as archive:
+            return {n: hashlib.sha256(archive.read(n)).hexdigest() for n in archive.namelist()}
+    content = jar_contents(parent['native_kernel'])
+    if content != jar_contents(identity['native_kernel']):
+        raise ValueError('Native compiled class or resource contents differ')
+    if any(parent[k] != identity[k] for k in ['gama_config', 'gama_bundles']):
+        raise ValueError('GAMA installation differs from physical verification')
     output.mkdir(parents=True, exist_ok=False)
     jobs = []
     for mode in ['fixed_station', 'mobile_robot']:
-        config = replace(__import__('ranr.gama.headless', fromlist=['RunConfig']).RunConfig.load(
+        config = replace(RunConfig.load(
             ROOT/'configs/gama/S01_smoke.json'), calibrating=True, charging_system_mode=mode)
         jobs.append((config, [0.]*20, output/(mode+'_native')))
     write_json(output/'registration.json', {
         'kind': 'native_collection_pipeline_development_pilot', 'source': identity,
         'controller_sha256': digest(Path(__file__)), 'physical_receipt_sha256': digest(physical),
+        'compiled_kernel_contents': content,
+        'kernel_binding': 'Sources and every archived class/resource are identical; ZIP container timestamps may differ.',
         'jobs': [{'config': asdict(c), 'parameters': theta, 'output': str(p)} for c, theta, p in jobs],
         'criteria': 'strict native collection then unchanged-source parser; fleet/mode and per-EV context fields preserved',
         'not_for_official_training': True, 'scientific_acceptance': False,
