@@ -62,7 +62,7 @@ global {
         // Snapshot inputs, not evolving populations/caches. Copy lists to detect in-place edits.
         // Rendering and icon size are intentionally adjustable while running.
         return ranr_record(["incremental_externality"::ranr_incremental_externality,"prediction_physical_clock"::ranr_prediction_physical_clock,"recovery_trace"::ranr_recovery_trace,
-            "enabled"::ranr_enabled,"method"::ranr_method,"case"::ranr_case,
+            "enabled"::ranr_enabled,"method"::ranr_method,"case"::ranr_case,"collection_policy"::ranr_collection_policy,"road_direction_policy"::ranr_road_direction_policy,
             "seed"::float(seed),"rng"::rng,"master_seed"::ranr_master_seed,"mobility_seed"::mobility_master_seed,
             "step_seconds"::step,"coupled_physics"::ranr_coupled_physics,"physical_substep_seconds"::ranr_physical_substep,
             "decision_clock"::"world_tick","p2p_clock"::"world_tick_epoch","event_clock"::(ranr_coupled_physics ? "physical_boundary" : "world_tick"),"warmup_minutes"::ranr_warmup,"measure_minutes"::ranr_measure,"deadline_minutes"::ranr_deadline,
@@ -270,6 +270,9 @@ global {
         // Native RNG is seeded once at startup; mobility never restores or reseeds it.
         if ranr_run_id="gui" { ranr_run_id <- "gui_"+string(machine_time)+"_"+string(int(seed)); ranr_output <- ranr_output+"/"+ranr_run_id; }
         assert ranr_enabled;
+        assert ranr_collection_policy in ["legacy_randomized","shortest_path"];
+        assert ranr_road_direction_policy in ["osm_oneway","legacy_bidirectional"];
+        assert ranr_road_direction_policy!="legacy_bidirectional" or ranr_development;
         assert rush_extra_percent>=0.0 and rush_extra_percent<=30.0;
         assert ranr_safety_soc>=0.0 and ranr_safety_soc<10.0 and ranr_energy_retry_minutes>0.0 and ranr_energy_retry_max_minutes>=ranr_energy_retry_minutes;
         assert ranr_method in ["RANR-AW","No-P2P","No-Prediction","Fixed-Weights"];
@@ -300,6 +303,24 @@ global {
             ranr_public_priors << prior;
         }
         save (ranr_stations collect ["sid"::each.ranr_sid,"name"::each.name,"address"::each.Address,"x"::each.location.x,"y"::each.location.y,"ports"::copy(each.ranr_port_catalog),"charging_system_mode"::charging_system_mode,"robot_config"::each.robot_config]) to:ranr_output+"/station_inventory.json" format:"json";
+        if ranr_calibrating {
+            map<point,int> node_ids <- [];
+            list<map<string,unknown>> graph_nodes <- []; list<map<string,unknown>> graph_edges <- [];
+            loop node over:list(intersection) {
+                node_ids[node.location] <- node.index;
+                graph_nodes << ["id"::node.index,"x"::node.location.x,"y"::node.location.y];
+            }
+            loop r over:list(road) {
+                list<point> pts <- r.shape.points;
+                assert pts[0] in node_ids.keys and pts[length(pts)-1] in node_ids.keys;
+                graph_edges << ["id"::r.index,"from"::node_ids[pts[0]],"to"::node_ids[pts[length(pts)-1]],"metres"::r.shape.perimeter,
+                    "points"::(pts collect [each.x,each.y]),"osm_id"::r.osm_id,"tags"::r.other_tags,"direction"::r.ranr_road_direction];
+            }
+            save ["nodes"::graph_nodes,"arcs"::graph_edges,"station_nodes"::(ranr_stations collect each.closest_intersection.index),
+                "algorithm"::"Dijkstra","cost"::"projected_polyline_metres","road_direction_policy"::ranr_road_direction_policy,
+                "missing_direction_assumption"::"bidirectional; DBF tags can be truncated; no turn-restriction dataset"]
+                to:ranr_output+"/road_graph.json" format:"json";
+        }
         if charging_system_mode="fixed_station" {
             assert sum(ranr_stations collect each.installed_port_count)=125;
             assert abs(sum(ranr_stations collect sum(list<float>(each.ranr_local_snapshot["powers"]))) - 7195.0)<1e-8;
@@ -447,7 +468,7 @@ global {
         int issuer <- ev.ranr_issuer>=0 ? ev.ranr_issuer : (empty(valid) ? 0 : travel index_of min(valid));
         ev.ranr_issuer <- issuer; ev.ranr_token <- string(issuer)+":"+string(ev.ranr_demand_key)+":"+string(ev.ranr_leg);
         ranr_route_ms <- ranr_route_ms+machine_time-started;
-        return ranr_record(["key"::(ev.ranr_demand_key*3+ev.ranr_leg),"token"::ev.ranr_token,"at"::(time/60.0),"issuer"::issuer,"origin"::origin_key,"energy"::max(0.0,ev.requested_energy-ev.delivered_energy),"max_kw"::ev.ranr_max_kw,"capacity"::ev.battery_capacity_kwh,"soc"::ev.battery_level,"vehicle_model"::ev.vehicle_model,"travel"::travel,"distances"::distances,"energy_by_station"::arrival_energy,"connector"::ev.ranr_connector,"context"::ev.ranr_vehicle_kind,"remaining_observation"::max(0.0,ranr_warmup+ranr_measure+ranr_deadline-time/60.0),"deadline"::ev.ranr_deadline_at]);
+        return ranr_record(["key"::(ev.ranr_demand_key*3+ev.ranr_leg),"token"::ev.ranr_token,"at"::(time/60.0),"issuer"::issuer,"origin"::origin_key,"energy"::max(0.0,ev.requested_energy-ev.delivered_energy),"max_kw"::ev.ranr_max_kw,"capacity"::ev.battery_capacity_kwh,"soc"::ev.battery_level,"vehicle_model"::ev.vehicle_model,"travel"::travel,"distances"::distances,"connector_distance_m"::connector,"energy_by_station"::arrival_energy,"connector"::ev.ranr_connector,"context"::ev.ranr_vehicle_kind,"remaining_observation"::max(0.0,ranr_warmup+ranr_measure+ranr_deadline-time/60.0),"deadline"::ev.ranr_deadline_at]);
     }
     float ranr_driver_compliance(elecar ev,map<string,unknown> request) {
         if ranr_case in ["low_compliance","combined"] { return 0.2; }
@@ -483,7 +504,15 @@ global {
                 // Registered randomized measurement intervention, not a learned fifth policy.
                 request["travel"] <- ranr_feasible_travel(request,observation);
                 list<float> calibration_mass <- ranr_base(list<float>(request["travel"]));
-                int offered <- sum(calibration_mass)>0.0 ? ranr_categorical(calibration_mass,ranr_uniform(202,ev.ranr_demand_key,ev.ranr_leg)) : -1;
+                int offered <- -1;
+                if ranr_collection_policy="shortest_path" {
+                    offered <- ranr_shortest_feasible(list<float>(request["distances"]),list<float>(request["travel"]));
+                    calibration_mass <- zero_vector(length(calibration_mass));
+                    if offered>=0 { calibration_mass[offered] <- 1.0; }
+                } else {
+                    assert ranr_collection_policy="legacy_randomized";
+                    offered <- sum(calibration_mass)>0.0 ? ranr_categorical(calibration_mass,ranr_uniform(202,ev.ranr_demand_key,ev.ranr_leg)) : -1;
+                }
                 result <- ranr_record(["selected"::offered,"probabilities"::calibration_mass,"weights"::[0.2,0.2,0.2,0.2,0.2],"estimates"::[],"state"::[1.0,0.0,0.0,0.0,0.0]]);
                 station.ranr_local_requests << at;
             } else { result <- station.ranr_recommend(request,observation); }
@@ -543,7 +572,7 @@ global {
             ranr_recommendation_buffer <- ranr_recommendation_buffer+ev.request_id+","+at+","+issuer+","+recommended+","+chosen+",\""+to_json(result["weights"])+"\",\""+to_json(probability)+"\",\""+replace(to_json(result["estimates"]),'"','""')+"\","+entropy+",\""+to_json("state" in result.keys ? result["state"] : [])+"\",\""+to_json("costs" in result.keys ? result["costs"] : [])+"\","+ev.ranr_token+",\""+to_json("raw_features" in result.keys ? result["raw_features"] : [])+"\",\""+to_json("normalized_features" in result.keys ? result["normalized_features"] : [])+"\"\n";
         }
         if ranr_calibrating and at>=ranr_warmup and at<ranr_warmup+ranr_measure {
-            map<string,unknown> context <- ["request_id"::ev.request_id,"token"::ev.ranr_token,"leg"::ev.ranr_leg,"vehicle_id"::ev.mobility_id,"intent_id"::ev.charging_intent_id,"kind"::ev.ranr_vehicle_kind,"chosen"::chosen,"issuer"::issuer,"travel"::travel,"energy"::(chosen>=0 ? ev.requested_energy : request["energy"]),"energy_by_station"::request["energy_by_station"],"max_kw"::request["max_kw"],"capacity"::request["capacity"],"soc"::request["soc"],"vehicle_model"::request["vehicle_model"],"participating"::participate,"recommended"::recommended,"context"::ev.ranr_vehicle_kind,"at"::at];
+            map<string,unknown> context <- ["request_id"::ev.request_id,"token"::ev.ranr_token,"leg"::ev.ranr_leg,"vehicle_id"::ev.mobility_id,"intent_id"::ev.charging_intent_id,"kind"::ev.ranr_vehicle_kind,"chosen"::chosen,"issuer"::issuer,"travel"::travel,"energy"::(chosen>=0 ? ev.requested_energy : request["energy"]),"energy_by_station"::request["energy_by_station"],"max_kw"::request["max_kw"],"capacity"::request["capacity"],"soc"::request["soc"],"vehicle_model"::request["vehicle_model"],"participating"::participate,"recommended"::recommended,"context"::ev.ranr_vehicle_kind,"at"::at,"origin"::request["origin"],"distances"::request["distances"],"connector_distance_m"::request["connector_distance_m"],"collection_policy"::ranr_collection_policy,"road_direction_policy"::ranr_road_direction_policy];
             ranr_context_buffer <- ranr_context_buffer+'"'+replace(to_json(context),'"','""')+'"\n';
         }
 

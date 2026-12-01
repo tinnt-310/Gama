@@ -252,6 +252,8 @@ def collect_calibration(folders: list[Path], target: Path, compatibility: Path |
         "environment_version": ENVIRONMENT_VERSION,
         "fleet_identity": configurations[0]["fleet_identity"],
         "charging_system_mode": configurations[0]["charging_system_mode"],
+        "collection_policy": configurations[0].get("collection_policy","legacy_randomized"),
+        "road_direction_policy": configurations[0].get("road_direction_policy","legacy_bidirectional"),
         "backend": "GAMA",
         "split": "train",
         "source": provenance(),

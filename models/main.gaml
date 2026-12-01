@@ -98,11 +98,15 @@ global {
         do refresh_population_targets;
         // Load roads
         write "Simulation Start";
-        create road from: roads_shape_file;
+        create road from: roads_shape_file with:[osm_id::string(read("osm_id")),other_tags::string(read("other_tags"))];
+        ask road {
+            ranr_road_direction <- ranr_road_direction_policy="osm_oneway" ? world.ranr_direction_from_tags(other_tags) : 0;
+            if ranr_road_direction=-1 { shape <- polyline(reverse(shape.points)); }
+        }
         source_road_length <- sum(list(road) collect each.shape.perimeter);
         do node_shared_road_vertices;
-        loop r over: road {
-            create road with: (shape: polyline(reverse(r.shape.points)), name: r.name, type: r.type, chargeroad: r.chargeroad);
+        loop r over: copy(list(road)) where (each.ranr_road_direction=0) {
+            create road with: (shape: polyline(reverse(r.shape.points)), name: r.name, type: r.type, chargeroad: r.chargeroad,osm_id:r.osm_id,other_tags:r.other_tags,ranr_road_direction:r.ranr_road_direction);
         }
         loop r over: road {
             if (r.chargeroad){
@@ -272,7 +276,7 @@ global {
             loop vertex_index from: 1 to: length(pts) - 1 {
                 segment << pts[vertex_index];
                 if vertex_index = length(pts) - 1 or occurrences[pts[vertex_index]] > 1 {
-                    create road with: [shape::polyline(segment),type::r.type,chargeroad::r.chargeroad];
+                    create road with: [shape::polyline(segment),type::r.type,chargeroad::r.chargeroad,osm_id::r.osm_id,other_tags::r.other_tags,ranr_road_direction::r.ranr_road_direction];
                     segment <- [pts[vertex_index]];
                 }
             }

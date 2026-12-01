@@ -80,6 +80,9 @@ species intersection schedules: [] skills: [intersection_skill] {
 }
 
 species road schedules: (keyed_driving ? [] : list(road)) skills: [road_skill] {
+    string osm_id <- "";
+    string other_tags <- "";
+    int ranr_road_direction <- 0;
     string type;
     bool chargeroad;
     int num_lanes <- 4;

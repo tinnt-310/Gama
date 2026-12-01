@@ -51,6 +51,8 @@ class RunConfig:
     trace: bool = False
     development: bool = False
     calibrating: bool = False
+    collection_policy: str = "legacy_randomized"
+    road_direction_policy: str = "osm_oneway"
     charging_system_mode: str = "fixed_station"
     fleet_identity: str = ENVIRONMENT["fleet_identity"]
     charge_efficiency: float = ENVIRONMENT["charge_efficiency"]
@@ -78,6 +80,14 @@ class RunConfig:
     timeout_seconds: float | None = 21600
 
     def __post_init__(self):
+        if self.collection_policy not in {"legacy_randomized", "shortest_path"}:
+            raise ValueError("Unknown collection_policy")
+        if self.collection_policy == "shortest_path" and not self.calibrating:
+            raise ValueError("Shortest Path collection requires calibrating=True")
+        if self.road_direction_policy not in {"osm_oneway", "legacy_bidirectional"}:
+            raise ValueError("Unknown road_direction_policy")
+        if self.road_direction_policy == "legacy_bidirectional" and not self.development:
+            raise ValueError("Legacy road directions are development diagnostics only")
         if self.charging_system_mode not in {"fixed_station", "mobile_robot"}:
             raise ValueError("Unknown charging_system_mode")
         if self.fleet_identity != ENVIRONMENT["fleet_identity"]:
@@ -629,6 +639,8 @@ def run(
                 "ranr_true_decline": config.decline_probability,
                 "ranr_abandon_after": config.abandon_after_minutes,
                 "ranr_calibrating": config.calibrating,
+                "ranr_collection_policy": config.collection_policy,
+                "ranr_road_direction_policy": config.road_direction_policy,
                 "ranr_samples": config.samples,
                 "ranr_warmup": config.warmup_minutes,
                 "ranr_measure": config.measure_minutes,

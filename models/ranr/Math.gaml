@@ -77,6 +77,26 @@ global {
     float ranr_prior_background_rate <- 0.015;
     float ranr_prior_rate <- 0.06; // Per station/minute; official runs replace with GAMA train calibration.
     bool ranr_collect_gui <- false;
+    string ranr_collection_policy <- "legacy_randomized";
+    string ranr_road_direction_policy <- "osm_oneway";
+    int ranr_shortest_feasible(list<float> distances,list<float> feasible_travel) {
+        assert length(distances)=length(feasible_travel);
+        if empty(distances) { return -1; }
+        int selected <- -1; float best <- 1e100;
+        loop sid from:0 to:length(distances)-1 {
+            if feasible_travel[sid]>=0.0 and distances[sid]>=0.0 and distances[sid]<best {
+                selected <- sid; best <- distances[sid];
+            }
+        }
+        return selected;
+    }
+    int ranr_direction_from_tags(string tags) {
+        if '"oneway"=>"-1"' in tags { return -1; }
+        if '"oneway"=>"no"' in tags or '"oneway"=>"0"' in tags or '"oneway"=>"false"' in tags { return 0; }
+        if '"oneway"=>"yes"' in tags or '"oneway"=>"1"' in tags or '"oneway"=>"true"' in tags or '"junction"=>"roundabout"' in tags { return 1; }
+        // Missing/truncated direction tags are explicitly treated as bidirectional.
+        return 0;
+    }
     int ranr_collection_seed <- 800001;
     string ranr_collection_status <- "Not collected";
     float ranr_true_compliance <- 0.8;

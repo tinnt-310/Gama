@@ -40,6 +40,8 @@ global {
         seed <- float(ranr_collection_seed);
         ranr_method <- "RANR-AW"; ranr_case <- "normal";
         ranr_development <- true; ranr_calibrating <- true; ranr_trace <- true;
+        ranr_collection_policy <- "collection_policy" in config.keys ? string(config["collection_policy"]) : "legacy_randomized";
+        ranr_road_direction_policy <- "road_direction_policy" in config.keys ? string(config["road_direction_policy"]) : "osm_oneway";
         ranr_gui_preview <- false; ranr_parameter_file <- ""; ranr_calibration_file <- "";
         cars <- int(config["background_cars"]); privates <- int(config["private_evs"]); taxis <- int(config["electric_taxis"]);
         ranr_warmup <- float(config["warmup_minutes"]); ranr_measure <- float(config["measure_minutes"]); ranr_deadline <- float(config["deadline_minutes"]);
