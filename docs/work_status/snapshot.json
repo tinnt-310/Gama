@@ -1,105 +1,60 @@
 {
   "kind": "canonical_gama_project_v1",
-  "status": "ENGINEERING_VERIFIED",
+  "status": "ENGINEERING_REPAIR_VERIFIED",
   "checkout": "/home/tinnt/Gama_Workspace/Nha Trang CSs planning",
-  "source_commit": "43d58eaf3f8384b1fc04dc9e919f26ca0d85e070",
+  "source_commit": "5809e4598f3d487edc769ecb1f6de10651db475d",
   "scientific_acceptance": false,
+  "verification_receipt": "/home/tinnt/Vinuni/research/ranr-gama-gui-integration-20261202/operator_repair/ENGINEERING_REPAIR.json",
   "dependencies": [
     {
-      "path": "/home/tinnt/Vinuni/research/ranr-gama-gui-integration-20261202/unified_changes/matrix_final/RECEIPT.json",
-      "sha256": "28887ee8760ed3f157d686d455cba8adf9a6876995705ccddf6c99d4b32481f7"
+      "path": "/home/tinnt/Vinuni/research/ranr-gama-gui-integration-20261202/operator_repair/COMPILE_LATEST.json",
+      "sha256": "21db3006316b9a4afac2e9eefb3b2305b2f9a2262c281dcb69420b57b6b1d13f"
     },
     {
-      "path": "/home/tinnt/Vinuni/research/ranr-gama-gui-integration-20261202/unified_changes/native_regression_final/RECEIPT.json",
-      "sha256": "40769c7280a0cc4bc499896ed88ba734df3e6906dfdff150aa80d8574c0059de"
+      "path": "/home/tinnt/Vinuni/research/ranr-gama-gui-integration-20261202/operator_repair/COMPILE_LATEST.log",
+      "sha256": "94cdddc43218037d92fdb59660c2be208b9c5207e9ba9af35d7d181386b81a2d"
     },
     {
-      "path": "/home/tinnt/Vinuni/research/ranr-gama-gui-integration-20261202/unified_changes/full_native_final/EXECUTION_RECEIPT.json",
-      "sha256": "636c01e73124525ae97150656e0733266247f0c531c29ba207fff9ee10722e3c"
+      "path": "/home/tinnt/Vinuni/research/ranr-gama-gui-integration-20261202/operator_repair/PYTHON_TESTS.log",
+      "sha256": "7f51635489d57024e2a47c5f4c1ab8bc35b6de9538071ca26110285257c15a1a"
     },
     {
-      "path": "/home/tinnt/Vinuni/research/ranr-gama-gui-integration-20261202/unified_changes/GUI_RELEASE_RECEIPT.json",
-      "sha256": "1fd66f4df49669e9fbd25d840cd95c7d4022d221457a430bc24915d4560c2ec2"
+      "path": "/home/tinnt/Vinuni/research/ranr-gama-gui-integration-20261202/operator_repair/native_prediction_parity/RECEIPT.json",
+      "sha256": "5b1c0c43eee7d70d450495376032936d7fe2593eb0035970c277b0605f0c5392"
     },
     {
-      "path": "/home/tinnt/Vinuni/research/ranr-gama-gui-integration-20261202/unified_changes/GUI_RELEASE_LOCKED_CONTROLS.json",
-      "sha256": "54f86fa9bded743d43c5e17ccd7a1686961837dc41e2211c7630d8f27fb9ff89"
+      "path": "/home/tinnt/Vinuni/research/ranr-gama-gui-integration-20261202/operator_repair/native_fixtures/RECEIPT.json",
+      "sha256": "04116dd85b65014312cc78e03e7be0c50bb7c54f5ee3856fe460e4ddd54dfe1e"
     },
     {
-      "path": "/home/tinnt/Vinuni/research/ranr-gama-gui-integration-20261202/unified_changes/GUI_RELEASE_SCIENTIFIC_GUARD.json",
-      "sha256": "5346c933752c10c2beff248561d464ea700ebfda129865590e876c821220de3f"
+      "path": "/home/tinnt/Vinuni/research/ranr-gama-gui-integration-20261202/operator_repair/dispatch_corrected/RECEIPT.json",
+      "sha256": "49cf8785eb7ab3cde859501b79d4762c9d7ead20c97b63c1db4d3c359e50a3ce"
     },
     {
-      "path": "/home/tinnt/Vinuni/research/ranr-gama-gui-integration-20261202/unified_changes/gui_headless_release/RECEIPT.json",
-      "sha256": "e3c376b2f3e592e8fb1d2d1f2f186fe2289b673e5fd088b89a2dded5a461e6e0"
+      "path": "/home/tinnt/Vinuni/research/ranr-gama-gui-integration-20261202/operator_repair/SCOPED_COMPATIBILITY.json",
+      "sha256": "c77a6091b75115d57ce2b19d9c7a6a01e23107fb3cc34ad96d488c464094167f"
     },
     {
-      "path": "/home/tinnt/Vinuni/research/ranr-gama-gui-integration-20261202/unified_changes/GUI_FINAL_EXECUTION.json",
-      "sha256": "994f396f1d9e17654179f0dce3ec2e5531e6919bcbe939a33c231e41ae9efb26"
+      "path": "/home/tinnt/Vinuni/research/ranr-gama-gui-integration-20261202/operator_repair/GUI_VERIFICATION.json",
+      "sha256": "9251263d7adb3a8059a497f3502c4e816c6973619c1583881df112b267738106"
     },
     {
-      "path": "/home/tinnt/Vinuni/research/ranr-gama-gui-integration-20261202/unified_changes/GUI_FINAL_PAIR_REPORT.json",
-      "sha256": "55595e8d5782767f300ca334f55b292e7722efd8907105024b765259c0f6f01b"
+      "path": "/home/tinnt/Vinuni/research/ranr-gama-gui-integration-20261202/operator_repair/DESKTOP_LAUNCH_VERIFICATION.json",
+      "sha256": "fc7b9b52d6025e8907a044c279424ccbb1d5b71fad47f6945a20c6c003dd8183"
     },
     {
-      "path": "/home/tinnt/Vinuni/research/ranr-gama-gui-integration-20261202/unified_changes/frontend_diagnosis_v2/PARITY_REPORT.json",
-      "sha256": "2137c255e6ca73b503758f09e4553f7889975d8e1c96af6482fe222a9f8f56d2"
+      "path": "/home/tinnt/Vinuni/research/ranr-gama-gui-integration-20261202/operator_repair/GUI_MAIN_ZERO_ERRORS_WARNINGS.png",
+      "sha256": "1de74ed9e416bfb69d4aef64e793343ed2c1c22461a9ec1a597e97b40b3e89cc"
     },
     {
-      "path": "/home/tinnt/Vinuni/research/ranr-gama-gui-integration-20261202/unified_changes/CSV_SUCCESSOR_COMPATIBILITY.json",
-      "sha256": "54171d9afd83a8236a8f43b95084cde86ba1a7f14b786c5e8771b6fb015404c0"
+      "path": "/home/tinnt/Vinuni/research/ranr-gama-gui-integration-20261202/operator_repair/GUI_RUN_ME_READY.png",
+      "sha256": "08b4acbcef8cc7ab945e73540d834fb8cb76edfa29d425d9890ae7f109b67654"
     },
     {
-      "path": "/home/tinnt/Vinuni/research/ranr-gama-gui-integration-20261202/unified_changes/ELIGIBILITY_SUCCESSOR_COMPATIBILITY.json",
-      "sha256": "1130a399006a4a4f83d8237dc17822cf3bb1c473f444c7cd1bead03b12e3f3ee"
-    },
-    {
-      "path": "/home/tinnt/Vinuni/research/ranr-gama-gui-integration-20261202/unified_changes/mobile_collection_csv_recovery/RECEIPT.json",
-      "sha256": "4bb0ec0215ae2354a343b66150a3481c942239011862790f9cc19da57bba5923"
-    },
-    {
-      "path": "/home/tinnt/Vinuni/research/ranr-gama-gui-integration-20261202/unified_changes/cache_screen_current/RECEIPT.json",
-      "sha256": "491de771289f2d013c69cbe38a1c7fa5af366425dd0b9a8e33e233dfb66d5c96"
-    },
-    {
-      "path": "/home/tinnt/Vinuni/research/ranr-gama-gui-integration-20261202/unified_changes/publication_merge_review/REVIEW.json",
-      "sha256": "a896a90c510832c5f16039955b8881db8bddf5164aa0d636cb1b43df8dcd6911"
-    },
-    {
-      "path": "/home/tinnt/Vinuni/research/ranr-gama-gui-integration-20261202/unified_changes/SOURCE_FREEZE_RELEASE.json",
-      "sha256": "ba711d9d1e0b037480cee77c3f36d46b7cb2ae97bc427d5ede7073de5f2adf2a"
-    },
-    {
-      "path": "/home/tinnt/Vinuni/research/ranr-gama-gui-integration-20261202/unified_changes/PYTHON_RELEASE.log",
-      "sha256": "c6130b59258a7f6cf2d1c4afb08d0bceabfd19829077cc8c32a860841a0ab480"
-    },
-    {
-      "path": "/home/tinnt/Vinuni/research/ranr-gama-gui-integration-20261202/unified_changes/RELEASE_COMPILE.log",
-      "sha256": "7a821a15e90540eef75b437ab017756e146bebe3bd0c73f77562e8516070cfec"
-    },
-    {
-      "path": "/home/tinnt/Vinuni/research/ranr-gama-gui-integration-20261202/unified_changes/HISTORICAL_DATA_RECOVERY_SUMMARY.json",
-      "sha256": "f159820163982672319db9e47f242e2660741a943ff12705174b958103345b3c"
-    },
-    {
-      "path": "/home/tinnt/Vinuni/research/ranr-gama-gui-integration-20261202/unified_changes/profiles_final/ANALYSIS.json",
-      "sha256": "79672d26ab1f9093a6eeb91ff77f0eba08756a48d514ecc8bcc2baf8efbcbd44"
-    },
-    {
-      "path": "/home/tinnt/Vinuni/research/ranr-gama-gui-integration-20261202/unified_changes/ENGINEERING_INTEGRATION.json",
-      "sha256": "13a69d368ff38cc098b84f30326092d3e51907402a433e8f8a1ff25352d5806f"
+      "path": "/home/tinnt/Vinuni/research/ranr-gama-gui-integration-20261202/operator_repair/ENGINEERING_REPAIR.json",
+      "sha256": "b149cd3db29fb426467167224202348222191feaa895f1d76b1f54b611fcdeae"
     }
   ],
-  "verification_receipt": "/home/tinnt/Vinuni/research/ranr-gama-gui-integration-20261202/unified_changes/ENGINEERING_INTEGRATION.json",
-  "verification_summary": {
-    "GAML / Python": "COMPILE_PASS; 575 Python tests passed",
-    "Native configurations": "23 cases; 6 physical parity comparisons; 8 research-method bindings",
-    "Physical/event fixtures": "9 native fixtures passed",
-    "Full population": "4700 resident vehicles; 361 minutes per charging mode; physical/fitness checks passed",
-    "Actual GUI": "Run me / Collect on final source, matched GUI-headless physical files identical; prior Play/Pause/Reload checks retained",
-    "Historical Collect": "4320 minutes per mode on 9b00329; one train seed per mode; mobile CSV analysis recovered without rerun",
-    "Scientific acceptance": "Unresolved; no official training or held-out"
-  },
   "historical_sources": [
     {
       "ref": "refs/heads/archive/calibration-verifier-becea64",
@@ -114,10 +69,19 @@
       "commit": "ea40fd6a8f5b11e8aa05a01e06721626b8e6742b"
     }
   ],
-  "at": 1796227562.9550686,
-  "execution_source_commit": "43d58eaf3f8384b1fc04dc9e919f26ca0d85e070",
+  "verification_summary": {
+    "GAML compiler": "89 roots passed; reported errors and 11 warnings resolved",
+    "Python": "577 tests passed",
+    "Native regression": "12 fixtures passed; one fixture-design failure preserved and corrected with a separate passing receipt",
+    "RANR-AW parity": "Two charging modes: matched numerical/recommendation and physical files identical",
+    "Actual desktop GUI": "Standard Gama Platform icon loads native kernel; Validation has no Errors or Warnings; Run me initialized at cycle 0",
+    "Remaining platform issue": "GAMA Documentation background ConcurrentModificationException remains disclosed; separate from resolved compiler errors",
+    "Scientific acceptance": "Unresolved; no calibration/MODEL acceptance, official training or held-out"
+  },
+  "at": 1796229865.5113518,
+  "execution_source_commit": "5809e4598f3d487edc769ecb1f6de10651db475d",
   "source_branch": "feature/project-unified-20261202",
-  "registration_sha256": "ecbd2d47f1b65c7f081ca673e42ed80e6fa1173a31108408ac1a379ae422975d",
+  "registration_sha256": "d7e012d5741eb33bdaf85bb77c0a66a05479a0bfee2fa8ffb32863cbd7bd2bdf",
   "official_training": false,
   "held_out": false
 }
