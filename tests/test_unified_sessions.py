@@ -90,3 +90,20 @@ def test_prior_build_does_not_select_another_mode_or_short_collections(tmp_path)
     other=tmp_path/'fixed_station/full';other.mkdir(parents=True)
     other.joinpath('manifest.json').write_text(json.dumps({'status':'complete','protocol_eligible':True,'dataset_verified':True,'config':{'charging_system_mode':'fixed_station','seed':800001}}))
     with pytest.raises(ValueError,match='three verified full'):build_collection_prior(current)
+
+
+@pytest.mark.parametrize('kind,overrides',[
+    ('collection', {'calibrating':False}),
+    ('scientific_evaluation', {'method':'RANR-AW','recommendation_method':'RANR-AW','development':True}),
+    ('scientific_evaluation', {'recommendation_method':'Shortest Path'}),
+])
+def test_gui_bridge_and_headless_share_experiment_eligibility(tmp_path,kind,overrides):
+    from ranr.gama.session import run_headless
+    raw=raw_configuration();raw.update(overrides)
+    (tmp_path/'session_request.json').write_text(json.dumps(dict(configuration=raw,experiment_kind=kind,data_split='train' if kind=='collection' else 'development')))
+    with pytest.raises(ValueError,match='Collection requires|Scientific evaluation requires'):
+        prepare(tmp_path)
+    assert not (tmp_path/'manifest.json').exists()
+    with patch('ranr.gama.validation.run_model',side_effect=AssertionError('Invalid request reached native execution')):
+        with pytest.raises(ValueError,match='Collection requires|Scientific evaluation requires'):
+            run_headless(config_from_live(raw),tmp_path/'headless',kind=kind)

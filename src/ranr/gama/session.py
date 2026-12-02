@@ -47,13 +47,23 @@ def protocol_deviations(config, kind):
     return changes
 
 
+def validate_session_kind(config, kind):
+    """Apply the same experiment eligibility rules before either frontend runs."""
+    if kind not in ('manual', 'preview', 'collection', 'scientific_evaluation'):
+        raise ValueError('Unknown session kind')
+    if kind == 'collection' and not config.calibrating:
+        raise ValueError('Collection requires calibrating=True')
+    if kind == 'scientific_evaluation' and (config.development or config.effective_recommendation_method in BASELINES):
+        raise ValueError('Scientific evaluation requires trained research artifacts; use Run me for development or baselines')
+
+
 def prepare(folder):
     folder = Path(folder).resolve()
     if (folder/'manifest.json').exists(): raise FileExistsError('Output identity already exists; choose a new run')
     request = json.loads((folder/'session_request.json').read_text())
     config = config_from_live(request['configuration'])
     kind = request['experiment_kind']
-    if kind not in ('manual','preview','collection','scientific_evaluation'): raise ValueError('Unknown experiment kind')
+    validate_session_kind(config, kind)
     if request['data_split'] not in ('train','development'): raise ValueError('Held-out execution is not enabled in this task')
     if kind=='collection' and request['data_split']!='train': raise ValueError('Collection must be train-only')
     validate_calibration_binding(config)
@@ -147,8 +157,7 @@ def run_headless(config, output, *, kind='manual', parameters_file=None):
     from .headless import native_parameter_values
     import math
     output=Path(output).resolve();output.mkdir(parents=True,exist_ok=False)
-    if kind=='collection' and not config.calibrating: raise ValueError('Collection requires calibrating=True')
-    if kind=='scientific_evaluation' and config.development: raise ValueError('Scientific evaluation requires accepted trained artifacts')
+    validate_session_kind(config, kind)
     names={'manual':'Run me','preview':'Quick Preview','collection':'Collect training data','scientific_evaluation':'Scientific Evaluation'}
     if kind not in names: raise ValueError('Unknown session kind')
     values=native_parameter_values(config,output,'managed_headless')

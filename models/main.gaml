@@ -584,8 +584,8 @@ experiment "Run me" type: gui{
 experiment "Collect training data" type:gui parent:"Run me" {
     float seed <- 800001.0;
     parameter "Simulation seed (restart required)" var:seed <- 800001.0 min:0.0;
-    parameter "Collection session (restart required)" category:"Data Collection" var:ranr_collect_gui <- true;
-    parameter "Record calibration data (restart required)" var:ranr_calibrating <- true;
+    parameter "Collection session (restart required)" category:"Data Collection" var:ranr_collect_gui <- true read_only:true;
+    parameter "Record calibration data (restart required)" var:ranr_calibrating <- true read_only:true;
     parameter "Record full event trace (restart required)" var:ranr_trace <- true;
     parameter "Data split (restart required)" var:ranr_data_split <- "train" among:["train"];
     parameter "Warm-up minutes (restart required)" var:ranr_warmup <- 360.0;
@@ -606,5 +606,5 @@ experiment "Quick Preview" type:gui parent:"Run me" {
 experiment "Scientific Evaluation" type:gui parent:"Run me" {
     parameter "Session kind" category:"Data Collection" var:ranr_experiment_kind <- "scientific_evaluation" among:["scientific_evaluation"];
     parameter "Recommendation Method (restart required)" var:ranr_recommendation_method <- "RANR-AW" among:["RANR-AW","No-P2P","No-Prediction","Fixed-Weights"];
-    parameter "Development weights explicitly allowed (restart required)" var:ranr_development <- false;
+    parameter "Development weights explicitly allowed (restart required)" var:ranr_development <- false read_only:true;
 }
