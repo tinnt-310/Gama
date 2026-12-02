@@ -1,0 +1,5 @@
+{
+  "control_commit": "a2fde25",
+  "runtime_control_directory": "/home/tinnt/Vinuni/outputs/gama_ranr/work_end_to_end/event_recovery_20261110/autonomous_research_20261125/control",
+  "scope": "Review copy. Live report runs from the mission control directory; this archive does not reload the master or alter native source."
+}

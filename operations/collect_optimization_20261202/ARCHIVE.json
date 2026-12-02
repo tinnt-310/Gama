@@ -35,8 +35,12 @@
     "evidence/fixed_station/RECEIPT.json": "d305b5b3f1f36fbfd37775b1125bd48c62276a009bb4aa1379f63542bd9f89ce",
     "evidence/fixed_station/native_manifest.json": "94d57fcc074a64c0ab6062c0c1228317a26807c4088ba9bd9f319e461a98d577",
     "evidence/reachability/RECEIPT.json": "f46f027a9d9bff9e728e0f8704c9b145e36f0d56b02da72f0389f97c26eeae39",
-    "evidence/reachability/result.json": "7de1e3f17abf7b6ea67bcb4f0ec984f8abd84ad8712924542a6c93a69baaf868"
+    "evidence/reachability/result.json": "7de1e3f17abf7b6ea67bcb4f0ec984f8abd84ad8712924542a6c93a69baaf868",
+    "control_report/ORIGIN.json": "dbaab130d406bda7b49e3904f33e6f21b4f5e7786cc660880e95be96b05d68c9",
+    "control_report/live_report.py": "a0218894db594a03241ff83d78da34261dc07d4e4621d85c3de9ff785cbd3a3a",
+    "control_report/test_live_report_ownership.py": "0b5166289aefd6ca18899b8c4beb29f1a27e33e19669af7f92b3e81396110c93"
   },
   "MODEL": false,
-  "official_training": false
+  "official_training": false,
+  "control_report_commit": "a2fde25"
 }
