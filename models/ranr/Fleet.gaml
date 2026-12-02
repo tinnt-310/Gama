@@ -267,7 +267,7 @@ global {
         save "at,vehicle_id,kind,inbound,state,session,soc,total_metres,total_charged_kwh,intent_id,threshold,target,activity,passenger,x,y\n" to:ranr_output+"/vehicles.csv" format:"text";
         save "at,vehicle_id,event,activity,sequence,x,y,soc\n" to:ranr_output+"/activity_events.csv" format:"text";
         save "at,intent_id,vehicle_id,event,reason,attempt\n" to:ranr_output+"/intent_events.csv" format:"text";
-        save (ranr_city_vehicles collect ["id"::each.mobility_id,"kind"::each.ranr_vehicle_kind,"vehicle_length_m"::each.vehicle_length,"soc"::(each.is_ev ? elecar(each).battery_level : -1.0),"x"::each.location.x,"y"::each.location.y,
+        save (ranr_city_vehicles collect ["id"::each.mobility_id,"kind"::each.ranr_vehicle_kind,"vehicle_length_m"::each.vehicle_length,"initial_speed_mps"::each.speed,"soc"::(each.is_ev ? elecar(each).battery_level : -1.0),"x"::each.location.x,"y"::each.location.y,
             "battery_capacity_kwh"::(each.is_ev ? elecar(each).battery_capacity_kwh : 0.0),"vehicle_model"::(each.is_ev ? elecar(each).vehicle_model : "conventional"),"soc_request_threshold"::(each.is_ev ? elecar(each).soc_request_threshold : -1.0),"soc_preferred_target"::(each.is_ev ? elecar(each).soc_preferred_target : -1.0)]) to:ranr_output+"/initial_fleet.json" format:"json";
         ranr_fleet_ready <- true;
         do ranr_fleet_initialized;

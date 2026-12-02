@@ -99,6 +99,9 @@ species road schedules: (keyed_driving ? [] : list(road)) skills: [road_skill] {
 }
 
 species vehicle skills: [driving] parallel:false {
+    // GAMA1.9.3 MovingSkill and DrivingSkill declare conflicting speed defaults
+    // (1 and 0 m/s). Vehicles start parked; set this explicitly for every frontend.
+    float speed <- 0.0;
     int mobility_id <- index;
     float ranr_last_lane_change_physical_seconds <- -1.0;
     float ranr_lane_clock_observed_seconds <- -1.0;

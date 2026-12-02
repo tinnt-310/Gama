@@ -2,6 +2,7 @@ model frontend_parity_probe
 import "../main.gaml"
 global {
     action ranr_fleet_initialized {
+        loop v over:ranr_city_vehicles { assert v.speed=0.0; }
         save (ranr_city_vehicles collect ["id"::each.mobility_id,"length"::each.vehicle_length,"speed"::each.speed,
             "max_speed"::each.max_speed,"speed_coeff"::each.speed_coeff,"max_acceleration"::each.max_acceleration,
             "max_deceleration"::each.max_deceleration,"headway"::each.time_headway,"lane"::each.lowest_lane,
