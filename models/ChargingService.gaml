@@ -70,15 +70,15 @@ species charging_station parent:ranr_station_agent {
         list<map<string,unknown>> robots <- robot_state["robots"];
         if empty(robot_visuals) {
             loop i from:0 to:length(robots)-1 {
-                create mobile_robot_visual with:[owner_station::self,robot_id::i] { myself.robot_visuals << self; }
+                create mobile_robot_visual with:[location::location,owner_station::self,robot_id::i] { myself.robot_visuals << self; }
             }
             loop i from:0 to:int(robot_config["parking"])-1 {
                 int cols <- int(robot_config["layout_columns"]);
                 point local <- {float(robot_config["bay_origin_x_m"])+(i mod cols)*float(robot_config["bay_spacing_m"]),float(robot_config["bay_origin_y_m"])+floor(i/cols)*float(robot_config["bay_spacing_m"])};
-                create robot_parking_visual with:[owner_station::self,bay_id::i,local_position::local] { myself.parking_visuals << self; }
+                create robot_parking_visual with:[location::location+local,owner_station::self,bay_id::i,local_position::local] { myself.parking_visuals << self; }
             }
             loop i from:0 to:int(robot_config["docks"])-1 {
-                create robot_dock_visual with:[owner_station::self,dock_id::i,local_position::{i*float(robot_config["dock_spacing_m"]),0}];
+                create robot_dock_visual with:[location::location,owner_station::self,dock_id::i,local_position::{i*float(robot_config["dock_spacing_m"]),0}];
             }
         }
         loop visual over:robot_visuals {

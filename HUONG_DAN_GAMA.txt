@@ -31,6 +31,7 @@ CÁCH CHẠY
   bạn chủ động bật Development weights; nhãn monitor sẽ ghi DEVELOPMENT.
 - Tuân thủ/chọn khác/hoãn/từ chối vẫn là mô hình hành vi tài xế chung. Khuyến nghị
   không phải lệnh bắt buộc. Chosen station và station arrival là dữ liệu khác nhau.
+- Population, SOC và thời gian dùng ô số để nhập chính xác; không phải kéo slider.
 - Population EV/taxi được chia theo đúng tỷ lệ VinFast bằng Hamilton rounding;
   tổng số luôn bằng giá trị bạn nhập, không hard-code 1.000/700.
 - Robot capacity/power/speed/SOC chỉ áp dụng cho mobile_robot. Mặc định registry

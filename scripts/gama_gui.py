@@ -46,6 +46,17 @@ def prepare(workspace=None):
             "-product", "msi.gama.application.product"]
 
 
+def gui_environment():
+    env = {**os.environ, "RANR_WORKSPACE": str(ROOT), "PYTHONPATH": str(ROOT / "src"),
+           "PYTHONDONTWRITEBYTECODE": "1", "RANR_EXECUTION_FRONTEND": "GUI", "MPLCONFIGDIR": str(ROOT / ".gama_gui/mpl")}
+    # VS Code's Snap GTK/GIO overrides are incompatible with the host GAMA JVM.
+    # Preserve system overrides and authentication; only remove Snap toolkit paths.
+    for name in ("GTK_PATH", "GTK_EXE_PREFIX", "GIO_MODULE_DIR", "GIO_EXTRA_MODULES"):
+        if any("snap" in Path(part).parts for part in env.get(name, "").split(os.pathsep)):
+            env.pop(name, None)
+    return env
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--workspace", type=Path)
@@ -55,8 +66,7 @@ def main():
     if args.prepare_only:
         print("GUI configuration and native bundle verified; GAMA was not opened.")
         return 0
-    env = {**os.environ, "RANR_WORKSPACE": str(ROOT), "PYTHONPATH": str(ROOT / "src"),
-           "PYTHONDONTWRITEBYTECODE": "1", "RANR_EXECUTION_FRONTEND": "GUI", "MPLCONFIGDIR": str(ROOT / ".gama_gui/mpl")}
+    env = gui_environment()
     with (ROOT / ".gama_gui/launch.log").open("a") as log:
         return subprocess.call(command, env=env, stdout=log, stderr=subprocess.STDOUT)
 

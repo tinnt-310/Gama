@@ -48,3 +48,23 @@ def test_collect_profile_uses_registered_physical_clock_and_duration():
     assert config.collection_policy == "shortest_path"
     assert config.road_direction_policy == "osm_oneway"
     assert config.calibrating and config.development and config.trace
+
+
+def test_gui_environment_drops_snap_toolkit_overrides_only():
+    spec = importlib.util.spec_from_file_location("gama_gui_env", ROOT / "scripts/gama_gui.py")
+    gui = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(gui)
+    with patch.dict(gui.os.environ, {"GTK_PATH":"/snap/code/278/gtk", "GTK_EXE_PREFIX":"/snap/code/278/usr",
+            "GIO_MODULE_DIR":"/home/user/snap/code/common/gio", "GIO_EXTRA_MODULES":"/usr/lib/gio/modules",
+            "DISPLAY":":0", "UNRELATED_TEST":"preserve"}):
+        env = gui.gui_environment()
+    assert not {"GTK_PATH", "GTK_EXE_PREFIX", "GIO_MODULE_DIR"} & env.keys()
+    assert env["GIO_EXTRA_MODULES"] == "/usr/lib/gio/modules"
+    assert env["DISPLAY"] == ":0" and env["UNRELATED_TEST"] == "preserve"
+
+
+def test_exact_numeric_parameters_use_text_editors():
+    source=(ROOT/"models/main.gaml").read_text()
+    for label in ("Conventional vehicles", "Private electric vehicles", "Electric taxis", "Start hour", "Initial robot SOC"):
+        line=next(line for line in source.splitlines() if 'parameter "'+label in line)
+        assert "slider:false" in line
