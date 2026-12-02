@@ -25,7 +25,7 @@ global {
         if !ranr_agent_query_cache or !ranr_fleet_ready { return agents of_generic_species elecar; }
         do ranr_refresh_agent_cache; return ranr_cached_evs;
     }
-    list<vehicle> ranr_city_vehicles -> ranr_live_vehicle_population;
+    list<vehicle> ranr_city_vehicles -> ranr_live_vehicle_population();
     list<intersection> ranr_gateways <- [];
     list<building> ranr_central_buildings <- [];
     map<int,vehicle> ranr_vehicle_by_id <- [];

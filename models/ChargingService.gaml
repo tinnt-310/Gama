@@ -5,7 +5,7 @@ global {
     float reference_power_kw <- 60.0;
     float reference_efficiency <- 0.9;
     list<elecar> ranr_live_ev_population { return agents of_generic_species elecar; }
-    list<elecar> ev_population -> ranr_live_ev_population;
+    list<elecar> ev_population -> ranr_live_ev_population();
     action ranr_collect_robot_event(map<string,unknown> data) {}
     list<map> session_events <- [];
     map<string,bool> terminal_session_ids <- [];
