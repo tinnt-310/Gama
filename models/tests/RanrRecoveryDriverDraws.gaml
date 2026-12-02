@@ -11,8 +11,8 @@ global {
         string raw <- "{\"samples\":[";
         bool first_sample <- true;
         loop request_key over:[192,210,212] {
-            float outside <- keyed_uniform(900101,211,request_key,0);
-            float comply <- keyed_uniform(900101,212,request_key,0);
+            float outside <- keyed_uniform(900101.0,211,request_key,0);
+            float comply <- keyed_uniform(900101.0,212,request_key,0);
             if !first_sample { raw <- raw+","; }
             first_sample <- false;
             raw <- raw+"{\"request_key\":"+request_key+",\"domain211\":"+outside+

@@ -321,7 +321,7 @@ species charging_station parent:ranr_station_agent {
             do occupy_port(rate);
             charging_vehicles << ev;
             vehicle_charged <- vehicle_charged + 1;
-            ev.charge_port_rate <- rate;
+            ev.charge_port_rate <- float(rate);
             ev.charge_rate <- min(rate*ranr_capacity_factor,ev.ranr_max_kw);
             ev.is_charging <- true;
             ev.session_state <- "charging";

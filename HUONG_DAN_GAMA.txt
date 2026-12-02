@@ -8,6 +8,10 @@ hoặc chạy MO_GAMA_RANR.sh trong project. Launcher nạp plugin native riêng
 không chỉnh /opt/GAMA. Nếu workspace đang dùng, đóng cửa sổ GAMA cũ; không
 chọn xóa/clean workspace gốc đang có dữ liệu. Nếu IDE chưa thấy file mới,
 Refresh project (F5), đóng và mở lại editor main.gaml.
+Nếu biểu tượng GAMA cũ báo thiếu ranr_kernel_*, cài lại shortcut theo người dùng:
+MO_GAMA_RANR.sh --install-desktop-entries --prepare-only
+Lệnh giữ backup shortcut, không sửa /opt/GAMA; mở GAMA từ biểu tượng đã cập nhật.
+Các file/URI truyền qua shortcut vẫn được chuyển tiếp tới GAMA.
 
 BỐN EXPERIMENT
 1. Run me: mô phỏng thông thường; mặc định Shortest Path, không cần training.

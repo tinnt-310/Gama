@@ -58,8 +58,8 @@ global {
   list<map<string,unknown>> samples <- [];
   loop attempt over:ranr_attempts {
    int request_key <- int(attempt["key"]);
-   float outside <- keyed_uniform(900101,211,request_key,0);
-   float comply <- keyed_uniform(900101,212,request_key,0);
+   float outside <- keyed_uniform(900101.0,211,request_key,0);
+   float comply <- keyed_uniform(900101.0,212,request_key,0);
    samples << ["vehicle_id"::attempt["vehicle_id"],"request_key"::request_key,
       "at"::attempt["at"],"domain211"::(""+outside),"domain212"::(""+comply),
       "passes_defer_draw"::(outside>=0.05),"passes_compliance_draw"::(comply<0.8)];

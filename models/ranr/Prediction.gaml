@@ -147,7 +147,8 @@ global {
                 releases << lo[j]+(hi[j]-lo[j])*ranr_release_fractions[selected];
             }
             list<map<string,unknown>> jobs <- [];
-            list<map<string,unknown>> queued <- "robot_state" in snapshot.keys ? [] : list<map<string,unknown>>(snapshot["queue"]);
+            list<map<string,unknown>> queued <- [];
+            if !("robot_state" in snapshot.keys) { queued <- list<map<string,unknown>>(snapshot["queue"]); }
             loop job over: queued {
                 int selected <- min(length(ranr_energy_fractions)-1,int(ranr_uniform(322,entity*4099+sample,sid*1000+length(jobs))*length(ranr_energy_fractions)));
                 float energy <- float(job["low"])+(float(job["high"])-float(job["low"]))*ranr_energy_fractions[selected];
