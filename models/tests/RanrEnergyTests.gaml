@@ -3,6 +3,8 @@ import "../main.gaml"
 
 global {
     string fixture_mode <- "low";
+    // Explicit adversarial fixture override, never a production fleet selector.
+    float fixture_consumption_kwh_km <- -1.0;
     float step <- 60.0;
     int cars <- 2; int privates <- 2; int taxis <- 2;
     bool ranr_development <- true; bool ranr_gui_preview <- false;
@@ -25,6 +27,7 @@ global {
         if fixture_mode="drive" { return nil; }
         ask ev_population { battery_level <- 100.0; soc_request_threshold <- 15.0; soc_preferred_target <- 90.0; soc_session_target <- 90.0; activity_schedule <- []; }
         probe <- fixture_mode in ["passenger","shift"] ? taxi_ev[0] : private_ev[0];
+        if fixture_consumption_kwh_km>=0.0 { probe.consumption_kwh_km <- fixture_consumption_kwh_km; }
         charging_station origin_station <- ranr_stations[0];
         ask probe { do unregister; final_target <- nil; location <- origin_station.closest_intersection.location; battery_level <- 29.0; soc_request_threshold <- 30.0; ranr_max_kw <- 120.0; }
         if fixture_mode="target" { probe.soc_preferred_target <- 100.0; probe.soc_session_target <- 100.0; }

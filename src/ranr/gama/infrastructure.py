@@ -83,6 +83,18 @@ def validate_robot_state(state, *, tol=1e-7):
         raise ValueError('EV demand/energy ledger mismatch')
     if not math.isclose(sum(j['delivered'] for j in jobs), state['ev_kwh'], abs_tol=tol):
         raise ValueError('Robot output differs from EV receipts')
+    if state.get('telemetry_schema') == 'robot-telemetry-v1':
+        for key in ('movement_kwh','movement_m','ev_kwh','transfer_loss_kwh','grid_kwh','dock_loss_kwh'):
+            if abs(sum(r.get(key,0.) for r in robots)-state.get(key,0.)) > tol:
+                raise ValueError('Per-robot telemetry differs from station ledger: '+key)
+        for r in robots:
+            initial=c['capacity_kwh']*c['initial_soc']
+            residual=initial+r.get('grid_kwh',0.)-r.get('ev_kwh',0.)-r.get('movement_kwh',0.)-r.get('transfer_loss_kwh',0.)-r.get('dock_loss_kwh',0.)-r['energy']
+            if abs(residual)>tol:
+                raise ValueError('Individual robot energy conservation')
+        for key in ('travel_seconds','service_seconds','recharge_seconds','dock_wait_seconds','other_seconds'):
+            if abs(sum(r.get(key,0.) for r in robots)-state.get(key,0.)) > 1e-6:
+                raise ValueError('Per-robot time telemetry differs: '+key)
     return {'energy_residual_kwh': residual, 'robot_count': len(robots),
             'jobs': len(jobs), 'grid_kwh': state['grid_kwh'], 'stored_kwh': stored,
             'movement_m': state['movement_m'], 'losses_kwh': losses}

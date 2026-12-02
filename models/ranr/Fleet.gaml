@@ -2,7 +2,30 @@ model ranr_persistent_fleet
 import "../ChargingService.gaml"
 
 global {
-    list<vehicle> ranr_city_vehicles -> agents of_generic_species vehicle;
+    bool ranr_agent_query_cache <- false;
+    int ranr_fleet_generation <- 0;
+    int ranr_cached_fleet_generation <- -1;
+    int ranr_agent_cache_rebuilds <- 0;
+    list<vehicle> ranr_cached_vehicles <- [];
+    list<elecar> ranr_cached_evs <- [];
+    action ranr_refresh_agent_cache {
+        if ranr_cached_fleet_generation!=ranr_fleet_generation {
+            // Preserve the exact native generic-species order; never append in a new order.
+            ranr_cached_vehicles <- agents of_generic_species vehicle;
+            ranr_cached_evs <- agents of_generic_species elecar;
+            ranr_cached_fleet_generation <- ranr_fleet_generation;
+            ranr_agent_cache_rebuilds <- ranr_agent_cache_rebuilds+1;
+        }
+    }
+    list<vehicle> ranr_live_vehicle_population {
+        if !ranr_agent_query_cache or !ranr_fleet_ready { return agents of_generic_species vehicle; }
+        do ranr_refresh_agent_cache; return ranr_cached_vehicles;
+    }
+    list<elecar> ranr_live_ev_population {
+        if !ranr_agent_query_cache or !ranr_fleet_ready { return agents of_generic_species elecar; }
+        do ranr_refresh_agent_cache; return ranr_cached_evs;
+    }
+    list<vehicle> ranr_city_vehicles -> ranr_live_vehicle_population;
     list<intersection> ranr_gateways <- [];
     list<building> ranr_central_buildings <- [];
     map<int,vehicle> ranr_vehicle_by_id <- [];
@@ -123,6 +146,7 @@ global {
         return ["id"::stable_id,"kind"::kind,"initial_soc"::soc,"max_kw"::max_kw,"battery_capacity_kwh"::technical["battery_capacity_kwh"],"consumption_kwh_km"::technical["consumption_kwh_km"],"vehicle_model"::technical["vehicle_model"],"charging_efficiency"::0.9,"soc_request_threshold"::threshold,"soc_preferred_target"::preferred];
     }
     action ranr_configure_vehicle(vehicle v,int stable_id,string kind,bool inbound) {
+        ranr_fleet_generation <- ranr_fleet_generation+1;
         v.mobility_id <- stable_id; v.ranr_vehicle_kind <- kind; v.ranr_inbound <- inbound;
         v.is_work_car <- !inbound and kind!="taxi" and ranr_uniform(711,stable_id,0)>=0.3;
         v.is_entertainment_car <- !inbound and kind!="taxi" and !v.is_work_car;
@@ -639,7 +663,7 @@ global {
             if v.location distance_to exit_node.location<2.0 {
                 ranr_traffic_buffer <- ranr_traffic_buffer+at+","+v.mobility_id+","+v.ranr_vehicle_kind+",exited,"+v.ranr_exit_id+","+v.location.x+","+v.location.y+","+(v.is_ev ? elecar(v).battery_level : -1.0)+"\n";
                 remove key:v.mobility_id from:ranr_vehicle_by_id;
-                ask v { do unregister; do die; } ranr_inbound_exited <- ranr_inbound_exited+1;
+                ask v { do unregister; do die; } ranr_fleet_generation <- ranr_fleet_generation+1; ranr_inbound_exited <- ranr_inbound_exited+1;
             } else if !v.is_ev {
                 v.ranr_exiting <- true; ask v { do compute_path graph:road_network target:exit_node; }
             }

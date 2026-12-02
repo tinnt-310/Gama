@@ -9,6 +9,9 @@ description = "Reproducible decentralized EV charging recommendation research"
 requires-python = ">=3.10"
 dependencies = ["numpy==2.2.6", "scipy==1.15.3", "cma==4.4.4", "matplotlib==3.10.7"]
 
+[project.optional-dependencies]
+collect-audit = ["pyproj==3.7.1", "pyshp==2.3.1"]
+
 [project.scripts]
 ranr = "ranr.cli:main"
 

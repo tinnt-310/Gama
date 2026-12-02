@@ -43,14 +43,17 @@ public final class VinfastInfrastructure {
         Engine(Map<String,Object> state){s=state;c=m(s.get("config"));robots=rows(s.get("robots"));jobs=rows(s.get("jobs"));events=new ArrayList<>();s.put("events",events);clock=n(s,"clock",0);}
         double cfg(String k){return n(c,k,0);}
         String state(Map<String,Object> r){return text(r,"state","IDLE");}
-        void event(String type,Map<String,Object> j,Map<String,Object> r){events.add(record("type",type,"at",clock,"id",j==null?"":j.get("id"),"robot",r==null?-1:r.get("id")));}
+        void event(String type,Map<String,Object> j,Map<String,Object> r){events.add(record("type",type,"at",clock,"at_seconds_hex",Double.toHexString(clock),"id",j==null?"":j.get("id"),"robot",r==null?-1:r.get("id"),
+            "robot_state",r==null?"":state(r),"job_status",j==null?"":text(j,"status","pending"),"robot_energy_kwh",r==null?-1.0:n(r,"energy",0),"robot_soc_percent",r==null?-1.0:100*n(r,"energy",0)/cfg("capacity_kwh"),
+            "x_m",r==null?-1.0:n(r,"x",0),"y_m",r==null?-1.0:n(r,"y",0),"dock",r==null?-1:n(r,"dock",-1),"parking",j==null?-1:n(j,"parking",-1),
+            "remaining_distance_m",r==null?0.0:n(r,"remaining_distance",0),"due_seconds",r==null?-1.0:n(r,"due",-1),"target_x_m",r==null?-1.0:n(r,"tx",n(r,"x",0)),"target_y_m",r==null?-1.0:n(r,"ty",n(r,"y",0)),"delivered_kwh",j==null?0.0:n(j,"delivered",0)));}
         Map<String,Object> job(Map<String,Object> r){String id=text(r,"job","");for(Map<String,Object> j:jobs)if(text(j,"id","").equals(id))return j;return null;}
         double distance(double x,double y,double tx,double ty){return Math.abs(x-tx)+Math.abs(y-ty);}
         double[] bay(int i){return new double[]{cfg("bay_origin_x_m")+(i%(int)cfg("layout_columns"))*cfg("bay_spacing_m"),cfg("bay_origin_y_m")+(i/(int)cfg("layout_columns"))*cfg("bay_spacing_m")};}
         double[] dock(int i){return new double[]{i*cfg("dock_spacing_m"),0};}
         int nearest(double x,double y){int best=0;double dist=Double.POSITIVE_INFINITY;for(int i=0;i<(int)cfg("docks");i++){double[] p=dock(i);double d=distance(x,y,p[0],p[1]);if(d<dist){dist=d;best=i;}}return best;}
         double returnEnergy(double x,double y){double[] p=dock(nearest(x,y));return (distance(x,y,p[0],p[1])+(cfg("docks")-1)*cfg("dock_spacing_m"))*cfg("movement_kwh_per_m");}
-        void move(Map<String,Object> r,double x,double y,String phase){double d=distance(n(r,"x",0),n(r,"y",0),x,y);r.put("tx",x);r.put("ty",y);r.put("remaining_distance",d);r.put("state",phase);r.put("due",boundary(clock,d/cfg("speed_mps")));}
+        void move(Map<String,Object> r,double x,double y,String phase){double d=distance(n(r,"x",0),n(r,"y",0),x,y);r.put("tx",x);r.put("ty",y);r.put("remaining_distance",d);r.put("state",phase);r.put("due",boundary(clock,d/cfg("speed_mps")));event("movement_started",job(r),r);}
         void replenish(Map<String,Object> r){
             int d=nearest(n(r,"x",0),n(r,"y",0));double[] p=dock(d);
             if(n(r,"energy",0)+1e-10<returnEnergy(n(r,"x",0),n(r,"y",0))){r.put("state","OUT_OF_SERVICE");event("robot_out_of_service",null,r);return;}
@@ -77,25 +80,25 @@ public final class VinfastInfrastructure {
             for(Map<String,Object> j:jobs)if(active(j)&&n(j,"stop",1e100)<=clock){
                 Map<String,Object> owner=null;for(Map<String,Object> r:robots)if(text(r,"job","").equals(j.get("id")))owner=r;
                 if(owner==null){release(j,null,"cancelled");changed=true;}
-                else if(!state(owner).equals("DISCONNECTING")){j.put("terminal","cancelled");owner.put("state","DISCONNECTING");owner.put("due",clock+cfg("disconnect_seconds"));changed=true;}
+                else if(!state(owner).equals("DISCONNECTING")){j.put("terminal","cancelled");owner.put("state","DISCONNECTING");owner.put("due",clock+cfg("disconnect_seconds"));event("cancel_pending_release",j,owner);changed=true;}
             }
             for(Map<String,Object> r:robots){String st=state(r);if(n(r,"due",-1)<0||n(r,"due",-1)>clock)continue;
                 Map<String,Object> j=job(r);
                 switch(st){
-                    case "MOVING_TO_EV":r.put("state","CONNECTING");r.put("due",clock+cfg("connect_seconds"));changed=true;break;
+                    case "MOVING_TO_EV":r.put("state","CONNECTING");r.put("due",clock+cfg("connect_seconds"));event("arrived_at_ev",j,r);changed=true;break;
                     case "CONNECTING":
                         r.put("state","CHARGING_EV");r.put("due",-1.0);j.put("status","charging");j.put("start",clock);event("started",j,r);changed=true;break;
                     case "CHARGING_EV":
                         if(n(j,"remaining",0)==0.0){j.put("charge_finish",clock);r.put("state","DISCONNECTING");r.put("due",clock+cfg("disconnect_seconds"));changed=true;}break;
                     case "DISCONNECTING":release(j,r,text(j,"terminal","completed"));changed=true;break;
-                    case "MOVING_TO_DOCK":r.put("state",n(r,"dock",-1)>=0?"RECHARGING":"WAITING_FOR_DOCK");r.put("wait_since",clock);r.put("due",-1.0);changed=true;break;
+                    case "MOVING_TO_DOCK":r.put("state",n(r,"dock",-1)>=0?"RECHARGING":"WAITING_FOR_DOCK");r.put("wait_since",clock);r.put("due",-1.0);event("arrived_at_dock",null,r);changed=true;break;
                     case "RECHARGING":
                         if(n(r,"energy",0)>=cfg("capacity_kwh")*cfg("recharge_target_soc")-1e-10){r.put("state","IDLE");r.put("dock",-1);r.put("due",-1.0);event("recharged",null,r);changed=true;}break;
                     default:break;
                 }
             }
             // Charging completion has a dynamically computed due time, including across partial advances.
-            for(Map<String,Object> r:robots)if(state(r).equals("CHARGING_EV")&&n(job(r),"remaining",0)==0.0){Map<String,Object> j=job(r);j.put("charge_finish",clock);r.put("state","DISCONNECTING");r.put("due",clock+cfg("disconnect_seconds"));changed=true;}
+            for(Map<String,Object> r:robots)if(state(r).equals("CHARGING_EV")&&n(job(r),"remaining",0)==0.0){Map<String,Object> j=job(r);j.put("charge_finish",clock);r.put("state","DISCONNECTING");r.put("due",clock+cfg("disconnect_seconds"));event("transfer_completed",j,r);changed=true;}
             for(Map<String,Object> r:robots)if(state(r).equals("RECHARGING")&&n(r,"energy",0)>=cfg("capacity_kwh")*cfg("recharge_target_soc")){
                 r.put("state","IDLE");r.put("dock",-1);r.put("due",-1.0);event("recharged",null,r);changed=true;
             }
@@ -152,19 +155,23 @@ public final class VinfastInfrastructure {
                     double observed=Math.max(0,Math.min(next,n(c,"metric_until_seconds",1e100))-Math.max(clock,n(c,"metric_from_seconds",0)));
                     String metric=st.equals("CHARGING_EV")?"service_seconds":(st.equals("RECHARGING")?"recharge_seconds":(st.equals("WAITING_FOR_DOCK")?"dock_wait_seconds":(st.startsWith("MOVING")?"travel_seconds":"other_seconds")));
                     s.put(metric,n(s,metric,0)+observed);
+                    r.put(metric,n(r,metric,0)+observed);r.put("lifetime_"+metric,n(r,"lifetime_"+metric,0)+dt);
                     if(st.equals("MOVING_TO_EV")||st.equals("MOVING_TO_DOCK")){
                         double remaining=n(r,"remaining_distance",0),d=Math.min(remaining,cfg("speed_mps")*dt),left=d;
                         double x=n(r,"x",0),y=n(r,"y",0),tx=n(r,"tx",0),ty=n(r,"ty",0),dx=Math.min(Math.abs(tx-x),left);x+=Math.signum(tx-x)*dx;left-=dx;y+=Math.signum(ty-y)*left;
                         r.put("x",x);r.put("y",y);r.put("remaining_distance",Math.max(0,remaining-d));r.put("energy",n(r,"energy",0)-d*cfg("movement_kwh_per_m"));
                         s.put("movement_kwh",n(s,"movement_kwh",0)+d*cfg("movement_kwh_per_m"));s.put("movement_m",n(s,"movement_m",0)+d);
+                        r.put("movement_m",n(r,"movement_m",0)+d);r.put("movement_kwh",n(r,"movement_kwh",0)+d*cfg("movement_kwh_per_m"));
                     }else if(st.equals("CHARGING_EV")){
                         Map<String,Object> j=job(r);double e=Math.min(n(j,"remaining",0),cfg("transfer_efficiency")*evPower(r)*dt/3600),out=e/cfg("transfer_efficiency");
                         j.put("remaining",Math.max(0,n(j,"remaining",0)-e));j.put("delivered",n(j,"delivered",0)+e);r.put("energy",n(r,"energy",0)-out);
                         s.put("ev_kwh",n(s,"ev_kwh",0)+e);s.put("transfer_loss_kwh",n(s,"transfer_loss_kwh",0)+out-e);
+                        r.put("ev_kwh",n(r,"ev_kwh",0)+e);r.put("transfer_loss_kwh",n(r,"transfer_loss_kwh",0)+out-e);
                     }else if(st.equals("RECHARGING")){
                         double grid=Math.min(gridRate(r,charging)*dt/3600,(cfg("capacity_kwh")*cfg("recharge_target_soc")-n(r,"energy",0))/cfg("dock_efficiency")),stored=cfg("dock_efficiency")*grid;
                         r.put("energy",Math.min(cfg("capacity_kwh")*cfg("recharge_target_soc"),n(r,"energy",0)+stored));
                         s.put("grid_kwh",n(s,"grid_kwh",0)+grid);s.put("dock_loss_kwh",n(s,"dock_loss_kwh",0)+grid-stored);
+                        r.put("grid_kwh",n(r,"grid_kwh",0)+grid);r.put("dock_loss_kwh",n(r,"dock_loss_kwh",0)+grid-stored);
                     }
                     require(n(r,"energy",0)>=-1e-8&&n(r,"energy",0)<=cfg("capacity_kwh")+1e-8,"robot battery bounds");
                 }
@@ -180,7 +187,7 @@ public final class VinfastInfrastructure {
         for(String k:List.of("initial_soc","recharge_target_soc","transfer_efficiency","dock_efficiency"))require(n(c,k,0)>0&&n(c,k,0)<=1,"invalid robot config "+k);
         require(n(c,"reserve_soc",-1)>=0&&n(c,"reserve_soc",1)<n(c,"recharge_target_soc",0),"reserve SOC");c.put("service_factor",1.0);c.put("grid_factor",1.0);
         List<Map<String,Object>> robots=new ArrayList<>();for(int i=0;i<(int)n(c,"robots",0);i++)robots.add(record("id",i,"energy",n(c,"capacity_kwh",0)*n(c,"initial_soc",1),"state","IDLE","x",(i%(int)n(c,"docks",1))*n(c,"dock_spacing_m",0),"y",0.0,"due",-1.0,"job","","dock",-1,"remaining_distance",0.0));
-        return record("schema","mobile-robot-service-v1","config",c,"clock",n(input,"at",0),"robots",robots,"jobs",new ArrayList<>(),"events",new ArrayList<>(),"initial_kwh",robots.size()*n(c,"capacity_kwh",0)*n(c,"initial_soc",1),"grid_kwh",0.0,"ev_kwh",0.0,"movement_kwh",0.0,"movement_m",0.0,"transfer_loss_kwh",0.0,"dock_loss_kwh",0.0);
+        return record("schema","mobile-robot-service-v1","telemetry_schema","robot-telemetry-v1","config",c,"clock",n(input,"at",0),"robots",robots,"jobs",new ArrayList<>(),"events",new ArrayList<>(),"initial_kwh",robots.size()*n(c,"capacity_kwh",0)*n(c,"initial_soc",1),"grid_kwh",0.0,"ev_kwh",0.0,"movement_kwh",0.0,"movement_m",0.0,"transfer_loss_kwh",0.0,"dock_loss_kwh",0.0);
     }
     public static Map<String,Object> robot(Map<?,?> input){
         String action=text(input,"action","advance");if(action.equals("initialize"))return initialize(input);

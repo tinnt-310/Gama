@@ -55,6 +55,14 @@ global {
     string ranr_message_buffer <- "";
     string ranr_event_buffer <- "";
     string ranr_snapshot_buffer <- "";
+    string ranr_driver_response_buffer <- "";
+    string ranr_robot_event_buffer <- "";
+    action ranr_collect_robot_event(map<string,unknown> data) {
+        string request_identity <- string(data["id"]);
+        data["vehicle_id"] <- (ranr_demands contains_key request_identity) ? int(ranr_demands[request_identity]["vehicle_id"]) : -1;
+        string encoded <- '"'+replace(to_json(data),'"','""')+'"\n';
+        ranr_robot_event_buffer <- ranr_robot_event_buffer+encoded;
+    }
     string ranr_context_buffer <- "";
     string ranr_fraction_buffer <- "";
 
@@ -62,7 +70,7 @@ global {
         // Snapshot inputs, not evolving populations/caches. Copy lists to detect in-place edits.
         // Rendering and icon size are intentionally adjustable while running.
         return ranr_record(["incremental_externality"::ranr_incremental_externality,"prediction_physical_clock"::ranr_prediction_physical_clock,"recovery_trace"::ranr_recovery_trace,
-            "enabled"::ranr_enabled,"method"::ranr_method,"case"::ranr_case,"collection_policy"::ranr_collection_policy,"road_direction_policy"::ranr_road_direction_policy,
+            "collection_schema"::"vinfast-collect-v2","enabled"::ranr_enabled,"method"::ranr_method,"case"::ranr_case,"collection_policy"::ranr_collection_policy,"road_direction_policy"::ranr_road_direction_policy,"agent_query_cache"::ranr_agent_query_cache,
             "seed"::float(seed),"rng"::rng,"master_seed"::ranr_master_seed,"mobility_seed"::mobility_master_seed,
             "step_seconds"::step,"coupled_physics"::ranr_coupled_physics,"physical_substep_seconds"::ranr_physical_substep,
             "decision_clock"::"world_tick","p2p_clock"::"world_tick_epoch","event_clock"::(ranr_coupled_physics ? "physical_boundary" : "world_tick"),"warmup_minutes"::ranr_warmup,"measure_minutes"::ranr_measure,"deadline_minutes"::ranr_deadline,
@@ -379,6 +387,8 @@ global {
         save "request_id,terminal_record,time_min,energy_kwh,waiting_min,travel_m,token,leg,station_sid,port_id,vehicle_id,soc,target_soc,intent_id,port_kw,ev_limit_kw\n" to: ranr_output+"/events.csv" format: "text";
         save "snapshot\n" to: ranr_output+"/calibration_snapshots.csv" format: "text";
         save "context\n" to: ranr_output+"/calibration_contexts.csv" format: "text";
+        save "response\n" to: ranr_output+"/driver_responses.csv" format: "text";
+        if charging_system_mode="mobile_robot" { save "event\n" to:ranr_output+"/robot_events.csv" format:"text"; }
         save "release_fraction,energy_fraction\n" to: ranr_output+"/calibration_fractions.csv" format: "text";
         save "request_id,at,reason,required_kwh,target_soc,soc\n" to:ranr_output+"/demand_energy_updates.csv" format:"text";
         do ranr_initialize_fleet;
@@ -390,6 +400,7 @@ global {
             "initial_private_cars"::length(car),"initial_private_evs"::length(private_ev),"initial_electric_taxis"::length(taxi_ev),
             "calibration_source"::ranr_calibration_source,"parameters"::ranr_parameters,
             "demand_mechanism"::"soc_activity_intents","rush_enabled"::have_rush,"rush_extra_percent"::rush_extra_percent,
+            "collection_schema"::"vinfast-collect-v2","collection_policy"::ranr_collection_policy,"road_direction_policy"::ranr_road_direction_policy,"agent_query_cache"::ranr_agent_query_cache,
             "fleet_identity"::string(ranr_fleet_config["identity"]),"charging_system_mode"::charging_system_mode,"charge_efficiency"::charge_efficiency,"ev_speed_kmh"::ranr_ev_speed,"car_speed_kmh"::ranr_car_speed,"compliance"::ranr_true_compliance,"defer_probability"::ranr_true_defer,"decline_probability"::ranr_true_decline,"abandon_after_minutes"::ranr_abandon_after,"objective_version"::ranr_objective_version,"observation_version"::ranr_observation_version,
             "temperature"::ranr_temperature,"p2p_interval"::ranr_broadcast_period,"min_send_seconds"::(60.0*ranr_min_send),"stabilization"::ranr_stabilization,"behavior_case"::ranr_behavior_case,"objective_config_hash"::ranr_objective_config_hash,
             "delay_minutes"::ranr_delay,"packet_loss"::ranr_loss,"duplicate_probability"::ranr_duplicate_probability,"partition_begin"::ranr_partition_begin,"partition_end"::ranr_partition_end,"station_events"::ranr_station_events_file];
@@ -531,8 +542,9 @@ global {
         if participate { ranr_total_recommendations <- ranr_total_recommendations+1; }
         list<float> travel <- list<float>(request["travel"]); int recommended <- int(result["selected"]); int chosen <- -1;
         float outside_draw <- ranr_uniform(211,ev.ranr_demand_key,ev.ranr_leg);
+        bool followed_offer <- false;
         if outside_draw>=ranr_true_defer+ranr_true_decline {
-            if recommended>=0 and ranr_uniform(212,ev.ranr_demand_key,ev.ranr_leg)<ranr_driver_compliance(ev,request) { chosen <- recommended; }
+            if recommended>=0 and ranr_uniform(212,ev.ranr_demand_key,ev.ranr_leg)<ranr_driver_compliance(ev,request) { chosen <- recommended; followed_offer <- true; }
             else {
                 list<float> preference_logits <- []; list<int> feasible <- [];
                 loop sid from: 0 to: length(travel)-1 {
@@ -540,6 +552,15 @@ global {
                 }
                 if !empty(feasible) { chosen <- feasible[ranr_categorical(ranr_softmax(preference_logits),ranr_uniform(214,ev.ranr_demand_key,0))]; }
             }
+        }
+        if ranr_calibrating {
+            string response_status <- outside_draw<ranr_true_defer ? "voluntary_deferred" : (outside_draw<ranr_true_defer+ranr_true_decline ? "declined" : (chosen<0 ? "no_feasible_station" : (followed_offer ? "followed_offer" : "alternative_choice")));
+            map<string,unknown> response <- ["request_id"::ev.request_id,"demand_key"::ev.ranr_demand_key,"leg"::ev.ranr_leg,"at"::at,"vehicle_id"::ev.mobility_id,
+                "recommended"::recommended,"chosen"::chosen,"participating"::participate,"followed_offer"::followed_offer,
+                "destination_matches_offer"::(recommended>=0 and chosen=recommended),"response_status"::response_status,
+                "outside_draw"::outside_draw,"compliance_probability"::ranr_driver_compliance(ev,request),"defer_probability"::ranr_true_defer,"decline_probability"::ranr_true_decline,
+                "collection_policy"::ranr_collection_policy,"charging_system_mode"::charging_system_mode];
+            ranr_driver_response_buffer <- ranr_driver_response_buffer+'"'+replace(to_json(response),'"','""')+'"\n';
         }
         map<string,unknown> updated_demand <- ranr_demands[ev.request_id];
         updated_demand["route_energy_feasible"] <- sum(ranr_base(travel))>0.0;
@@ -572,7 +593,7 @@ global {
             ranr_recommendation_buffer <- ranr_recommendation_buffer+ev.request_id+","+at+","+issuer+","+recommended+","+chosen+",\""+to_json(result["weights"])+"\",\""+to_json(probability)+"\",\""+replace(to_json(result["estimates"]),'"','""')+"\","+entropy+",\""+to_json("state" in result.keys ? result["state"] : [])+"\",\""+to_json("costs" in result.keys ? result["costs"] : [])+"\","+ev.ranr_token+",\""+to_json("raw_features" in result.keys ? result["raw_features"] : [])+"\",\""+to_json("normalized_features" in result.keys ? result["normalized_features"] : [])+"\"\n";
         }
         if ranr_calibrating and at>=ranr_warmup and at<ranr_warmup+ranr_measure {
-            map<string,unknown> context <- ["request_id"::ev.request_id,"token"::ev.ranr_token,"leg"::ev.ranr_leg,"vehicle_id"::ev.mobility_id,"intent_id"::ev.charging_intent_id,"kind"::ev.ranr_vehicle_kind,"chosen"::chosen,"issuer"::issuer,"travel"::travel,"energy"::(chosen>=0 ? ev.requested_energy : request["energy"]),"energy_by_station"::request["energy_by_station"],"max_kw"::request["max_kw"],"capacity"::request["capacity"],"soc"::request["soc"],"vehicle_model"::request["vehicle_model"],"participating"::participate,"recommended"::recommended,"context"::ev.ranr_vehicle_kind,"at"::at,"origin"::request["origin"],"distances"::request["distances"],"connector_distance_m"::request["connector_distance_m"],"collection_policy"::ranr_collection_policy,"road_direction_policy"::ranr_road_direction_policy];
+            map<string,unknown> context <- ["request_id"::ev.request_id,"token"::ev.ranr_token,"leg"::ev.ranr_leg,"vehicle_id"::ev.mobility_id,"intent_id"::ev.charging_intent_id,"kind"::ev.ranr_vehicle_kind,"chosen"::chosen,"issuer"::issuer,"travel"::travel,"energy"::(chosen>=0 ? ev.requested_energy : request["energy"]),"energy_by_station"::request["energy_by_station"],"max_kw"::request["max_kw"],"capacity"::request["capacity"],"soc"::request["soc"],"vehicle_model"::request["vehicle_model"],"participating"::participate,"recommended"::recommended,"context"::ev.ranr_vehicle_kind,"at"::at,"origin"::request["origin"],"distances"::request["distances"],"connector_distance_m"::request["connector_distance_m"],"collection_policy"::ranr_collection_policy,"road_direction_policy"::ranr_road_direction_policy,"unavailable_sids"::copy(ev.ranr_unavailable_sids)];
             ranr_context_buffer <- ranr_context_buffer+'"'+replace(to_json(context),'"','""')+'"\n';
         }
 
@@ -629,6 +650,8 @@ global {
         ranr_terminal_events <- [];
     }
     action ranr_flush {
+        if ranr_robot_event_buffer!="" { save ranr_robot_event_buffer to:ranr_output+"/robot_events.csv" format:"text" rewrite:false; ranr_robot_event_buffer <- ""; }
+        if ranr_driver_response_buffer!="" { save ranr_driver_response_buffer to:ranr_output+"/driver_responses.csv" format:"text" rewrite:false; ranr_driver_response_buffer <- ""; }
         do ranr_flush_fleet;
         if ranr_recommendation_buffer!="" { save ranr_recommendation_buffer to: ranr_output+"/recommendations.csv" format:"text" rewrite:false; ranr_recommendation_buffer <- ""; }
         if ranr_message_buffer!="" { save ranr_message_buffer to: ranr_output+"/messages.csv" format:"text" rewrite:false; ranr_message_buffer <- ""; }

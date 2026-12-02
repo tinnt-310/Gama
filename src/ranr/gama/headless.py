@@ -53,6 +53,7 @@ class RunConfig:
     calibrating: bool = False
     collection_policy: str = "legacy_randomized"
     road_direction_policy: str = "osm_oneway"
+    agent_query_cache: bool = False
     charging_system_mode: str = "fixed_station"
     fleet_identity: str = ENVIRONMENT["fleet_identity"]
     charge_efficiency: float = ENVIRONMENT["charge_efficiency"]
@@ -80,6 +81,8 @@ class RunConfig:
     timeout_seconds: float | None = 21600
 
     def __post_init__(self):
+        if type(self.agent_query_cache) is not bool:
+            raise ValueError("agent_query_cache must be boolean")
         if self.collection_policy not in {"legacy_randomized", "shortest_path"}:
             raise ValueError("Unknown collection_policy")
         if self.collection_policy == "shortest_path" and not self.calibrating:
@@ -489,6 +492,62 @@ def last_simulation_minute(folder: Path) -> float | None:
     return observed
 
 
+def native_parameter_values(config: RunConfig, folder: Path, run_id: str) -> dict:
+    """One XML binding used by strict episodes and registered prefix benchmarks."""
+    values = {
+        "ranr_gui_preview": False,
+        "ranr_temperature": config.temperature,
+        "ranr_broadcast_period": config.p2p_interval,
+        "ranr_min_send": config.min_send_seconds/60.0,
+        "ranr_delay": config.delay_minutes,
+        "ranr_loss": config.packet_loss,
+        "ranr_duplicate_probability": config.duplicate_probability,
+        "ranr_partition_begin": config.partition_begin,
+        "ranr_partition_end": config.partition_end,
+        "ranr_behavior_case": config.behavior_case,
+        "ranr_stabilization": config.stabilization,
+        "ranr_objective_config_hash": config.objective_config_hash,
+        "ranr_station_events_file": str(folder/"station_events.json") if config.station_events else "",
+        "ranr_method": config.method,
+        "ranr_case": config.case,
+        "ranr_run_id": run_id,
+        "ranr_output": str(folder),
+        "ranr_parameter_file": str(folder / "candidate.json"),
+        "ranr_calibration_file": (
+            str(folder / "calibration.json") if config.calibration else ""
+        ),
+        "ranr_development": config.development,
+        "ranr_trace": config.trace,
+        "ranr_render": config.render,
+        "ranr_true_compliance": config.compliance,
+        "ranr_true_defer": config.defer_probability,
+        "ranr_true_decline": config.decline_probability,
+        "ranr_abandon_after": config.abandon_after_minutes,
+        "ranr_calibrating": config.calibrating,
+        "ranr_collection_policy": config.collection_policy,
+        "ranr_road_direction_policy": config.road_direction_policy,
+        "ranr_agent_query_cache": config.agent_query_cache,
+        "ranr_samples": config.samples,
+        "ranr_warmup": config.warmup_minutes,
+        "ranr_measure": config.measure_minutes,
+        "ranr_deadline": config.deadline_minutes,
+        "cars": config.background_cars,
+        "privates": config.private_evs,
+        "taxis": config.electric_taxis,
+        "charging_system_mode": config.charging_system_mode,
+        "have_rush": config.rush_enabled,
+        "rush_extra_percent": config.rush_extra_percent,
+        "ranr_coupled_physics": config.coupled_physics,
+        "ranr_physical_substep": config.physical_substep_seconds,
+        "ranr_prediction_physical_clock": config.prediction_physical_clock,
+        "step": config.step_seconds,
+        "initial_hour": config.initial_hour,
+        "ranr_ev_speed": config.ev_speed_kmh,
+        "ranr_car_speed": config.car_speed_kmh,
+    }
+    return values
+
+
 def run(
     config: RunConfig,
     parameters: list[float],
@@ -609,56 +668,7 @@ def run(
             sim.find("Outputs").clear()
             p = sim.find("Parameters")
             p.clear()
-            values = {
-                "ranr_gui_preview": False,
-                "ranr_temperature": config.temperature,
-                "ranr_broadcast_period": config.p2p_interval,
-                "ranr_min_send": config.min_send_seconds/60.0,
-                "ranr_delay": config.delay_minutes,
-                "ranr_loss": config.packet_loss,
-                "ranr_duplicate_probability": config.duplicate_probability,
-                "ranr_partition_begin": config.partition_begin,
-                "ranr_partition_end": config.partition_end,
-                "ranr_behavior_case": config.behavior_case,
-                "ranr_stabilization": config.stabilization,
-                "ranr_objective_config_hash": config.objective_config_hash,
-                "ranr_station_events_file": str(folder/"station_events.json") if config.station_events else "",
-                "ranr_method": config.method,
-                "ranr_case": config.case,
-                "ranr_run_id": run_id,
-                "ranr_output": str(folder),
-                "ranr_parameter_file": str(folder / "candidate.json"),
-                "ranr_calibration_file": (
-                    str(folder / "calibration.json") if config.calibration else ""
-                ),
-                "ranr_development": config.development,
-                "ranr_trace": config.trace,
-                "ranr_render": config.render,
-                "ranr_true_compliance": config.compliance,
-                "ranr_true_defer": config.defer_probability,
-                "ranr_true_decline": config.decline_probability,
-                "ranr_abandon_after": config.abandon_after_minutes,
-                "ranr_calibrating": config.calibrating,
-                "ranr_collection_policy": config.collection_policy,
-                "ranr_road_direction_policy": config.road_direction_policy,
-                "ranr_samples": config.samples,
-                "ranr_warmup": config.warmup_minutes,
-                "ranr_measure": config.measure_minutes,
-                "ranr_deadline": config.deadline_minutes,
-                "cars": config.background_cars,
-                "privates": config.private_evs,
-                "taxis": config.electric_taxis,
-                "charging_system_mode": config.charging_system_mode,
-                "have_rush": config.rush_enabled,
-                "rush_extra_percent": config.rush_extra_percent,
-                "ranr_coupled_physics": config.coupled_physics,
-                "ranr_physical_substep": config.physical_substep_seconds,
-                "ranr_prediction_physical_clock": config.prediction_physical_clock,
-                "step": config.step_seconds,
-                "initial_hour": config.initial_hour,
-                "ranr_ev_speed": config.ev_speed_kmh,
-                "ranr_car_speed": config.car_speed_kmh,
-            }
+            values = native_parameter_values(config, folder, run_id)
             for name, value in values.items():
                 kind = (
                     "BOOLEAN"

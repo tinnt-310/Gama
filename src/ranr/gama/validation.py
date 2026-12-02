@@ -233,7 +233,7 @@ def validate_suite(compile_models=True,workers=2):
             "models/tests/RanrEnergyTests.gaml", "ranr_energy", 240, "RANR_SOC_ACTIVITY_PASS",
             {"fixture_mode": ("STRING", mode),
              "ranr_measure": ("FLOAT", 1.0 if mode == "drain" else 240.0),
-             "consumption_kwh_km": ("FLOAT", 1.0 if mode.startswith("long_") else 0.18),
+             "fixture_consumption_kwh_km": ("FLOAT", 1.0 if mode.startswith("long_") else -1.0),
              "ranr_true_defer": ("FLOAT", 1.0 if mode == "retry" else 0.0),
              "ranr_output": ("STRING", str(OUTPUT / "validation_runs" / f"{time.time_ns()}_energy_{mode}"))},
         )

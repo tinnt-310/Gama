@@ -5,7 +5,8 @@ global {
  string fixture_output <- "";
  init {
   ranr_done <- true;
-  assert ranr_shortest_feasible([],[])=-1;
+  list<float> empty_candidates <- [];
+  assert ranr_shortest_feasible(empty_candidates,empty_candidates)=-1;
   assert ranr_shortest_feasible([100.0,200.0],[10.0,1.0])=0;
   assert ranr_shortest_feasible([100.0,200.0],[-1.0,1.0])=1;
   assert ranr_shortest_feasible([100.0,100.0],[1.0,1.0])=0;

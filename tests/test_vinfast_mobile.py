@@ -29,6 +29,35 @@ def bridge(tmp_path_factory):
 def one_robot(**override):
     return {**station_config('cs_1'),'robots':1,'docks':1,'parking':4,**override}
 
+
+def test_individual_robot_ledgers_and_motion_events_are_independently_consistent(bridge):
+    config=one_robot(capacity_kwh=20)
+    state,=bridge(['I','J,a,0.125,10,24,1e100','J,b,0.126,10,24,1e100','A,50000','S'],config)
+    validate_robot_state(state)
+    assert all(j['status']=='completed' for j in state['jobs'])
+    robot=state['robots'][0]
+    assert math.isclose(robot['ev_kwh'],20.,abs_tol=1e-8) and robot['grid_kwh']>0 and robot['movement_m']>0
+    events=state['events'];checked=0
+    assert all(float.fromhex(e['at_seconds_hex'])==e['at'] for e in events)
+    for index,event in enumerate(events):
+        if event['type']!='movement_started':continue
+        arrival=next(e for e in events[index+1:] if e['robot']==event['robot'] and e['type'] in ('arrived_at_ev','arrived_at_dock'))
+        assert abs(arrival['at']-event['at']-event['remaining_distance_m']/config['speed_mps'])<1e-8
+        assert math.isclose(arrival['x_m'],event['target_x_m'],abs_tol=1e-8)
+        assert math.isclose(arrival['y_m'],event['target_y_m'],abs_tol=1e-8)
+        checked+=1
+    assert checked>=3
+    robot['grid_kwh']+=.1
+    with pytest.raises(ValueError,match='telemetry'):validate_robot_state(state)
+
+
+def test_dock_wait_is_recorded_per_robot_without_resource_overlap(bridge):
+    config=one_robot(robots=3,docks=1,initial_soc=.11,parking=5)
+    state,=bridge(['I','J,a,0.125,5,24,1e100','J,b,0.126,5,24,1e100','J,c,0.127,5,24,1e100','A,50000','S'],config)
+    validate_robot_state(state)
+    assert sum(r.get('dock_wait_seconds',0) for r in state['robots'])>0
+    assert all(e['dock']<0 for e in state['events'] if e['robot_state']=='CHARGING_EV')
+
 def test_registry():
     assert validate_registry()==dict(stations=11,robots=113,docks=93,parking=2008)
 

@@ -7,12 +7,21 @@ import sys
 import tempfile
 from ranr.paths import ROOT
 
+def jvm_flags(environment):
+    heap = int(environment.get("RANR_JAVA_HEAP_MIB", "2048"))
+    initial = int(environment.get("RANR_JAVA_INITIAL_HEAP_MIB", "128"))
+    if not 512 <= heap <= 24576 or not 128 <= initial <= heap:
+        raise ValueError("Invalid JVM initial/maximum heap")
+    collectors = {"default": [], "serial": ["-XX:+UseSerialGC"], "g1": ["-XX:+UseG1GC"], "parallel": ["-XX:+UseParallelGC"]}
+    collector = environment.get("RANR_JAVA_GC", "default")
+    if collector not in collectors:
+        raise ValueError("Unsupported RANR_JAVA_GC")
+    return [f"-Xms{initial}m", f"-Xmx{heap}m", *collectors[collector]]
+
 
 def run(args):
     installation = Path(os.environ.get("GAMA_HOME", "/opt/gama-platform")).resolve()
-    heap = int(os.environ.get("RANR_JAVA_HEAP_MIB", "2048"))
-    if not 512 <= heap <= 24576:
-        raise ValueError("RANR_JAVA_HEAP_MIB must be between 512 and 24576")
+    flags = jvm_flags(os.environ)
     with tempfile.TemporaryDirectory(prefix="evstation-gama-") as tmp:
         base = Path(tmp)
         configuration = base / "configuration"
@@ -84,8 +93,7 @@ def run(args):
             application = "evstation.tools.check"
         cmd = [
             str(installation / "jdk/bin/java"),
-            "-Xms128m",
-            f"-Xmx{heap}m",
+            *flags,
             "-Djava.awt.headless=true",
             f"-Djava.util.prefs.userRoot={base}/prefs",
             f"-Djava.util.prefs.systemRoot={base}/systemprefs",

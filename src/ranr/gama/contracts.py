@@ -478,7 +478,7 @@ def validate_configuration(actual, config):
     if (type(prediction_clock) is not bool or type(actual_prediction_clock) is not bool
             or actual_prediction_clock != prediction_clock):
         raise ValueError('Prediction physical clock identity mismatch')
-    for name, default in (("collection_policy", "legacy_randomized"), ("road_direction_policy", "legacy_bidirectional")):
+    for name, default in (("collection_policy", "legacy_randomized"), ("road_direction_policy", "legacy_bidirectional"), ("agent_query_cache", False)):
         if actual.get(name, default) != config.get(name, default):
             raise ValueError(name + " identity mismatch")
     coupled_clock = config.get('coupled_physics', False)

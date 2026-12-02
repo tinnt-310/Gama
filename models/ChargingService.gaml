@@ -4,7 +4,9 @@ import "ranr/Policy.gaml"
 global {
     float reference_power_kw <- 60.0;
     float reference_efficiency <- 0.9;
-    list<elecar> ev_population -> agents of_generic_species elecar;
+    list<elecar> ranr_live_ev_population { return agents of_generic_species elecar; }
+    list<elecar> ev_population -> ranr_live_ev_population;
+    action ranr_collect_robot_event(map<string,unknown> data) {}
     list<map> session_events <- [];
     map<string,bool> terminal_session_ids <- [];
     bool ranr_allow_mobility(elecar ev) { return true; } // Fleet supplies the energy guard.
@@ -96,7 +98,19 @@ species charging_station parent:ranr_station_agent {
         robot_state <- ranr_kernel_robot(["action"::"initialize","config"::robot_config,"at"::0.0]);
         do ranr_robot_visualize;
     }
+    int ranr_robot_event_sequence <- 0;
+    action ranr_record_robot_events {
+        if !ranr_calibrating { return nil; }
+        list<map<string,unknown>> transitions <- robot_state["events"];
+        loop transition over:transitions {
+            map<string,unknown> data <- world.ranr_record(transition);
+            data["sid"] <- ranr_sid; data["station_name"] <- name;
+            data["sequence"] <- ranr_robot_event_sequence; ranr_robot_event_sequence <- ranr_robot_event_sequence+1;
+            ask world { do ranr_collect_robot_event(data); }
+        }
+    }
     action ranr_robot_sync {
+        do ranr_record_robot_events;
         list<map<string,unknown>> rows <- robot_state["jobs"];
         loop row over:rows {
             string identity <- string(row["id"]);
@@ -315,6 +329,7 @@ species charging_station parent:ranr_station_agent {
         if charging_system_mode="mobile_robot" {
             remove key:ev.request_id from:robot_owners; robot_sleeping <- false;
             robot_state <- ranr_kernel_robot(["action"::"cancel","state"::robot_state,"id"::ev.request_id,"until"::float(robot_state["clock"])]);
+            do ranr_record_robot_events;
             ev.ranr_robot_hold_until <- ranr_event_minutes+float(robot_config["disconnect_seconds"])/60.0;
         }
         remove ev from: waiting_queue;
@@ -425,7 +440,11 @@ species charging_station parent:ranr_station_agent {
                     float observed <- max(0.0,min(until_seconds,(ranr_warmup+ranr_measure)*60.0)-max(before,ranr_warmup*60.0));
                     float idle <- "other_seconds" in robot_state.keys ? float(robot_state["other_seconds"]) : 0.0;
                     list<map<string,unknown>> robots <- robot_state["robots"];
-                    loop robot over:robots { idle <- idle+observed; }
+                    loop robot over:robots {
+                        idle <- idle+observed;
+                        robot["other_seconds"] <- ("other_seconds" in robot.keys ? float(robot["other_seconds"]) : 0.0)+observed;
+                        robot["lifetime_other_seconds"] <- ("lifetime_other_seconds" in robot.keys ? float(robot["lifetime_other_seconds"]) : 0.0)+until_seconds-before;
+                    }
                     robot_state["other_seconds"] <- idle;
                 }
                 robot_state["clock"] <- until_seconds; robot_state["events"] <- [];
