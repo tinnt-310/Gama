@@ -329,6 +329,9 @@ global {
 }
 
 experiment "Run me" type: gui{
+    parameter "Collect recommendation policy" category:"Collection" var:ranr_collection_policy among:["legacy_randomized","shortest_path"];
+    parameter "Road direction policy (restart required)" category:"Research design" var:ranr_road_direction_policy among:["osm_oneway","legacy_bidirectional"];
+    parameter "Population query cache (experimental)" category:"Research design" var:ranr_agent_query_cache;
     parameter "Experimental coupled physics (not canonical)" category:"Research clock" var:ranr_coupled_physics;
     parameter "Maximum physical substep seconds" category:"Research clock" var:ranr_physical_substep;
     parameter "Continuous time prediction (P01; restart required)" category:"Research clock" var:ranr_prediction_physical_clock;
