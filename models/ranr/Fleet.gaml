@@ -69,6 +69,9 @@ global {
         cars <- int(config["background_cars"]); privates <- int(config["private_evs"]); taxis <- int(config["electric_taxis"]);
         ranr_warmup <- float(config["warmup_minutes"]); ranr_measure <- float(config["measure_minutes"]); ranr_deadline <- float(config["deadline_minutes"]);
         step <- float(config["step_seconds"]); initial_hour <- float(config["initial_hour"]); schedule_start_hour <- initial_hour;
+        ranr_coupled_physics <- bool(config["coupled_physics"]);
+        ranr_physical_substep <- float(config["physical_substep_seconds"]);
+        ranr_prediction_physical_clock <- bool(config["prediction_physical_clock"]);
         charge_efficiency <- float(ranr_environment["charge_efficiency"]);
         ranr_samples <- int(config["samples"]);
         have_rush <- bool(config["rush_enabled"]); rush_extra_percent <- float(config["rush_extra_percent"]);

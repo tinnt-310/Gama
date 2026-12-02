@@ -1,0 +1,29 @@
+CHẠY PROJECT TRỰC TIẾP TRONG GAMA
+
+1. Đóng cửa sổ GAMA cũ để giải phóng workspace (không cần dừng job headless).
+2. Mở bằng biểu tượng GAMA RANR trên Desktop hoặc chạy MO_GAMA_RANR.sh.
+   Launcher này nạp plugin robot của chính project, không sửa cài đặt /opt/GAMA.
+3. Trong Navigator, chọn project Nha Trang CSs planning và nhấn F5 để Refresh.
+4. Mở models/main.gaml. Các experiment có sẵn:
+   - Run robot - 20 min: robot, Shortest Path, toàn bộ 4.700 xe thường trú.
+   - Run fixed station - 20 min: cùng cấu hình, trạm cố định.
+   - Run me: tùy chỉnh; Energy > Charging System chọn loại hạ tầng.
+   - Collect training data: thu dài 4.320 phút; chọn mode và calibration seed.
+5. Chọn experiment chạy thử, đợi Simulation ready rồi bấm nút Play màu xanh.
+   Thời lượng 20 phút là thời gian mô phỏng. Bấm Pause để tạm dừng.
+6. Xem Monitors > Results directory để mở thư mục kết quả. Chạy thử lưu tại
+   outputs/gama_ranr/manual_trials/<mode>/<run_id> của project.
+   Các CSV gồm driver_responses, calibration_contexts, vehicles, events;
+   robot có thêm robot_events.csv. Đóng experiment rồi mở lại cho lượt mới.
+   Khi Reload, đặt Run ID = gui và thư mục Output mới để tránh ghi đè lượt cũ.
+
+Mỗi run ngắn gồm 0 phút warm-up, 10 phút đo, 10 phút drain. Dữ liệu này chỉ để
+thao tác thử, không cấp fitness/calibration acceptance và không thay dữ liệu train.
+Driver vẫn có tuân thủ, chọn khác, hoãn và từ chối theo xác suất cấu hình.
+Robot dùng layout mô phỏng tổng hợp tại trạm; ThreeFloor không bị chỉnh sửa.
+
+Collect training data dùng cấu hình riêng: 360 phút warm-up, 3.600 phút đo,
+360 phút drain, world step 60 giây và physical substep 1 giây. Chỉ chọn khi muốn
+chạy thu dài; không cần thao tác này để xem robot. Dữ liệu hai mode tách riêng.
+Nút Validate and build calibration yêu cầu ba collection tương thích đủ seed
+800001, 800002, 800003 trong cùng mode; không tự cấp scientific acceptance.

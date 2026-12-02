@@ -561,3 +561,33 @@ experiment "Collect training data" type:gui parent:"Run me" {
     }
 }
 
+
+
+// Manual development trials: same full fleet and driver behaviour, short horizon.
+// These outputs are not registered three-day calibration or accepted fitness.
+experiment "Run robot - 20 min" type:gui parent:"Run me" {
+    float seed <- 800001.0;
+    parameter "Charging System (restart required)" var:charging_system_mode <- "mobile_robot" among:["fixed_station","mobile_robot"];
+    parameter "Development mode (untrained)" var:ranr_development <- true;
+    parameter "Auto GUI preview when no trained model (restart required)" var:ranr_gui_preview <- false;
+    parameter "Calibration collection" var:ranr_calibrating <- true;
+    parameter "Collect recommendation policy" var:ranr_collection_policy <- "shortest_path" among:["legacy_randomized","shortest_path"];
+    parameter "Experimental coupled physics (not canonical)" var:ranr_coupled_physics <- true;
+    parameter "Maximum physical substep seconds" var:ranr_physical_substep <- 1.0;
+    parameter "Continuous time prediction (P01; restart required)" var:ranr_prediction_physical_clock <- true;
+    parameter "Warmup minutes" var:ranr_warmup <- 0.0;
+    parameter "Measurement minutes" var:ranr_measure <- 10.0;
+    parameter "Deadline minutes" var:ranr_deadline <- 10.0;
+    parameter "Seconds per cycle (60 = 1 min / 600 = 10 min; restart required)" var:step <- 60.0;
+    parameter "Monte Carlo samples" var:ranr_samples <- 4;
+    parameter "GAMA trained parameter file" var:ranr_parameter_file <- "";
+    parameter "Train calibration file" var:ranr_calibration_file <- "";
+    parameter "Record full trace" var:ranr_trace <- true;
+    parameter "Render displays" var:ranr_render <- true;
+    parameter "Output directory" var:ranr_output <- "../outputs/gama_ranr/manual_trials/mobile_robot";
+}
+
+experiment "Run fixed station - 20 min" type:gui parent:"Run robot - 20 min" {
+    parameter "Charging System (restart required)" var:charging_system_mode <- "fixed_station" among:["fixed_station","mobile_robot"];
+    parameter "Output directory" var:ranr_output <- "../outputs/gama_ranr/manual_trials/fixed_station";
+}

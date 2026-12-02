@@ -8,3 +8,6 @@ models/outputs/
 build/
 dist/
 .ruff_cache/
+
+# Local GAMA GUI workspace, OSGi cache and logs
+.gama_gui/

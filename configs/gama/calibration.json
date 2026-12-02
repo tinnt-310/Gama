@@ -39,10 +39,13 @@
   "stabilization": "off",
   "station_events": "",
   "calibration": "",
-  "timeout_seconds": 28800,
+  "timeout_seconds": null,
   "objective_config_hash": "0b32b80393e5e0304be5fc512f2ae6f36208ab0817954c697fb804ffd5f0fea8",
   "charging_system_mode": "fixed_station",
   "fleet_identity": "vinfast-heterogeneous-v1",
   "collection_policy": "shortest_path",
-  "road_direction_policy": "osm_oneway"
+  "road_direction_policy": "osm_oneway",
+  "coupled_physics": true,
+  "physical_substep_seconds": 1.0,
+  "prediction_physical_clock": true
 }
