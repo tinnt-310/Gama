@@ -3,6 +3,8 @@ from pathlib import Path
 import argparse
 import os
 import subprocess
+import shutil
+import time
 import sys
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -57,12 +59,46 @@ def gui_environment():
     return env
 
 
+
+def install_desktop_entries(applications=None, desktop=None):
+    """Override this user's GAMA icons, leaving the shared installation intact."""
+    applications = Path(applications) if applications else Path.home() / ".local/share/applications"
+    desktop = Path(desktop) if desktop else Path.home() / "Desktop"
+    backups = ROOT / ".gama_gui/desktop_backups" / str(time.time_ns())
+    backups.mkdir(parents=True)
+    launcher = str(ROOT / "MO_GAMA_RANR.sh")
+    if any(c in launcher for c in ('"', '\n', '\r', '%', '`', '$', '\\')):
+        raise ValueError("Unsupported desktop launcher path")
+    common = ('[Desktop Entry]\nVersion=1.0\nType=Application\n'
+        'Exec="' + launcher + '" %u\nPath=' + str(ROOT) + '\n'
+        'Icon=/opt/gama-platform/icon.xpm\nTerminal=false\nStartupWMClass=Gama\n')
+    entries = {
+        applications / "gama-platform.desktop": common + 'Name=Gama Platform\nCategories=Education;Science;\n',
+        applications / "gama-ranr.desktop": common + 'Name=GAMA RANR\nCategories=Education;Science;\n',
+        applications / "_opt_gama-platform_.desktop": common + 'Name=Gama\nNoDisplay=true\nMimeType=x-scheme-handler/eclipse+command;\n',
+        desktop / "GAMA_RANR.desktop": common + 'Name=GAMA RANR\nCategories=Education;Science;\n',
+    }
+    for number, (path, content) in enumerate(entries.items()):
+        path.parent.mkdir(parents=True, exist_ok=True)
+        if path.exists():
+            shutil.copy2(path, backups / (str(number) + "_" + path.name))
+        path.write_text(content)
+        path.chmod(0o755)
+    return [str(path) for path in entries]
+
+
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--workspace", type=Path)
     parser.add_argument("--prepare-only", action="store_true")
+    parser.add_argument("--install-desktop-entries", action="store_true")
+    parser.add_argument("resources", nargs="*", help="Forward GAMA file/URI arguments unchanged")
     args = parser.parse_args()
+    if args.install_desktop_entries:
+        for path in install_desktop_entries():
+            print("Updated GAMA desktop entry: " + path)
     command = prepare(args.workspace)
+    command.extend(args.resources)
     if args.prepare_only:
         print("GUI configuration and native bundle verified; GAMA was not opened.")
         return 0
