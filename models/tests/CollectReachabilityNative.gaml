@@ -10,6 +10,7 @@ global {
   create intersection with:[location::{100,0}];
   create intersection with:[location::{200,0}];
   create road with:[shape::polyline([{0,0},{100,0}])];
+  access_intersections <- list(intersection);
   road_network <- as_driving_graph(list(road),intersection) with_shortest_path_algorithm "Dijkstra";
   create charging_station with:[location::intersection[1].location,closest_intersection::intersection[1],ranr_sid::0];
   create charging_station with:[location::intersection[2].location,closest_intersection::intersection[2],ranr_sid::1];
