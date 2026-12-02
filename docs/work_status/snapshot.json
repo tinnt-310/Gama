@@ -1,0 +1,123 @@
+{
+  "kind": "canonical_gama_project_v1",
+  "status": "ENGINEERING_VERIFIED",
+  "checkout": "/home/tinnt/Gama_Workspace/Nha Trang CSs planning",
+  "source_commit": "43d58eaf3f8384b1fc04dc9e919f26ca0d85e070",
+  "scientific_acceptance": false,
+  "dependencies": [
+    {
+      "path": "/home/tinnt/Vinuni/research/ranr-gama-gui-integration-20261202/unified_changes/matrix_final/RECEIPT.json",
+      "sha256": "28887ee8760ed3f157d686d455cba8adf9a6876995705ccddf6c99d4b32481f7"
+    },
+    {
+      "path": "/home/tinnt/Vinuni/research/ranr-gama-gui-integration-20261202/unified_changes/native_regression_final/RECEIPT.json",
+      "sha256": "40769c7280a0cc4bc499896ed88ba734df3e6906dfdff150aa80d8574c0059de"
+    },
+    {
+      "path": "/home/tinnt/Vinuni/research/ranr-gama-gui-integration-20261202/unified_changes/full_native_final/EXECUTION_RECEIPT.json",
+      "sha256": "636c01e73124525ae97150656e0733266247f0c531c29ba207fff9ee10722e3c"
+    },
+    {
+      "path": "/home/tinnt/Vinuni/research/ranr-gama-gui-integration-20261202/unified_changes/GUI_RELEASE_RECEIPT.json",
+      "sha256": "1fd66f4df49669e9fbd25d840cd95c7d4022d221457a430bc24915d4560c2ec2"
+    },
+    {
+      "path": "/home/tinnt/Vinuni/research/ranr-gama-gui-integration-20261202/unified_changes/GUI_RELEASE_LOCKED_CONTROLS.json",
+      "sha256": "54f86fa9bded743d43c5e17ccd7a1686961837dc41e2211c7630d8f27fb9ff89"
+    },
+    {
+      "path": "/home/tinnt/Vinuni/research/ranr-gama-gui-integration-20261202/unified_changes/GUI_RELEASE_SCIENTIFIC_GUARD.json",
+      "sha256": "5346c933752c10c2beff248561d464ea700ebfda129865590e876c821220de3f"
+    },
+    {
+      "path": "/home/tinnt/Vinuni/research/ranr-gama-gui-integration-20261202/unified_changes/gui_headless_release/RECEIPT.json",
+      "sha256": "e3c376b2f3e592e8fb1d2d1f2f186fe2289b673e5fd088b89a2dded5a461e6e0"
+    },
+    {
+      "path": "/home/tinnt/Vinuni/research/ranr-gama-gui-integration-20261202/unified_changes/GUI_FINAL_EXECUTION.json",
+      "sha256": "994f396f1d9e17654179f0dce3ec2e5531e6919bcbe939a33c231e41ae9efb26"
+    },
+    {
+      "path": "/home/tinnt/Vinuni/research/ranr-gama-gui-integration-20261202/unified_changes/GUI_FINAL_PAIR_REPORT.json",
+      "sha256": "55595e8d5782767f300ca334f55b292e7722efd8907105024b765259c0f6f01b"
+    },
+    {
+      "path": "/home/tinnt/Vinuni/research/ranr-gama-gui-integration-20261202/unified_changes/frontend_diagnosis_v2/PARITY_REPORT.json",
+      "sha256": "2137c255e6ca73b503758f09e4553f7889975d8e1c96af6482fe222a9f8f56d2"
+    },
+    {
+      "path": "/home/tinnt/Vinuni/research/ranr-gama-gui-integration-20261202/unified_changes/CSV_SUCCESSOR_COMPATIBILITY.json",
+      "sha256": "54171d9afd83a8236a8f43b95084cde86ba1a7f14b786c5e8771b6fb015404c0"
+    },
+    {
+      "path": "/home/tinnt/Vinuni/research/ranr-gama-gui-integration-20261202/unified_changes/ELIGIBILITY_SUCCESSOR_COMPATIBILITY.json",
+      "sha256": "1130a399006a4a4f83d8237dc17822cf3bb1c473f444c7cd1bead03b12e3f3ee"
+    },
+    {
+      "path": "/home/tinnt/Vinuni/research/ranr-gama-gui-integration-20261202/unified_changes/mobile_collection_csv_recovery/RECEIPT.json",
+      "sha256": "4bb0ec0215ae2354a343b66150a3481c942239011862790f9cc19da57bba5923"
+    },
+    {
+      "path": "/home/tinnt/Vinuni/research/ranr-gama-gui-integration-20261202/unified_changes/cache_screen_current/RECEIPT.json",
+      "sha256": "491de771289f2d013c69cbe38a1c7fa5af366425dd0b9a8e33e233dfb66d5c96"
+    },
+    {
+      "path": "/home/tinnt/Vinuni/research/ranr-gama-gui-integration-20261202/unified_changes/publication_merge_review/REVIEW.json",
+      "sha256": "a896a90c510832c5f16039955b8881db8bddf5164aa0d636cb1b43df8dcd6911"
+    },
+    {
+      "path": "/home/tinnt/Vinuni/research/ranr-gama-gui-integration-20261202/unified_changes/SOURCE_FREEZE_RELEASE.json",
+      "sha256": "ba711d9d1e0b037480cee77c3f36d46b7cb2ae97bc427d5ede7073de5f2adf2a"
+    },
+    {
+      "path": "/home/tinnt/Vinuni/research/ranr-gama-gui-integration-20261202/unified_changes/PYTHON_RELEASE.log",
+      "sha256": "c6130b59258a7f6cf2d1c4afb08d0bceabfd19829077cc8c32a860841a0ab480"
+    },
+    {
+      "path": "/home/tinnt/Vinuni/research/ranr-gama-gui-integration-20261202/unified_changes/RELEASE_COMPILE.log",
+      "sha256": "7a821a15e90540eef75b437ab017756e146bebe3bd0c73f77562e8516070cfec"
+    },
+    {
+      "path": "/home/tinnt/Vinuni/research/ranr-gama-gui-integration-20261202/unified_changes/HISTORICAL_DATA_RECOVERY_SUMMARY.json",
+      "sha256": "f159820163982672319db9e47f242e2660741a943ff12705174b958103345b3c"
+    },
+    {
+      "path": "/home/tinnt/Vinuni/research/ranr-gama-gui-integration-20261202/unified_changes/profiles_final/ANALYSIS.json",
+      "sha256": "79672d26ab1f9093a6eeb91ff77f0eba08756a48d514ecc8bcc2baf8efbcbd44"
+    },
+    {
+      "path": "/home/tinnt/Vinuni/research/ranr-gama-gui-integration-20261202/unified_changes/ENGINEERING_INTEGRATION.json",
+      "sha256": "13a69d368ff38cc098b84f30326092d3e51907402a433e8f8a1ff25352d5806f"
+    }
+  ],
+  "verification_receipt": "/home/tinnt/Vinuni/research/ranr-gama-gui-integration-20261202/unified_changes/ENGINEERING_INTEGRATION.json",
+  "verification_summary": {
+    "GAML / Python": "COMPILE_PASS; 575 Python tests passed",
+    "Native configurations": "23 cases; 6 physical parity comparisons; 8 research-method bindings",
+    "Physical/event fixtures": "9 native fixtures passed",
+    "Full population": "4700 resident vehicles; 361 minutes per charging mode; physical/fitness checks passed",
+    "Actual GUI": "Run me / Collect on final source, matched GUI-headless physical files identical; prior Play/Pause/Reload checks retained",
+    "Historical Collect": "4320 minutes per mode on 9b00329; one train seed per mode; mobile CSV analysis recovered without rerun",
+    "Scientific acceptance": "Unresolved; no official training or held-out"
+  },
+  "historical_sources": [
+    {
+      "ref": "refs/heads/archive/calibration-verifier-becea64",
+      "commit": "becea64b9ce99ae072c76d7f41b5ed4c25b790c6"
+    },
+    {
+      "ref": "refs/heads/archive/calibration-verifier-9d467f7",
+      "commit": "9d467f7aae8ff4dae19224c61d9a5c8534274fee"
+    },
+    {
+      "ref": "refs/heads/archive/calibration-verifier-ea40fd6",
+      "commit": "ea40fd6a8f5b11e8aa05a01e06721626b8e6742b"
+    }
+  ],
+  "at": 1796227562.9550686,
+  "execution_source_commit": "43d58eaf3f8384b1fc04dc9e919f26ca0d85e070",
+  "source_branch": "feature/project-unified-20261202",
+  "registration_sha256": "ecbd2d47f1b65c7f081ca673e42ed80e6fa1173a31108408ac1a379ae422975d",
+  "official_training": false,
+  "held_out": false
+}
