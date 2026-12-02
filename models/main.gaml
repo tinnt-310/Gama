@@ -15,6 +15,8 @@ global {
 
     list<road> open_roads;
     float source_road_length <- 0.0;
+    map<string,unknown> ranr_raw_orientation <- json_file("../configs/gama/road_orientation.json").contents;
+    point ranr_projection_offset <- {0,0};
     map<rgb, string> legends <- [color_car::"Cars", color_road::"Roads", color_lake::"Rivers & Lakes", color_private::"Private EVs"];
     rgb color_car <- #red;
     rgb color_private <- #yellow;
@@ -99,12 +101,18 @@ global {
         // Load roads
         write "Simulation Start";
         create road from: roads_shape_file with:[osm_id::string(read("osm_id")),other_tags::string(read("other_tags"))];
+        map<string,map<string,unknown>> raw_ways <- ranr_raw_orientation["ways"];
         ask road {
-            ranr_road_direction <- ranr_road_direction_policy="osm_oneway" ? world.ranr_direction_from_tags(other_tags) : 0;
-            if ranr_road_direction=-1 { shape <- polyline(reverse(shape.points)); }
+            assert osm_id in raw_ways.keys;
+            map<string,unknown> raw_way <- raw_ways[osm_id];
+            // Explicit string(read(...)) strips outer quote characters in OSM tags.
+            // Preserve the parsed raw JSON string and source-derived direction.
+            other_tags <- raw_way["tags"];
+            ranr_road_direction <- ranr_road_direction_policy="osm_oneway" ? int(raw_way["direction"]) : 0;
         }
         source_road_length <- sum(list(road) collect each.shape.perimeter);
         do node_shared_road_vertices;
+        if ranr_road_direction_policy="osm_oneway" { do ranr_restore_source_orientations; }
         loop r over: copy(list(road)) where (each.ranr_road_direction=0) {
             create road with: (shape: polyline(reverse(r.shape.points)), name: r.name, type: r.type, chargeroad: r.chargeroad,osm_id:r.osm_id,other_tags:r.other_tags,ranr_road_direction:r.ranr_road_direction);
         }
@@ -265,7 +273,8 @@ global {
         }
         loop r over: source_roads {
             list<point> pts <- r.shape.points;
-            bool needs_split <- false;
+            bool closed_way <- length(pts)>2 and first(pts)=last(pts);
+            bool needs_split <- closed_way;
             if length(pts) > 2 {
                 loop vertex_index from: 1 to: length(pts) - 2 {
                     if occurrences[pts[vertex_index]] > 1 { needs_split <- true; }
@@ -276,13 +285,65 @@ global {
             loop vertex_index from: 1 to: length(pts) - 1 {
                 segment << pts[vertex_index];
                 if vertex_index = length(pts) - 1 or occurrences[pts[vertex_index]] > 1 {
-                    create road with: [shape::polyline(segment),type::r.type,chargeroad::r.chargeroad,osm_id::r.osm_id,other_tags::r.other_tags,ranr_road_direction::r.ranr_road_direction];
+                    list<list<point>> chunks <- [segment];
+                    if first(segment)=last(segment) {
+                        // GAMA normalizes a closed polyline as a ring, including
+                        // loops formed inside otherwise open source ways. Two
+                        // open pieces preserve order with one extra degree-2 node.
+                        list<point> tail <- [];
+                        loop k from:1 to:length(segment)-1 { tail << segment[k]; }
+                        chunks <- [[segment[0],segment[1]],tail];
+                    }
+                    loop chunk over:chunks {
+                        create road with: [shape::polyline(chunk),type::r.type,chargeroad::r.chargeroad,osm_id::r.osm_id,other_tags::r.other_tags,ranr_road_direction::r.ranr_road_direction];
+                    }
                     segment <- [pts[vertex_index]];
                 }
             }
             ask r { do die; }
         }
         assert abs(sum(list(road) collect each.shape.perimeter) - source_road_length) < 1e-5;
+    }
+
+    action ranr_restore_source_orientations {
+        assert int(ranr_raw_orientation["projected_epsg"])=32649 and int(ranr_raw_orientation["native_y_sign"])=-1;
+        map<string,map<string,unknown>> ways <- ranr_raw_orientation["ways"];
+        bool anchored <- false;
+        // Open source ways retain a measurable endpoint vector after translation.
+        // Establish the native map offset without assuming a world origin.
+        loop r over:list(road) where (each.ranr_road_direction!=0) {
+            list<list<float>> raw <- ways[r.osm_id]["points"];
+            list<point> native <- r.shape.points;
+            if first(raw)=last(raw) { continue; }
+            point begin <- {raw[0][0],-raw[0][1]};
+            point end <- {last(raw)[0],-last(raw)[1]};
+            point delta <- last(native)-first(native);
+            if (delta-(end-begin)) distance_to {0,0}<0.001 { ranr_projection_offset <- first(native)-begin; anchored <- true; }
+            else if (delta-(begin-end)) distance_to {0,0}<0.001 { ranr_projection_offset <- first(native)-end; anchored <- true; }
+            if anchored { break; }
+        }
+        assert anchored;
+        loop r over:list(road) where (each.ranr_road_direction!=0) {
+            list<list<float>> raw <- ways[r.osm_id]["points"];
+            list<point> expected <- raw collect ({each[0],-each[1]}+ranr_projection_offset);
+            if r.ranr_road_direction=-1 { expected <- reverse(expected); }
+            list<point> actual <- r.shape.points;
+            bool matched <- false;
+            assert length(actual)<=length(expected) and first(actual)!=last(actual);
+            loop start_index from:0 to:length(expected)-length(actual) {
+                bool forward <- true; bool backward <- true;
+                loop j from:0 to:length(actual)-1 {
+                    if actual[j] distance_to expected[start_index+j]>=0.001 { forward <- false; }
+                    if actual[length(actual)-1-j] distance_to expected[start_index+j]>=0.001 { backward <- false; }
+                }
+                if forward or backward {
+                    if backward and !forward { ask r { shape <- polyline(reverse(actual)); } }
+                    matched <- true; break;
+                }
+            }
+            assert matched;
+        }
+        assert abs(sum(list(road) collect each.shape.perimeter)-source_road_length)<1e-5;
     }
 
     action update_road (int scenario) {

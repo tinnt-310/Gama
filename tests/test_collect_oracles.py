@@ -57,3 +57,41 @@ def test_alternative_choice_can_match_offer_without_being_compliance():
 
 def test_nonfinite_response_does_not_pass_comparisons():
     with pytest.raises(ValueError,match='Nonfinite'):audit_driver_response({'outside_draw':math.nan},810001)
+
+
+def test_closed_oneway_normalization_cannot_reverse_source_segments(tmp_path):
+    import shapefile
+    from pyproj import Transformer
+    path=tmp_path/'closed_road';writer=shapefile.Writer(str(path));writer.field('osm_id','C');writer.field('other_tags','C',size=254)
+    anchor=[(109.18,12.23),(109.181,12.231)]
+    ring=[(109.19,12.23),(109.191,12.23),(109.191,12.231),(109.19,12.231),(109.19,12.23)]
+    for identity,points in [('anchor',anchor),('ring',ring)]:writer.line([points]);writer.record(identity,'"oneway"=>"yes"')
+    writer.close();project=Transformer.from_crs(4326,32649,always_xy=True)
+    xy=lambda p:[project.transform(*p)[0]-280000,-project.transform(*p)[1]+1380000]
+    nodes=[];arcs=[]
+    for identity,points in [('anchor',anchor),('ring',ring)]:
+        vertices=[xy(p) for p in points]
+        for a,b in zip(vertices,vertices[1:]):
+            origin=len(nodes);nodes.extend([dict(id=origin,x=a[0],y=a[1]),dict(id=origin+1,x=b[0],y=b[1])])
+            arcs.append(dict(id=len(arcs),osm_id=identity,tags='"oneway"=>"yes"',direction=1,points=[a,b],metres=math.dist(a,b),**{'from':origin,'to':origin+1}))
+    graph=dict(nodes=nodes,arcs=arcs,station_nodes=[0]*11,road_direction_policy='osm_oneway')
+    assert audit_shapefile_directions(graph,path.with_suffix('.shp'))['directed_source_segments']==5
+    for arc in arcs[1:]:arc['points'].reverse();arc['from'],arc['to']=arc['to'],arc['from']
+    audit_graph(graph)  # Geometry, lengths, endpoints and flag all remain consistent.
+    with pytest.raises(ValueError,match='violates'):audit_shapefile_directions(graph,path.with_suffix('.shp'))
+
+
+def test_raw_orientation_manifest_binds_every_original_way():
+    import hashlib
+    import json
+    import shapefile
+    from ranr.paths import ROOT
+    data=json.loads((ROOT/'configs/gama/road_orientation.json').read_text())
+    for name,expected in data['source_hashes'].items():assert hashlib.sha256((ROOT/name).read_bytes()).hexdigest()==expected
+    reader=shapefile.Reader(str(ROOT/'includes/line.shp'),encodingErrors='replace')
+    assert len(data['ways'])==len(reader)
+    for row in reader.iterShapeRecords():
+        value=data['ways'][str(row.record[0])]
+        assert value['direction']==tags_direction(row.record[1])
+        assert value['tags']==row.record[1]
+        if value['direction']:assert len(value['points'])==len(row.shape.points)
