@@ -1,0 +1,235 @@
+{
+  "randomization_seed": 20261202,
+  "runs": [
+    {
+      "repetition": 0,
+      "seed": 810001,
+      "variant": "cache_parallel_4g",
+      "mode": "mobile_robot",
+      "initial_hour": 0.0,
+      "minutes": 180,
+      "output": "/home/tinnt/Vinuni/research/ranr-collect-reachability-v2/screen_v3/r0_mobile_robot_cache_parallel_4g"
+    },
+    {
+      "repetition": 0,
+      "seed": 810001,
+      "variant": "cache_serial_4g",
+      "mode": "mobile_robot",
+      "initial_hour": 0.0,
+      "minutes": 180,
+      "output": "/home/tinnt/Vinuni/research/ranr-collect-reachability-v2/screen_v3/r0_mobile_robot_cache_serial_4g"
+    },
+    {
+      "repetition": 0,
+      "seed": 810001,
+      "variant": "cache_serial_2g",
+      "mode": "fixed_station",
+      "initial_hour": 0.0,
+      "minutes": 180,
+      "output": "/home/tinnt/Vinuni/research/ranr-collect-reachability-v2/screen_v3/r0_fixed_station_cache_serial_2g"
+    },
+    {
+      "repetition": 0,
+      "seed": 810001,
+      "variant": "cache_g1_4g",
+      "mode": "mobile_robot",
+      "initial_hour": 0.0,
+      "minutes": 180,
+      "output": "/home/tinnt/Vinuni/research/ranr-collect-reachability-v2/screen_v3/r0_mobile_robot_cache_g1_4g"
+    },
+    {
+      "repetition": 0,
+      "seed": 810001,
+      "variant": "cache_parallel_4g",
+      "mode": "fixed_station",
+      "initial_hour": 0.0,
+      "minutes": 180,
+      "output": "/home/tinnt/Vinuni/research/ranr-collect-reachability-v2/screen_v3/r0_fixed_station_cache_parallel_4g"
+    },
+    {
+      "repetition": 0,
+      "seed": 810001,
+      "variant": "baseline_serial_4g",
+      "mode": "mobile_robot",
+      "initial_hour": 0.0,
+      "minutes": 180,
+      "output": "/home/tinnt/Vinuni/research/ranr-collect-reachability-v2/screen_v3/r0_mobile_robot_baseline_serial_4g"
+    },
+    {
+      "repetition": 0,
+      "seed": 810001,
+      "variant": "cache_serial_4g_2cpu",
+      "mode": "fixed_station",
+      "initial_hour": 0.0,
+      "minutes": 180,
+      "output": "/home/tinnt/Vinuni/research/ranr-collect-reachability-v2/screen_v3/r0_fixed_station_cache_serial_4g_2cpu"
+    },
+    {
+      "repetition": 0,
+      "seed": 810001,
+      "variant": "cache_serial_4g_2cpu",
+      "mode": "mobile_robot",
+      "initial_hour": 0.0,
+      "minutes": 180,
+      "output": "/home/tinnt/Vinuni/research/ranr-collect-reachability-v2/screen_v3/r0_mobile_robot_cache_serial_4g_2cpu"
+    },
+    {
+      "repetition": 0,
+      "seed": 810001,
+      "variant": "baseline_serial_4g",
+      "mode": "fixed_station",
+      "initial_hour": 0.0,
+      "minutes": 180,
+      "output": "/home/tinnt/Vinuni/research/ranr-collect-reachability-v2/screen_v3/r0_fixed_station_baseline_serial_4g"
+    },
+    {
+      "repetition": 0,
+      "seed": 810001,
+      "variant": "cache_g1_4g",
+      "mode": "fixed_station",
+      "initial_hour": 0.0,
+      "minutes": 180,
+      "output": "/home/tinnt/Vinuni/research/ranr-collect-reachability-v2/screen_v3/r0_fixed_station_cache_g1_4g"
+    },
+    {
+      "repetition": 0,
+      "seed": 810001,
+      "variant": "cache_serial_2g",
+      "mode": "mobile_robot",
+      "initial_hour": 0.0,
+      "minutes": 180,
+      "output": "/home/tinnt/Vinuni/research/ranr-collect-reachability-v2/screen_v3/r0_mobile_robot_cache_serial_2g"
+    },
+    {
+      "repetition": 0,
+      "seed": 810001,
+      "variant": "cache_serial_4g",
+      "mode": "fixed_station",
+      "initial_hour": 0.0,
+      "minutes": 180,
+      "output": "/home/tinnt/Vinuni/research/ranr-collect-reachability-v2/screen_v3/r0_fixed_station_cache_serial_4g"
+    },
+    {
+      "repetition": 1,
+      "seed": 810002,
+      "variant": "cache_serial_4g",
+      "mode": "mobile_robot",
+      "initial_hour": 0.0,
+      "minutes": 180,
+      "output": "/home/tinnt/Vinuni/research/ranr-collect-reachability-v2/screen_v3/r1_mobile_robot_cache_serial_4g"
+    },
+    {
+      "repetition": 1,
+      "seed": 810002,
+      "variant": "cache_parallel_4g",
+      "mode": "fixed_station",
+      "initial_hour": 0.0,
+      "minutes": 180,
+      "output": "/home/tinnt/Vinuni/research/ranr-collect-reachability-v2/screen_v3/r1_fixed_station_cache_parallel_4g"
+    },
+    {
+      "repetition": 1,
+      "seed": 810002,
+      "variant": "cache_serial_4g_2cpu",
+      "mode": "mobile_robot",
+      "initial_hour": 0.0,
+      "minutes": 180,
+      "output": "/home/tinnt/Vinuni/research/ranr-collect-reachability-v2/screen_v3/r1_mobile_robot_cache_serial_4g_2cpu"
+    },
+    {
+      "repetition": 1,
+      "seed": 810002,
+      "variant": "cache_serial_4g_2cpu",
+      "mode": "fixed_station",
+      "initial_hour": 0.0,
+      "minutes": 180,
+      "output": "/home/tinnt/Vinuni/research/ranr-collect-reachability-v2/screen_v3/r1_fixed_station_cache_serial_4g_2cpu"
+    },
+    {
+      "repetition": 1,
+      "seed": 810002,
+      "variant": "cache_g1_4g",
+      "mode": "fixed_station",
+      "initial_hour": 0.0,
+      "minutes": 180,
+      "output": "/home/tinnt/Vinuni/research/ranr-collect-reachability-v2/screen_v3/r1_fixed_station_cache_g1_4g"
+    },
+    {
+      "repetition": 1,
+      "seed": 810002,
+      "variant": "cache_serial_2g",
+      "mode": "mobile_robot",
+      "initial_hour": 0.0,
+      "minutes": 180,
+      "output": "/home/tinnt/Vinuni/research/ranr-collect-reachability-v2/screen_v3/r1_mobile_robot_cache_serial_2g"
+    },
+    {
+      "repetition": 1,
+      "seed": 810002,
+      "variant": "baseline_serial_4g",
+      "mode": "mobile_robot",
+      "initial_hour": 0.0,
+      "minutes": 180,
+      "output": "/home/tinnt/Vinuni/research/ranr-collect-reachability-v2/screen_v3/r1_mobile_robot_baseline_serial_4g"
+    },
+    {
+      "repetition": 1,
+      "seed": 810002,
+      "variant": "cache_serial_4g",
+      "mode": "fixed_station",
+      "initial_hour": 0.0,
+      "minutes": 180,
+      "output": "/home/tinnt/Vinuni/research/ranr-collect-reachability-v2/screen_v3/r1_fixed_station_cache_serial_4g"
+    },
+    {
+      "repetition": 1,
+      "seed": 810002,
+      "variant": "cache_g1_4g",
+      "mode": "mobile_robot",
+      "initial_hour": 0.0,
+      "minutes": 180,
+      "output": "/home/tinnt/Vinuni/research/ranr-collect-reachability-v2/screen_v3/r1_mobile_robot_cache_g1_4g"
+    },
+    {
+      "repetition": 1,
+      "seed": 810002,
+      "variant": "baseline_serial_4g",
+      "mode": "fixed_station",
+      "initial_hour": 0.0,
+      "minutes": 180,
+      "output": "/home/tinnt/Vinuni/research/ranr-collect-reachability-v2/screen_v3/r1_fixed_station_baseline_serial_4g"
+    },
+    {
+      "repetition": 1,
+      "seed": 810002,
+      "variant": "cache_serial_2g",
+      "mode": "fixed_station",
+      "initial_hour": 0.0,
+      "minutes": 180,
+      "output": "/home/tinnt/Vinuni/research/ranr-collect-reachability-v2/screen_v3/r1_fixed_station_cache_serial_2g"
+    },
+    {
+      "repetition": 1,
+      "seed": 810002,
+      "variant": "cache_parallel_4g",
+      "mode": "mobile_robot",
+      "initial_hour": 0.0,
+      "minutes": 180,
+      "output": "/home/tinnt/Vinuni/research/ranr-collect-reachability-v2/screen_v3/r1_mobile_robot_cache_parallel_4g"
+    }
+  ],
+  "selection_rule": {
+    "hard_gates": [
+      "native fixtures",
+      "independent geometry/direction/Dijkstra/behavior audit",
+      "energy conservation",
+      "exact within-mode checkpoint and exogenous parity"
+    ],
+    "screening": "180 minutes, matched mode/seed/time, two blocked repetitions; rank median simulation wall time only among hard-gate-valid profiles; baseline and up to two fastest profiles advance to 720 minute normal and rush checks. Rejections remain separate; unresolved parity blocks promotion.",
+    "final": "Compare simulation wall time, peak RSS and paired concurrent makespan; prefer simpler baseline when improvement is within measured variability. No global-optimum claim; full 361 minute drain check before full collection; one 4320 minute seed800001 per mode initially."
+  },
+  "source": {
+    "path": "/home/tinnt/Vinuni/research/ranr-collect-reachability-v2/source",
+    "commit": "9b0032995b90e73f6b0db078f34650877ad57a4a"
+  }
+}

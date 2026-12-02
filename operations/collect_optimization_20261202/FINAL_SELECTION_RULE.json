@@ -1,0 +1,6 @@
+{
+  "profile_rule": "Eligible profiles must pass exact physical/output parity at both screen replications and both720minute conditions. A replacement must be faster than its matched baseline in all four observations; choose the lowest geometric mean ratio, else baseline. This is a conservative finite-portfolio rule, not a statistical significance claim.",
+  "paired_rule": "Two serial pairs and two concurrent pairs at720minutes, seeds810004/810005, rush start5.5, with per-mode disjoint CPUs. Require exact serial/concurrent checkpoint and dataset parity. Choose concurrent only when its worst observed makespan is below the best serial makespan.",
+  "precollection": "Strict361minute full-population accounting and geometry/driver/robot event audits for each selected profile, then register exactly one4320minute train seed800001 per mode. No scientific calibration acceptance or official training.",
+  "failure": "Any missing baseline, failed parity, incomplete physical accounting or missing source binding prevents full data registration; keep raw failures."
+}

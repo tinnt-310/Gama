@@ -1,0 +1,16 @@
+{
+  "status": "REACHABILITY_CALLER_VERIFIED",
+  "passed": true,
+  "at": 1796187901.9606068,
+  "source": {
+    "path": "/home/tinnt/Vinuni/research/ranr-collect-reachability-v2/source",
+    "commit": "9b0032995b90e73f6b0db078f34650877ad57a4a"
+  },
+  "MODEL": false,
+  "calibration_acceptance": false,
+  "artifact_hashes": {
+    "console.log": "b084ea82989238da3567f94eb056fee2983d097eb008e03103342a43cee80c36",
+    "result.json": "7de1e3f17abf7b6ea67bcb4f0ec984f8abd84ad8712924542a6c93a69baaf868",
+    "resources.json": "4c9389ac87c9688dd5d5f3af26fb7ceac1da16f836c677f6ce38cef3b7298af3"
+  }
+}

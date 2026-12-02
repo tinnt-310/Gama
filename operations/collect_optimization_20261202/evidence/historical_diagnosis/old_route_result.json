@@ -1,0 +1,100 @@
+{
+  "from_a": {
+    "key": -3,
+    "token": "1:-1:0",
+    "at": 0.0,
+    "issuer": 1,
+    "origin": 0,
+    "energy": 0.0,
+    "max_kw": 24.0,
+    "capacity": 18.64,
+    "soc": 100.0,
+    "vehicle_model": "VF 3",
+    "travel": [
+      0.2,
+      0.0,
+      0.0
+    ],
+    "distances": [
+      100.0,
+      0.0,
+      0.0
+    ],
+    "connector_distance_m": 0.0,
+    "energy_by_station": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "connector": "generic-public",
+    "context": "car",
+    "remaining_observation": 1080.0,
+    "deadline": -1.0
+  },
+  "from_b": {
+    "key": -3,
+    "token": "1:-1:0",
+    "at": 0.0,
+    "issuer": 1,
+    "origin": 1,
+    "energy": 0.0,
+    "max_kw": 24.0,
+    "capacity": 18.64,
+    "soc": 100.0,
+    "vehicle_model": "VF 3",
+    "travel": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "distances": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "connector_distance_m": 0.0,
+    "energy_by_station": [
+      0.0,
+      0.0,
+      0.0
+    ],
+    "connector": "generic-public",
+    "context": "car",
+    "remaining_observation": 1080.0,
+    "deadline": -1.0
+  },
+  "low_energy": {
+    "key": -3,
+    "token": "1:-1:0",
+    "at": 0.0,
+    "issuer": 1,
+    "origin": 0,
+    "energy": 0.0,
+    "max_kw": 24.0,
+    "capacity": 18.64,
+    "soc": 1.0,
+    "vehicle_model": "VF 3",
+    "travel": [
+      -1.0,
+      -1.0,
+      -1.0
+    ],
+    "distances": [
+      100.0,
+      0.0,
+      0.0
+    ],
+    "connector_distance_m": 0.0,
+    "energy_by_station": [
+      15.6686,
+      15.6576,
+      15.6576
+    ],
+    "connector": "generic-public",
+    "context": "car",
+    "remaining_observation": 1080.0,
+    "deadline": -1.0
+  },
+  "absent_route_is_nil": false,
+  "absent_route_edge_count": 0
+}

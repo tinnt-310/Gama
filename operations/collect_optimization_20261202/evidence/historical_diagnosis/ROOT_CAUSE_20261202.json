@@ -1,0 +1,78 @@
+{
+  "at": 1796186237.116291,
+  "status": "ROOT_CAUSE_IDENTIFIED_CANDIDATE_UNDER_NATIVE_VERIFICATION",
+  "source_bad": "67a83d2788965910aff473a1497f2e8b1ca460dd",
+  "issues": [
+    {
+      "id": "OSM_TAG_STRING_CAST",
+      "cause": "Explicit GAML string(read(other_tags)) removes leading/trailing quote characters. A first oneway tag no longer matches quoted-key parsing.",
+      "affected_OSM_ways": 278,
+      "affected_native_arcs": 1858,
+      "witness": {
+        "id": 38,
+        "from": 21,
+        "to": 22,
+        "metres": 90.68568186,
+        "points": [
+          [
+            20072.34954577,
+            27575.81255431
+          ],
+          [
+            20076.67373759,
+            27557.31009131
+          ],
+          [
+            20062.32299771,
+            27508.4124996
+          ],
+          [
+            20046.35103459,
+            27495.20612691
+          ]
+        ],
+        "osm_id": "71375364",
+        "tags": "oneway\"=>\"yes\",\"ref\"=>\"ĐT.657B\",\"surface\"=>\"asphalt",
+        "direction": 0
+      }
+    },
+    {
+      "id": "CLOSED_ONEWAY_ORIENTATION",
+      "cause": "Closed-way imported point order differs from original SHP orientation. Treating imported order as OSM direction reverses source segments.",
+      "closed_directed_raw_ways": 29,
+      "witness": {
+        "id": 5756,
+        "from": 5554,
+        "to": 1181,
+        "metres": 8.03992853,
+        "points": [
+          [
+            19943.04600075,
+            28147.17481137
+          ],
+          [
+            19937.89700583,
+            28140.99999946
+          ]
+        ],
+        "osm_id": "126339499",
+        "tags": "junction\"=>\"roundabout\",\"oneway\"=>\"yes\",\"surface\"=>\"asphalt",
+        "direction": 1
+      }
+    }
+  ],
+  "candidate": "Raw SHP-derived orientation manifest, explicit closed-way segmentation and restoration of source segment order before building the graph. Independent oracle still reads original SHP directly.",
+  "independent_tests": {
+    "passed": 111,
+    "log": "/home/tinnt/Vinuni/research/ranr-collect-road-recovery/ROAD_ORACLE_TESTS.log"
+  },
+  "evidence": {
+    "/home/tinnt/Vinuni/research/ranr-collect-benchmark-v3/smoke_v1/fixed_station/road_graph.json": "7bb227317ef25e60aae579f6723664b310c897bf80156d57999b3f53ffa3cb55",
+    "/home/tinnt/Vinuni/research/ranr-collect-benchmark-v3/smoke_v1/fixed_station/RECEIPT.json": "b3b81873ed6c8f38f02905a21c8b83bded0ce89f8e76047efd6ecda753240b88",
+    "/home/tinnt/Vinuni/research/ranr-collect-road-recovery/ROAD_ORACLE_TESTS.log": "f0fb39854cfb9fb04c50eda364fb56aef80edeb9e9bd17fb8640cb6bb4fb8d54"
+  },
+  "native_correctness_accepted": false,
+  "MODEL": false,
+  "calibration_acceptance": false,
+  "official_training": false
+}

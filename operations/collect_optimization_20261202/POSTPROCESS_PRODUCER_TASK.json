@@ -1,0 +1,79 @@
+{
+  "mission": "gama-ranr-exploratory-20261121",
+  "tasks": [
+    {
+      "id": "W03_PREPARE_TRAIN_PRIOR_TASKS_9B0_20261202",
+      "worker": "W10",
+      "priority": 0,
+      "execution_type": "OFFLINE",
+      "source": {
+        "path": "/home/tinnt/Vinuni/research/ranr-collect-reachability-v2/source",
+        "commit": "9b0032995b90e73f6b0db078f34650877ad57a4a"
+      },
+      "dependencies": [
+        "W10_SHORTEST_FINAL_PROFILE_9B0_V3_20261202"
+      ],
+      "command": [
+        "/usr/bin/python3",
+        "-B",
+        "/home/tinnt/Vinuni/research/ranr-collect-reachability-v2/prepare_postprocess.py"
+      ],
+      "cwd": "/home/tinnt/Vinuni/research/ranr-collect-reachability-v2",
+      "environment": {
+        "RANR_WORKSPACE": "/home/tinnt/Vinuni/research/ranr-collect-reachability-v2/source",
+        "PYTHONPATH": "/home/tinnt/Vinuni/research/ranr-collect-reachability-v2/source/src",
+        "PYTHONDONTWRITEBYTECODE": "1",
+        "OPENBLAS_NUM_THREADS": "1",
+        "OMP_NUM_THREADS": "1",
+        "RANR_JAVA_HEAP_MIB": "4096",
+        "RANR_STALL_SECONDS": "0",
+        "MPLCONFIGDIR": "/home/tinnt/Vinuni/research/ranr-collect-reachability-v2/mpl",
+        "RANR_JAVA_GC": "serial"
+      },
+      "resources": {
+        "RAM_bytes": 536870912,
+        "JVMs": 0,
+        "CPU_affinity": [
+          30
+        ]
+      },
+      "retry_policy": {
+        "maximum_retries": 0
+      },
+      "input_refs": [
+        {
+          "path": "/home/tinnt/Vinuni/research/ranr-collect-reachability-v2/BENCHMARK_PLAN.json",
+          "sha256": "8351f767265dc65178fef4dbda9a556f71a1f1b7a92d80b06f866391d12adea5"
+        },
+        {
+          "path": "/home/tinnt/Vinuni/research/ranr-collect-reachability-v2/prepare_postprocess.py",
+          "sha256": "d9d74f4d0928d23fe5da9399cdd8b6b951e0313f899426a7c02d5ad8d701ac71"
+        },
+        {
+          "path": "/home/tinnt/Vinuni/research/ranr-collect-reachability-v2/postprocess_data.py",
+          "sha256": "2018430c40cf9d596425d57c756a641396348fbea84a503351ec3c7f8be8877f"
+        },
+        {
+          "path": "/home/tinnt/Vinuni/research/ranr-collect-reachability-v2/run_collection_v2.py",
+          "sha256": "d11f5d7c769c672713a31602f7cce6b3a1d5269815b2eafb25bb58a7a0b9c4e6"
+        },
+        {
+          "path": "/home/tinnt/Vinuni/research/ranr-collect-reachability-v2/audit_feasibility.py",
+          "sha256": "0973c74baa4511e87fbab979b4c01f49c9ebbd6a65efca90ce639494681d444e"
+        }
+      ],
+      "checkpoint_writes": [
+        "/home/tinnt/Vinuni/research/ranr-collect-reachability-v2/POSTPROCESS_TASKS.json"
+      ],
+      "progress_path": null,
+      "outputs": [
+        {
+          "path": "/home/tinnt/Vinuni/research/ranr-collect-reachability-v2/POSTPROCESS_TASKS.json",
+          "kind": "FILE"
+        }
+      ],
+      "claim_scope": "Register deterministic post-collection verification and experimental one-episode prior builds. No native data collection or scientific acceptance claimed by registration.",
+      "produces_task_package": "/home/tinnt/Vinuni/research/ranr-collect-reachability-v2/POSTPROCESS_TASKS.json"
+    }
+  ]
+}

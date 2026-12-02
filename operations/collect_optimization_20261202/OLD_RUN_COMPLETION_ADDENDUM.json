@@ -1,0 +1,30 @@
+{
+  "fixed_station": {
+    "physical_minutes": 4320,
+    "wall_seconds": 10229.100947488798,
+    "max_rss_kib": 3343536,
+    "raw_counts": {
+      "calibration_contexts.csv": 2732,
+      "calibration_snapshots.csv": 6778,
+      "calibration_fractions.csv": 118308
+    },
+    "source_commit": "13a7513285f23fd4839e9ca123c15e7f539cabae",
+    "native_bytes": 151670596
+  },
+  "mobile_robot": {
+    "physical_minutes": 4320,
+    "wall_seconds": 11663.990068044048,
+    "max_rss_kib": 3338668,
+    "raw_counts": {
+      "calibration_contexts.csv": 2726,
+      "calibration_snapshots.csv": 6746,
+      "calibration_fractions.csv": 316578
+    },
+    "source_commit": "13a7513285f23fd4839e9ca123c15e7f539cabae",
+    "native_bytes": 460338769
+  },
+  "at": 1796185506.1991236,
+  "new_full_collections_started": false,
+  "scope": "Sealed randomized, legacy bidirectional runs. Useful resource evidence, not new directed Shortest Path acceptance.",
+  "disk_free_bytes": 643460972544
+}

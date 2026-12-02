@@ -1,0 +1,130 @@
+{
+  "mission": "gama-ranr-exploratory-20261121",
+  "tasks": [
+    {
+      "id": "W10_SHORTEST_FINAL_PROFILE_9B0_V3_20261202",
+      "worker": "W10",
+      "priority": 0,
+      "execution_type": "NATIVE_DIAGNOSTIC",
+      "source": {
+        "path": "/home/tinnt/Vinuni/research/ranr-collect-reachability-v2/source",
+        "commit": "9b0032995b90e73f6b0db078f34650877ad57a4a"
+      },
+      "dependencies": [
+        "W10_SHORTEST_LONG_PROFILE_9B0_V3_20261202"
+      ],
+      "command": [
+        "/usr/bin/python3",
+        "-B",
+        "/home/tinnt/Vinuni/research/ranr-collect-reachability-v2/finalize_profiles_v3.py"
+      ],
+      "cwd": "/home/tinnt/Vinuni/research/ranr-collect-reachability-v2",
+      "environment": {
+        "RANR_WORKSPACE": "/home/tinnt/Vinuni/research/ranr-collect-reachability-v2/source",
+        "PYTHONPATH": "/home/tinnt/Vinuni/research/ranr-collect-reachability-v2/source/src",
+        "PYTHONDONTWRITEBYTECODE": "1",
+        "OPENBLAS_NUM_THREADS": "1",
+        "OMP_NUM_THREADS": "1",
+        "RANR_JAVA_HEAP_MIB": "4096",
+        "RANR_STALL_SECONDS": "0",
+        "MPLCONFIGDIR": "/home/tinnt/Vinuni/research/ranr-collect-reachability-v2/mpl",
+        "RANR_JAVA_GC": "serial"
+      },
+      "resources": {
+        "RAM_bytes": 15032385536,
+        "JVMs": 2,
+        "CPU_affinity": [
+          28,
+          29,
+          30,
+          31
+        ],
+        "exclusive_native_lane": true
+      },
+      "retry_policy": {
+        "maximum_retries": 0
+      },
+      "input_refs": [
+        {
+          "path": "/home/tinnt/Vinuni/research/ranr-collect-reachability-v2/BENCHMARK_PLAN.json",
+          "sha256": "8351f767265dc65178fef4dbda9a556f71a1f1b7a92d80b06f866391d12adea5"
+        },
+        {
+          "path": "/home/tinnt/Vinuni/research/ranr-collect-reachability-v2/finalize_profiles_v3.py",
+          "sha256": "e84d89a1c6a3f82d77d9e4600de946d0d4215cfe6d60132d8058e8bbe3cab0ae"
+        },
+        {
+          "path": "/home/tinnt/Vinuni/research/ranr-collect-reachability-v2/FINAL_SELECTION_RULE.json",
+          "sha256": "7b3a64a645a21e52bed7b2b01f83710e4fa4160c0a09f03381807b6b033ba34e"
+        },
+        {
+          "path": "/home/tinnt/Vinuni/research/ranr-collect-reachability-v2/run_benchmark_v2.py",
+          "sha256": "d06310be41ed33d1d2bba1359d7931642d1c041c55fe7954d7be0e3a5640041a"
+        },
+        {
+          "path": "/home/tinnt/Vinuni/research/ranr-collect-reachability-v2/campaign_v3.py",
+          "sha256": "1aef8148607ca1638832dc528db2ed32ef3010169deba9a182a247784237ae33"
+        },
+        {
+          "path": "/home/tinnt/Vinuni/research/ranr-collect-reachability-v2/run_collection_v2.py",
+          "sha256": "d11f5d7c769c672713a31602f7cce6b3a1d5269815b2eafb25bb58a7a0b9c4e6"
+        },
+        {
+          "path": "/home/tinnt/Vinuni/research/ranr-collect-reachability-v2/run_drain_v2.py",
+          "sha256": "6d6badc87a662a44eb04976aa88f0fcbd38e8b722eef6d8b33a97ec2a687edcf"
+        },
+        {
+          "path": "/home/tinnt/Vinuni/research/ranr-collect-reachability-v2/audit_feasibility.py",
+          "sha256": "0973c74baa4511e87fbab979b4c01f49c9ebbd6a65efca90ce639494681d444e"
+        },
+        {
+          "path": "/home/tinnt/Vinuni/research/ranr-collect-reachability-v2/ALL_CURRENT_TASKS.json",
+          "sha256": "908362e0da46234cd825fe74f690fc9291d13cf8c1bbf0b35e75af0a25f7e6db"
+        },
+        {
+          "path": "/home/tinnt/Vinuni/research/ranr-collect-reachability-v2/OLD_RUN_COMPLETION_ADDENDUM.json",
+          "sha256": "87a2edc480784f00552a0552fc5b7b06e37d7f00c38c437c67781b1667c05460"
+        }
+      ],
+      "checkpoint_writes": [
+        "/home/tinnt/Vinuni/research/ranr-collect-reachability-v2/paired_v3",
+        "/home/tinnt/Vinuni/research/ranr-collect-reachability-v2/drain_v1",
+        "/home/tinnt/Vinuni/research/ranr-collect-reachability-v2/EXECUTION_SELECTION.json",
+        "/home/tinnt/Vinuni/research/ranr-collect-reachability-v2/FULL_COLLECTION_TASKS.json"
+      ],
+      "progress_path": "/home/tinnt/Vinuni/research/ranr-collect-reachability-v2/paired_v3/PROGRESS.json",
+      "outputs": [
+        {
+          "path": "/home/tinnt/Vinuni/research/ranr-collect-reachability-v2/paired_v3/COMPLETION.json",
+          "kind": "SEALED_DIAGNOSTIC_MANIFEST",
+          "accepted_states": [
+            "EXECUTION_PROFILES_AND_DATA_TASKS_PREPARED"
+          ],
+          "expected_identity": {
+            "passed": true,
+            "MODEL": false
+          }
+        },
+        {
+          "path": "/home/tinnt/Vinuni/research/ranr-collect-reachability-v2/EXECUTION_SELECTION.json",
+          "kind": "JSON_STATUS",
+          "accepted_states": [
+            "COLLECT_EXECUTION_PROFILE_SELECTED"
+          ],
+          "expected_identity": {
+            "accuracy_verified": true,
+            "drain_verified": true,
+            "paired_execution_verified": true,
+            "MODEL": false
+          }
+        },
+        {
+          "path": "/home/tinnt/Vinuni/research/ranr-collect-reachability-v2/FULL_COLLECTION_TASKS.json",
+          "kind": "FILE"
+        }
+      ],
+      "claim_scope": "Verify selected runtime profiles under matched serial/concurrent workload and strict native drain before generating train-only data tasks. No scientific acceptance and no official training.",
+      "produces_task_package": "/home/tinnt/Vinuni/research/ranr-collect-reachability-v2/FULL_COLLECTION_TASKS.json"
+    }
+  ]
+}

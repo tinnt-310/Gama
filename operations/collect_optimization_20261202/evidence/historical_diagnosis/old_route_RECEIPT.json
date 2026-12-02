@@ -1,0 +1,14 @@
+{
+  "status": "REACHABILITY_NATIVE_FAIL",
+  "passed": false,
+  "at": 1796187871.464712,
+  "source": {
+    "path": "/home/tinnt/Vinuni/research/ranr-collect-road-recovery/source",
+    "commit": "51fa0ad89283d345b7431c9816b417285ff27391"
+  },
+  "MODEL": false,
+  "artifact_hashes": {
+    "failure.log": "a3f00ddb702b033e6bb9d22e7aaffbfb233344ec5785009e4fe2c40526219132",
+    "result.json": "4d32b9c366247f5b89ecf202b682c61464b6fafe86735b112d835bf3ab39d4ca"
+  }
+}

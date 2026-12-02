@@ -1,0 +1,214 @@
+{
+  "at": 1796187014.9313717,
+  "source_commit": "51fa0ad89283d345b7431c9816b417285ff27391",
+  "road_graph_sha256": "1f13c55baa8c8d0cb2d54d271feeef2c174eceb6c2c7b75e55e2f29e6811ef06",
+  "nodes": 9137,
+  "arcs": 22910,
+  "strong_components": 116,
+  "largest_strong_components": [
+    8793,
+    35,
+    16,
+    14,
+    9,
+    8,
+    7,
+    7,
+    6,
+    6
+  ],
+  "weak_components": 104,
+  "largest_weak_components": [
+    8811,
+    35,
+    16,
+    14,
+    9,
+    8,
+    7,
+    6,
+    6,
+    5
+  ],
+  "station_reachability": {
+    "0": {
+      "SCC": 110,
+      "SCC_size": 8793,
+      "reachable_stations": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        7,
+        8,
+        9,
+        10
+      ]
+    },
+    "1": {
+      "SCC": 110,
+      "SCC_size": 8793,
+      "reachable_stations": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        7,
+        8,
+        9,
+        10
+      ]
+    },
+    "2": {
+      "SCC": 110,
+      "SCC_size": 8793,
+      "reachable_stations": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        7,
+        8,
+        9,
+        10
+      ]
+    },
+    "3": {
+      "SCC": 110,
+      "SCC_size": 8793,
+      "reachable_stations": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        7,
+        8,
+        9,
+        10
+      ]
+    },
+    "4": {
+      "SCC": 110,
+      "SCC_size": 8793,
+      "reachable_stations": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        7,
+        8,
+        9,
+        10
+      ]
+    },
+    "5": {
+      "SCC": 110,
+      "SCC_size": 8793,
+      "reachable_stations": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        7,
+        8,
+        9,
+        10
+      ]
+    },
+    "6": {
+      "SCC": 20,
+      "SCC_size": 1,
+      "reachable_stations": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        6,
+        7,
+        8,
+        9,
+        10
+      ]
+    },
+    "7": {
+      "SCC": 110,
+      "SCC_size": 8793,
+      "reachable_stations": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        7,
+        8,
+        9,
+        10
+      ]
+    },
+    "8": {
+      "SCC": 110,
+      "SCC_size": 8793,
+      "reachable_stations": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        7,
+        8,
+        9,
+        10
+      ]
+    },
+    "9": {
+      "SCC": 110,
+      "SCC_size": 8793,
+      "reachable_stations": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        7,
+        8,
+        9,
+        10
+      ]
+    },
+    "10": {
+      "SCC": 110,
+      "SCC_size": 8793,
+      "reachable_stations": [
+        0,
+        1,
+        2,
+        3,
+        4,
+        5,
+        7,
+        8,
+        9,
+        10
+      ]
+    }
+  },
+  "scope": "Independent graph connectivity diagnosis, not a guarantee every EV can reach a station or afford its route.",
+  "MODEL": false
+}

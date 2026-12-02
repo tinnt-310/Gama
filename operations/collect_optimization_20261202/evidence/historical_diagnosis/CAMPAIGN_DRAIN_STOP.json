@@ -1,0 +1,21 @@
+{
+  "state": "CAMPAIGN_LAUNCH_LOOP_STOPPED_AFTER_NATIVE_DRAIN",
+  "at": 1796187395.540881,
+  "task": "W10_SHORTEST_PROFILE_SCREEN_WARMUP_V3_20261202",
+  "campaign_owner": {
+    "pid": 2477932,
+    "start_ticks": "197148205",
+    "boot_id": "f15fffc6-e8a5-45e0-af69-fd54c4b0dd2b"
+  },
+  "native_prefix_owners": [
+    {
+      "pid": 2484808,
+      "start_ticks": "197169125",
+      "boot_id": "f15fffc6-e8a5-45e0-af69-fd54c4b0dd2b"
+    }
+  ],
+  "reason": "Discriminating route-empty correctness audit required before further expensive benchmarking. Parent launch loop is stopped; current native simulation is not signaled.",
+  "JVMs_signaled": false,
+  "current_prefix_terminated": false,
+  "finished_at": 1796187577.7335486
+}
