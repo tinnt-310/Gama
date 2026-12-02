@@ -5,6 +5,14 @@ global {
     // Inputs contain public/copied numeric data only; never physical agent references.
     list<map<string,unknown>> ranr_generate_future(map<string,unknown> observation,map<string,unknown> request,int sample) {
         ranr_scenario_generations <- ranr_scenario_generations+1;
+        if ranr_compiled_future {
+            return ranr_kernel_future(["observation"::observation,"request"::request,"sample"::sample,
+                "seed"::(ranr_master_seed>=0.0 ? ranr_master_seed : float(seed)),"horizon"::ranr_horizon,
+                "probability"::ranr_arrival_probability,"etas"::ranr_eta_factors,"response_prior"::ranr_response_prior,
+                "contexts"::ranr_contexts_by_issuer,"has_arrival_prior"::!empty(ranr_arrival_prior),
+                "defer"::ranr_assumed_defer,"comply"::ranr_assumed_compliance,"prior_rate"::ranr_prior_rate,
+                "lookback"::ranr_arrival_lookback,"warmup"::ranr_warmup,"measure"::ranr_measure]);
+        }
         float origin <- "origin" in observation.keys ? float(observation["origin"]) : float(observation["at"]);
         if "snapshots" in observation.keys { list<map<string,unknown>> snapshots <- observation["snapshots"]; loop snapshot over: snapshots { if snapshot["source"]!="prior" { origin <- min(origin,float(snapshot["issued"])); } } }
         float now <- float(observation["at"]); float end_at <- now+max(list<float>(request["travel"]))+ranr_horizon;
@@ -37,7 +45,7 @@ global {
                     }
                     float absolute <- float(cohort["issued"])+factor*travel[chosen];
                     if absolute > origin+1e-10 and absolute <= end_at {
-                        arrivals << ["sid"::chosen,"at"::absolute,"energy"::("energy_by_station" in cohort.keys ? list<float>(cohort["energy_by_station"])[chosen] : float(cohort["energy"])),"max_kw"::cohort["max_kw"],"service_until"::1e100,"probe"::false];
+                        arrivals << ["sid"::chosen,"at"::absolute,"energy"::("energy_by_station" in cohort.keys ? list<float>(cohort["energy_by_station"])[chosen] : float(cohort["energy"])),"max_kw"::cohort["max_kw"],"capacity"::("capacity" in cohort.keys ? float(cohort["capacity"]) : 18.64),"soc"::("soc" in cohort.keys ? float(cohort["soc"]) : 0.0),"service_until"::1e100,"probe"::false];
                     }
                 }
             }
@@ -68,7 +76,7 @@ global {
                 if chosen>=length(travel) { continue; }
                 float absolute <- issuance+travel[chosen]*(ranr_eta_factor(entity:entity,draw:draw+1000000));
                 if absolute > origin and absolute <= end_at {
-                    arrivals << ["sid"::chosen,"at"::absolute,"energy"::("energy_by_station" in context.keys ? list<float>(context["energy_by_station"])[chosen] : float(context["energy"])),"max_kw"::context["max_kw"],"service_until"::1e100,"probe"::false];
+                    arrivals << ["sid"::chosen,"at"::absolute,"energy"::("energy_by_station" in context.keys ? list<float>(context["energy_by_station"])[chosen] : float(context["energy"])),"max_kw"::context["max_kw"],"capacity"::("capacity" in context.keys ? float(context["capacity"]) : 18.64),"soc"::("soc" in context.keys ? float(context["soc"]) : 0.0),"service_until"::1e100,"probe"::false];
                 }
             }
         }
@@ -78,7 +86,7 @@ global {
             loop resolution over:list<map<string,unknown>>(observation["resolutions"]) {
                 float arrived <- "arrival_at" in resolution.keys ? float(resolution["arrival_at"]) : float(resolution["at"]);
                 if (resolution["status"]="arrived" or "arrival_at" in resolution.keys) and "energy" in resolution.keys and arrived>origin and arrived<=now {
-                    arrivals << ["sid"::resolution["source"],"at"::arrived,"energy"::resolution["energy"],"max_kw"::resolution["max_kw"],"service_until"::(resolution["status"]="cancelled" ? min(("service_until" in resolution.keys ? float(resolution["service_until"]) : 1e100),float(resolution["at"])) : ("service_until" in resolution.keys ? float(resolution["service_until"]) : 1e100)),"probe"::false];
+                    arrivals << ["sid"::resolution["source"],"at"::arrived,"energy"::resolution["energy"],"max_kw"::resolution["max_kw"],"capacity"::("capacity" in resolution.keys ? float(resolution["capacity"]) : 18.64),"soc"::("soc" in resolution.keys ? float(resolution["soc"]) : 0.0),"service_until"::(resolution["status"]="cancelled" ? min(("service_until" in resolution.keys ? float(resolution["service_until"]) : 1e100),float(resolution["at"])) : ("service_until" in resolution.keys ? float(resolution["service_until"]) : 1e100)),"probe"::false];
                 }
             }
         }
@@ -101,8 +109,27 @@ global {
     map<string,unknown> ranr_estimate(map<string,unknown> supplied_snapshot,map<string,unknown> observation,map<string,unknown> request) {
         float started <- machine_time;
         if !("snapshots" in observation.keys) { observation <- ranr_record(observation); observation["origin"] <- supplied_snapshot["issued"]; }
-        string cache_key <- to_json([observation,request,ranr_method,ranr_horizon,ranr_assumed_defer,ranr_assumed_compliance,ranr_samples,ranr_response_prior,ranr_calibration_source,ranr_arrival_probability,step]);
+        string cache_key <- to_json([observation,request,ranr_method,ranr_horizon,ranr_assumed_defer,ranr_assumed_compliance,ranr_samples,ranr_response_prior,ranr_calibration_source,ranr_arrival_probability,step,ranr_prediction_physical_clock,ranr_incremental_externality]);
         if cache_key!=ranr_scenario_cache_key { ranr_scenario_cache <- []; ranr_scenario_cache_key <- cache_key; }
+        if ranr_compiled_estimate {
+            map<string,unknown> output <- ranr_kernel_estimate(["snapshot"::supplied_snapshot,"observation"::observation,"request"::request,
+                "samples"::ranr_samples,"method"::ranr_method,"priors"::ranr_priors_by_sid,
+                "scenario_cache"::ranr_scenario_cache,"reuse"::ranr_reuse_scenarios,"release_fractions"::ranr_release_fractions,
+                "energy_fractions"::ranr_energy_fractions,"seed"::(ranr_master_seed>=0.0 ? ranr_master_seed : float(seed)),
+                "step"::step,"physical_forecast_clearance"::ranr_prediction_physical_clock,"incremental_externality"::ranr_incremental_externality,"efficiency"::charge_efficiency,"capacity"::18.64,
+                "taper_soc"::ranr_taper_soc,"taper_factors"::ranr_taper_factors,"horizon"::ranr_horizon,"ttl"::ranr_ttl,
+                "probability"::ranr_arrival_probability,"etas"::ranr_eta_factors,"response_prior"::ranr_response_prior,
+                "contexts"::ranr_contexts_by_issuer,"has_arrival_prior"::!empty(ranr_arrival_prior),
+                "defer"::ranr_assumed_defer,"comply"::ranr_assumed_compliance,"prior_rate"::ranr_prior_rate,
+                "lookback"::ranr_arrival_lookback,"warmup"::ranr_warmup,"measure"::ranr_measure]);
+            ranr_queue_calls <- ranr_queue_calls+int(output["queue_calls"]);
+            ranr_future_calls <- ranr_future_calls+int(output["future_calls"]);
+            ranr_scenario_generations <- ranr_scenario_generations+int(output["generations"]);
+            ranr_externality_ms <- ranr_externality_ms+float(output["externality_ms"]);
+            ranr_paired_schedule_ms <- ranr_paired_schedule_ms+float(output["paired_schedule_ms"]);
+            ranr_prediction_ms <- ranr_prediction_ms+machine_time-started;
+            return output["result"];
+        }
         list<float> waits <- []; list<float> externalities <- []; list<float> charges <- []; list<float> workloads <- [];
         int sid <- int(supplied_snapshot["sid"]); int entity <- int(request["key"]);
         if "energy_by_station" in request.keys { request <- ranr_record(request); request["energy"] <- list<float>(request["energy_by_station"])[sid]; }
@@ -120,7 +147,7 @@ global {
                 releases << lo[j]+(hi[j]-lo[j])*ranr_release_fractions[selected];
             }
             list<map<string,unknown>> jobs <- [];
-            list<map<string,unknown>> queued <- snapshot["queue"];
+            list<map<string,unknown>> queued <- "robot_state" in snapshot.keys ? [] : list<map<string,unknown>>(snapshot["queue"]);
             loop job over: queued {
                 int selected <- min(length(ranr_energy_fractions)-1,int(ranr_uniform(322,entity*4099+sample,sid*1000+length(jobs))*length(ranr_energy_fractions)));
                 float energy <- float(job["low"])+(float(job["high"])-float(job["low"]))*ranr_energy_fractions[selected];
@@ -130,7 +157,7 @@ global {
                         if resolution["token"]=job["token"] and resolution["status"]="cancelled" { service_until <- min(service_until,max(0.0,float(resolution["at"])-float(snapshot["issued"]))); }
                     }
                 }
-                jobs << ["at"::0.0,"energy"::energy,"max_kw"::job["max_kw"],"service_until"::service_until,"probe"::false];
+                jobs << ["at"::0.0,"energy"::energy,"max_kw"::job["max_kw"],"capacity"::("capacity" in job.keys ? float(job["capacity"]) : 18.64),"soc"::("soc" in job.keys ? float(job["soc"]) : 0.0),"service_until"::service_until,"probe"::false];
             }
             float eta <- 0.0;
             if ranr_method!="No-Prediction" {
@@ -139,17 +166,17 @@ global {
                 jobs <- jobs+ranr_future(snapshot,observation,request,sample);
             }
             float remaining_observation <- "remaining_observation" in request.keys ? float(request["remaining_observation"]) : 1e100;
-            map<string,unknown> probe <- ["at"::eta,"energy"::request["energy"],"max_kw"::request["max_kw"],"service_until"::1e100,"probe"::true];
+            map<string,unknown> probe <- ["at"::eta,"energy"::request["energy"],"max_kw"::request["max_kw"],"capacity"::request["capacity"],"soc"::request["soc"],"service_until"::1e100,"probe"::true];
             list<map<string,unknown>> with_probe <- (jobs+[probe]) sort_by float(each["at"]);
             int probe_index <- with_probe index_of probe;
-            map<string,unknown> inserted <- ranr_shadow_limited(powers,releases,with_probe,"aggregate_kw" in snapshot.keys ? float(snapshot["aggregate_kw"]) : sum(powers));
+            map<string,unknown> inserted <- ranr_shadow_observed(snapshot,releases,with_probe,"aggregate_kw" in snapshot.keys ? float(snapshot["aggregate_kw"]) : sum(powers));
             float waiting <- list<float>(inserted["waits"])[probe_index]; waits << waiting;
             charges << (list<float>(inserted["nominal_services"])[probe_index]>0.0 ? list<float>(inserted["nominal_services"])[probe_index] : 60.0*float(request["energy"])/(charge_efficiency*max(1e-9,min(max(powers),float(request["max_kw"])))));
             workloads << sum(jobs collect float(each["energy"]));
             if ranr_method="No-Prediction" { externalities << 0.0; }
             else {
                 float counter_started <- machine_time;
-                map<string,unknown> baseline <- ranr_shadow_limited(powers,releases,jobs,"aggregate_kw" in snapshot.keys ? float(snapshot["aggregate_kw"]) : sum(powers));
+                map<string,unknown> baseline <- ranr_shadow_observed(snapshot,releases,jobs,"aggregate_kw" in snapshot.keys ? float(snapshot["aggregate_kw"]) : sum(powers));
                 externalities << float(inserted["total"])-waiting-float(baseline["total"]);
                 ranr_externality_ms <- ranr_externality_ms+machine_time-counter_started;
             }

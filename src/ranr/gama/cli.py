@@ -22,11 +22,19 @@ from .pipeline import jobs, collect_calibration, report, benchmark_budget
 
 
 def main() -> None:
+    from .execution import assert_checkout_modules
+    assert_checkout_modules()
+    import sys
+    if len(sys.argv)>1 and sys.argv[1]=='pipeline':
+        from .controller import main as controller_main
+        controller_main(sys.argv[2:])
+        return
     p = argparse.ArgumentParser(description="RANR GAMA-native research")
     p.add_argument("--config", type=Path, default=ROOT / "configs/gama/research.json")
     sub = p.add_subparsers(dest="command", required=True)
     validate = sub.add_parser("validate")
     validate.add_argument("--compile", action="store_true")
+    validate.add_argument("--workers",type=int,default=2)
     smoke = sub.add_parser("smoke")
     smoke.add_argument("--output", type=Path, default=OUTPUT / "smoke/release")
     smoke.add_argument("--workers", type=int, default=1)
@@ -58,7 +66,7 @@ def main() -> None:
     freeze.add_argument("decision",type=Path)
     bench = sub.add_parser("benchmark")
     bench.add_argument("--output", type=Path, default=OUTPUT / "benchmark/release")
-    bench.add_argument("--workers", type=int, nargs="+", default=[1, 2, 4])
+    bench.add_argument("--workers", type=int, nargs="+", default=[1, 2])
     bench.add_argument("--hours", type=float, default=72)
     bench.add_argument("--stage", choices=("all","accuracy","performance"), default="all")
     training = sub.add_parser("train")
@@ -68,6 +76,7 @@ def main() -> None:
     )
     training.add_argument("--resume", action="store_true")
     training.add_argument("--smoke", action="store_true")
+    training.add_argument("--model-proof",type=Path)
     training.add_argument("--workers", type=int)
     evaluate = sub.add_parser("evaluate")
     evaluate.add_argument("--models", type=Path, default=OUTPUT / "training/release")
@@ -87,159 +96,8 @@ def main() -> None:
     development.add_argument("--workers", type=int, default=1)
     args = p.parse_args()
     if args.command == "validate":
-        from .validation import check_models, run_model as native_run_model
-        from .evidence import reference
-        evidence = OUTPUT / "validation_runs" / str(time.time_ns())
-        evidence.mkdir(parents=True)
-        resources = []
-        def run_model(*arguments, **kwargs):
-            path = evidence / f"fixture_{len(resources)}.json"
-            kwargs['resource_output'] = path
-            console = native_run_model(*arguments, **kwargs)
-            content = json.loads(path.read_text())
-            content.update(console=console, source=provenance())
-            write_json(path, content)
-            resources.append(reference(path))
-            return console
-
-        frozen = provenance()
-        if args.compile:
-            check_models()
-        run_model(
-            "models/tests/RanrLookupTests.gaml", "ranr_lookup", 1,
-            "RANR_HISTORY_LOOKUP_PASS",
-        )
-        run_model(
-            "models/tests/RanrScientificTests.gaml",
-            "ranr_scientific",
-            1,
-            "RANR_SCIENTIFIC_PASS",
-        )
-        run_model(
-            "models/tests/RanrProtocolTests.gaml",
-            "ranr_protocol",
-            1,
-            "RANR_PROTOCOL_PASS",
-        )
-        run_model(
-            "models/tests/RanrPhysicalTests.gaml",
-            "ranr_physical",
-            16,
-            "RANR_PHYSICAL_PASS",
-        )
-        run_model(
-            "models/tests/RanrParameterTests.gaml",
-            "ranr_parameters",
-            1,
-            "RANR_PARAMETER_PASS",
-        )
-        run_model(
-            "models/tests/RanrScenarioCacheTests.gaml",
-            "ranr_scenario_cache",
-            1,
-            "RANR_SCENARIO_CACHE_PASS",
-        )
-        for model, experiment, marker in [
-            ("RanrBehaviorTests.gaml", "ranr_behavior", "RANR_BEHAVIOR_PASS"),
-            ("RanrPortOutageTests.gaml", "ranr_port_outage", "RANR_PORT_OUTAGE_PASS"),
-            ("RanrDecisionTests.gaml", "ranr_decision", "RANR_DECISION_PASS"),
-            ("RanrObjectiveTests.gaml", "ranr_objective", "RANR_OBJECTIVE_PASS"),
-            ("RanrNetworkTests.gaml", "ranr_network", "RANR_NETWORK_PASS"),
-        ]:
-            run_model("models/tests/" + model, experiment, 8 if experiment=="ranr_port_outage" else 1, marker)
-        run_model(
-            "models/tests/RanrStartupFailureTests.gaml", "ranr_startup_failure", 2,
-            "RANR_STARTUP_FAILURE_PASS",
-            {"ranr_output": ("STRING", str(OUTPUT / "validation_runs" / f"{time.time_ns()}_startup_failure"))},
-        )
-        for branch in ("morning", "lunch", "return"):
-            run_model(
-                "models/tests/RanrMobilityTests.gaml", "ranr_mobility", 8,
-                "RANR_MOBILITY_RETARGET_PASS",
-                {"fixture_branch": ("STRING", branch),
-                 "ranr_output": ("STRING", str(OUTPUT / "validation_runs" / f"{time.time_ns()}_mobility_{branch}"))},
-            )
-        for change in ("none", "case", "compliance", "defer", "trace", "parameters", "retry", "collection", "enabled", "display"):
-            marker = "RANR_LAST_DAY_PASS" if change == "none" else ("RANR_DISPLAY_CHANGE_PASS" if change == "display" else "RANR_CONFIGURATION_GUARD_PASS")
-            run_model(
-                "models/tests/RanrLifecycleTests.gaml", "ranr_lifecycle", 4321 if change == "none" else 4,
-                marker,
-                {"fixture_change": ("STRING", change),
-                 "ranr_output": ("STRING", str(OUTPUT / "validation_runs" / f"{time.time_ns()}_lifecycle_{change}"))},
-            )
-        paired_hashes = None
-        for method in METHODS:
-            fleet_output = OUTPUT / "validation_runs" / f"{time.time_ns()}_{method}"
-            run_model(
-                "models/tests/RanrFleetTests.gaml",
-                "unified_fleet_test",
-                4,
-                "RANR_UNIFIED_FLEET_PASS",
-                {
-                    "ranr_method": ("STRING", method),
-                    "ranr_output": (
-                        "STRING",
-                        str(fleet_output),
-                    ),
-                },
-            )
-            current_hashes = {name: digest(fleet_output / name) for name in ("initial_fleet.json", "vehicle_traits.json", "activity_plan.json", "traffic_plan.json")}
-            if paired_hashes is None:
-                paired_hashes = current_hashes
-            elif paired_hashes != current_hashes:
-                raise ValueError("Individual traits or mobility schedules changed between paired methods")
-        for mode in ("low", "target", "long_insufficient", "long_feasible", "activity", "passenger", "shift", "retry", "unavailable", "drain", "replan", "cancel"):
-            run_model(
-                "models/tests/RanrEnergyTests.gaml", "ranr_energy", 240, "RANR_SOC_ACTIVITY_PASS",
-                {"fixture_mode": ("STRING", mode),
-                 "ranr_measure": ("FLOAT", 1.0 if mode == "drain" else 240.0),
-                 "consumption_kwh_km": ("FLOAT", 1.0 if mode.startswith("long_") else 0.18),
-                 "ranr_true_defer": ("FLOAT", 1.0 if mode == "retry" else 0.0),
-                 "ranr_output": ("STRING", str(OUTPUT / "validation_runs" / f"{time.time_ns()}_energy_{mode}"))},
-            )
-        run_model(
-            "models/tests/RanrEnergyTests.gaml", "ranr_energy", 4321, "RANR_SOC_ACTIVITY_THREE_DAYS_PASS",
-            {"fixture_mode": ("STRING", "drive"), "ranr_warmup": ("FLOAT", 360.0), "ranr_measure": ("FLOAT", 3600.0),
-             "ranr_output": ("STRING", str(OUTPUT / "validation_runs" / f"{time.time_ns()}_energy_drive"))},
-        )
-        run_model(
-            "models/tests/RanrEnergyTests.gaml", "ranr_energy", 1001, "RANR_DEADLINE_DRAIN_PASS",
-            {"fixture_mode": ("STRING", "deadline"), "ranr_measure": ("FLOAT", 720.0),
-             "ranr_output": ("STRING", str(OUTPUT / "validation_runs" / f"{time.time_ns()}_deadline_drain"))},
-        )
-        run_model(
-            "models/tests/RanrActivityTests.gaml", "ranr_activity", 2, "RANR_ACTIVITY_DISTRIBUTIONS_PASS",
-            {"ranr_output": ("STRING", str(OUTPUT / "validation_runs" / f"{time.time_ns()}_activity_distributions"))},
-        )
-        run_model(
-            "models/tests/RanrEpisodeTests.gaml", "ranr_episode", 241, "RANR_EPISODE_PASS",
-            {"ranr_output": ("STRING", str(OUTPUT / "validation_runs" / f"{time.time_ns()}_charging_episode"))},
-        )
-        run_model("models/tests/RanrPortCapacityTests.gaml", "ranr_port_capacity", 61, "RANR_PORT_CAPACITY_PASS")
-        if provenance() != frozen:
-            raise ValueError("GAMA source changed during validation; rerun validation")
-        write_json(
-            OUTPUT / "validation.json",
-            {
-                "passed": True,
-                "objective_version": OBJECTIVE_VERSION,
-                "objective_config_hash": OBJECTIVE_CONFIG_HASH,
-                "source": frozen,
-                "dependencies": resources,
-                "port_capacity_checked": True,
-                "reference_fixtures_checked": True,
-                "compile_checked": args.compile,
-                "unified_fleet_checked": True,
-                "distributed_information_checked": True,
-                "objective_checked": True,
-                "energy_safety_checked": True,
-                "mobility_retarget_checked": True,
-                "soc_activity_demand_checked": True,
-                "personal_distributions_checked": True,
-                "paired_exogenous_traits_checked": True,
-                "development_validation_passed": False,
-            },
-        )
+        from .validation import validate_suite
+        validate_suite(args.compile,args.workers)
         return
     if args.command == "report":
         registration = json.loads((args.folder / "registration.json").read_text())
@@ -355,6 +213,10 @@ def main() -> None:
         return
     if args.command == "train":
         from .training import train
+        if args.smoke:
+            from .acceptance import verify_model_proof
+            if not args.model_proof:raise ValueError('Current model acceptance required before native optimizer smoke')
+            verify_model_proof(args.model_proof)
 
         if args.smoke and args.output == OUTPUT / "training/release":
             args.output = OUTPUT / "training/development_smoke"

@@ -154,7 +154,7 @@ species ranr_station_agent {
         string token <- "token" in request.keys ? string(request["token"]) : string(ranr_sid)+":"+string(key)+":0";
         map<string,unknown> cohort <- world.ranr_record(["key"::key,"token"::token,"anonymous"::false,"sender"::ranr_sid,"recommended"::selected,"count"::1,"version"::1,
             "context"::("context" in request.keys ? request["context"] : "default"),"issued"::observation["at"],"expires"::(float(observation["at"])+("remaining_observation" in request.keys ? float(request["remaining_observation"]) : ranr_warmup+ranr_measure+ranr_deadline)),
-            "eta_profile"::ranr_calibration_source,"bucket"::int(floor(float(observation["at"])/5.0)),"travel"::copy(travel),"energy"::request["energy"],"max_kw"::request["max_kw"],"resolved"::false]);
+            "eta_profile"::ranr_calibration_source,"bucket"::int(floor(float(observation["at"])/5.0)),"travel"::copy(travel),"energy"::request["energy"],"max_kw"::request["max_kw"],"capacity"::request["capacity"],"soc"::request["soc"],"vehicle_model"::request["vehicle_model"],"resolved"::false]);
         if "energy_by_station" in request.keys { cohort["energy_by_station"] <- copy(request["energy_by_station"]); }
         ranr_local_exposure[token] <- cohort; ranr_dirty <- true;
         if length(ranr_local_exposure)-ranr_last_exposure>=ranr_event_exposure { ranr_forecast_history <- []; ranr_critical <- true; }
@@ -171,7 +171,7 @@ species ranr_station_agent {
             map<string,unknown> previous <- ranr_resolutions[token];
             if previous["status"]="arrived" or "arrival_at" in previous.keys {
                 resolution["arrival_at"] <- "arrival_at" in previous.keys ? previous["arrival_at"] : previous["at"];
-                loop field_name over:["energy","max_kw","service_until"] { if field_name in previous.keys { resolution[field_name] <- previous[field_name]; } }
+                loop field_name over:["energy","max_kw","capacity","soc","vehicle_model","service_until"] { if field_name in previous.keys { resolution[field_name] <- previous[field_name]; } }
             }
         }
         ranr_resolutions[token] <- resolution;

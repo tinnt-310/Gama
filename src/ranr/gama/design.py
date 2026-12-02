@@ -7,7 +7,7 @@ from ..paths import write_json, digest
 from .headless import RunConfig, METHODS, CASES, OUTPUT, provenance, checked_result, parameter_record
 from .pipeline import jobs
 from .contracts import OBJECTIVE_VERSION, OBJECTIVE_CONFIG_HASH, validate_paired_results
-from .evidence import reference, read_reference, read_evidence
+from .evidence import reference, read_reference, read_evidence, verify_reference
 
 SEEDS = (24001, 24002, 24003)
 DEFAULT_DESIGN = {"temperature": .2, "p2p_interval": 5., "stabilization": "off"}
@@ -124,7 +124,7 @@ def validate_design(config, folder, workers=1, collect_only=False):
         raise
 
 
-def freeze_design(folder, decision):
+def freeze_design(folder, decision, *, temporal_compatibility=None):
     report = json.loads((folder/"review.json").read_text())
     selected = json.loads(decision.read_text())
     if not report.get("complete") or report.get("source")!=provenance():
@@ -145,11 +145,14 @@ def freeze_design(folder, decision):
     verify_development(development_path,RunConfig(**registration["base_config"]))
     calibration = Path(registration["base_config"]["calibration"])
     cal = json.loads(calibration.read_text())
-    if cal.get("source")!=provenance() or cal.get("split")!="train" or cal.get("objective_config_hash")!=OBJECTIVE_CONFIG_HASH:
+    from .headless import validate_calibration_binding
+    validate_calibration_binding(RunConfig(**registration['base_config']))
+    if cal.get("split")!="train" or cal.get("objective_config_hash")!=OBJECTIVE_CONFIG_HASH:
         raise ValueError("Current train calibration required")
     from .evidence import validate_collection
-    compatibility = Path(cal["compatibility"]["path"]) if cal.get("compatibility") else None
-    if compatibility and digest(compatibility)!=cal["compatibility"]["sha256"]: raise ValueError("Compatibility changed")
+    imported = registration['base_config'].get('calibration_import_certificate')
+    compatibility = Path(imported) if imported else (Path(cal["compatibility"]["path"]) if cal.get("compatibility") else None)
+    if compatibility and not imported and digest(compatibility)!=cal["compatibility"]["sha256"]: raise ValueError("Compatibility changed")
     if len(cal["runs"])!=3: raise ValueError("Three calibration seeds required")
     seeds = set()
     for path,sha in cal["runs"].items():
@@ -159,6 +162,24 @@ def freeze_design(folder, decision):
         seeds.add(json.loads((run_folder/"manifest.json").read_text())["config"]["seed"])
     if seeds!={800001,800002,800003}: raise ValueError("Calibration seed protocol changed")
     dependencies = [reference(p) for p in (folder/"review.json",folder/"registration.json",decision,native_path,development_path,calibration)]
+    if imported:
+        dependencies.append(reference(Path(imported)))
+    from .fixed_step import temporal_profile, verify_temporal_binding
+    temporal_config = RunConfig(**registration['base_config'])
+    temporal = temporal_profile(temporal_config)
+    temporal_binding = None
+    temporal_binding_compatibility = None
+    if temporal_config.coupled_physics or temporal_config.prediction_physical_clock or temporal_config.step_seconds != 60:
+        if temporal_compatibility is not None:
+            from .scoped_evidence import verify_compatibility
+            compatible = verify_compatibility(temporal_compatibility, config=temporal_config)
+            temporal_binding = compatible['binding']
+            temporal_binding_compatibility = reference(Path(temporal_compatibility))
+            dependencies.append(temporal_binding_compatibility)
+        else:
+            temporal_binding = reference(OUTPUT/'temporal_binding.json')
+            verify_temporal_binding(read_evidence(verify_reference(temporal_binding)), temporal)
+        dependencies.append(temporal_binding)
     for name in rows:
         dependencies.append(reference(folder/name/"results.json"))
         for case in CASES:
@@ -167,16 +188,26 @@ def freeze_design(folder, decision):
                     dependencies.append(reference(folder/name/"runs"/case/str(seed)/method/"manifest.json"))
     record = {"source":provenance(),"objective_version":OBJECTIVE_VERSION,"objective_config_hash":OBJECTIVE_CONFIG_HASH,
         "passed":True,"selected_config":DEFAULT_DESIGN,"design_wall_seconds":report["design_wall_seconds"],
+        "temporal_profile":temporal,"temporal_binding":temporal_binding,
+        "temporal_binding_compatibility":temporal_binding_compatibility,
         "calibration_passed":True,"information_passed":True,"exposure_passed":True,
         "objective_sensitivity_passed":True,"design_validation_passed":True,
         "review_sha256":digest(folder/"review.json"),"design_folder":str(folder.resolve()),
-        "calibration_sha256":digest(calibration),"dependencies":dependencies}
+        "calibration_sha256":digest(calibration),
+        "calibration_import_sha256":digest(Path(imported)) if imported else None,"dependencies":dependencies}
     write_json(OUTPUT/"design_freeze.json",record)
     return record
 
 
 def validate_freeze(path, config):
     record = read_evidence(path)
+    if config.coupled_physics or config.prediction_physical_clock or config.step_seconds != 60:
+        from .fixed_step import verify_canonical_temporal_profile
+        verify_canonical_temporal_profile(config)
+    from .headless import validate_calibration_binding
+    validate_calibration_binding(config)
+    if record.get('calibration_import_sha256') != (digest(Path(config.calibration_import_certificate)) if config.calibration_import_certificate else None):
+        raise ValueError('Design freeze calibration import changed')
     if record.get("objective_config_hash")!=OBJECTIVE_CONFIG_HASH or record.get("calibration_sha256")!=digest(Path(config.calibration)):
         raise ValueError("Design freeze calibration/objective changed")
     if any(getattr(config,k)!=v for k,v in record["selected_config"].items()):

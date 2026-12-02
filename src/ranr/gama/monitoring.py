@@ -7,8 +7,16 @@ import os
 from pathlib import Path
 import subprocess
 import time
+import threading
 
 from ..paths import write_json
+
+TRAINING_CANCEL = threading.Event()
+
+
+def check_training_cancelled():
+    if TRAINING_CANCEL.is_set():
+        raise InterruptedError('Training termination requested; pending generation retained')
 
 
 MEMORY_WARNING = (
@@ -91,10 +99,35 @@ def diagnose(folder: Path, pgid: int, reason: str) -> Path:
     return target
 
 
-def wait_for_gama(process, log: Path, timeout: float, environment: dict) -> int:
+def wait_for_gama(process, log: Path, timeout: float | None, environment: dict) -> int:
     stall_seconds = float(environment.get("RANR_STALL_SECONDS", "0"))
     if log.name != "launch.log" or stall_seconds <= 0:
-        return process.wait(timeout=timeout)
+        started = time.monotonic()
+        next_heartbeat = started
+        while True:
+            check_training_cancelled()
+            now = time.monotonic()
+            remaining = None if timeout is None else timeout - (now - started)
+            if remaining is not None and remaining <= 0:
+                if log.name == 'launch.log':
+                    diagnose(log.parent, process.pid, 'wall timeout; bounded allowance unchanged')
+                raise subprocess.TimeoutExpired(process.args, timeout)
+            if log.name == 'launch.log' and now >= next_heartbeat:
+                from .headless import last_simulation_minute, native_progress
+                write_json(log.parent / 'heartbeat.json', {
+                    'updated_at': time.time(), 'process_group': process.pid,
+                    'simulated_minutes': last_simulation_minute(log.parent),
+                    'native_progress': native_progress(log.parent),
+                    'wall_seconds': now-started, 'wall_limit_seconds': timeout,
+                    'processes': process_group(process.pid),
+                    'stall_watchdog_enabled': False,
+                    'scope': 'operational telemetry; not a simulation checkpoint or scientific progress fraction',
+                })
+                next_heartbeat = now + 30.0
+            try:
+                return process.wait(timeout=1.0 if remaining is None else min(1.0, remaining))
+            except subprocess.TimeoutExpired:
+                pass
     from .headless import last_simulation_minute
 
     startup = float(environment.get("RANR_STARTUP_SECONDS", "900"))
@@ -105,6 +138,7 @@ def wait_for_gama(process, log: Path, timeout: float, environment: dict) -> int:
     started = last_change = time.monotonic()
     last = None
     while True:
+        check_training_cancelled()
         now = time.monotonic()
         progress = last_simulation_minute(folder)
         if progress is not None and (last is None or progress > last):
@@ -130,11 +164,11 @@ def wait_for_gama(process, log: Path, timeout: float, environment: dict) -> int:
             diagnostic = diagnose(folder, process.pid, "no simulation progress")
             raise ProgressStalled(f"No physical progress for {now-last_change:.0f}s; "
                                   f"last minute {last}; diagnostics: {diagnostic}")
-        remaining = timeout - (now - started)
-        if remaining <= 0:
+        remaining = None if timeout is None else timeout - (now - started)
+        if remaining is not None and remaining <= 0:
             diagnose(folder, process.pid, "wall timeout")
             raise subprocess.TimeoutExpired(process.args, timeout)
         try:
-            return process.wait(timeout=min(poll_seconds, remaining))
+            return process.wait(timeout=poll_seconds if remaining is None else min(poll_seconds, remaining))
         except subprocess.TimeoutExpired:
             pass

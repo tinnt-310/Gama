@@ -1,8 +1,18 @@
 model mobility
 
 global {
+    bool ranr_phase_trace <- false;
+    action ranr_phase_record(vehicle observed,string phase) {}
     float step <- 1.0 #s;
     bool keyed_driving <- false;
+    bool ranr_coupled_physics <- false;
+    float ranr_physical_substep <- 1.0;
+    // Explicit event context; never assign to GAMA time/step/cycle.
+    float ranr_physical_event_at <- -1.0;
+    float ranr_event_minutes -> ranr_physical_event_at>=0.0 ? ranr_physical_event_at : time/60.0;
+    float ranr_physics_until <- 0.0;
+    int ranr_physical_substeps <- 0;
+    int ranr_physical_drive_calls <- 0;
     float mobility_master_seed <- -1.0;
     float mobility_seed -> mobility_master_seed>=0.0 ? mobility_master_seed : float(seed);
     bool mobility_cache_distances <- true;
@@ -70,6 +80,9 @@ species intersection schedules: [] skills: [intersection_skill] {
 }
 
 species road schedules: (keyed_driving ? [] : list(road)) skills: [road_skill] {
+    string osm_id <- "";
+    string other_tags <- "";
+    int ranr_road_direction <- 0;
     string type;
     bool chargeroad;
     int num_lanes <- 4;
@@ -87,6 +100,12 @@ species road schedules: (keyed_driving ? [] : list(road)) skills: [road_skill] {
 
 species vehicle skills: [driving] parallel:false {
     int mobility_id <- index;
+    float ranr_last_lane_change_physical_seconds <- -1.0;
+    float ranr_lane_clock_observed_seconds <- -1.0;
+    int ranr_physical_lane_changes <- 0;
+    // Armed at the original movement reflex: activities prepared later cannot
+    // depart retroactively in that interval. Re-armed once per world tick.
+    bool ranr_motion_armed <- false;
     bool ranr_inbound <- false;
     bool ranr_stranded <- false;
     bool ranr_energy_hold <- false;
@@ -148,16 +167,18 @@ species vehicle skills: [driving] parallel:false {
     }
 
     bool mobility_flip(float probability,int draw) {
-        return keyed_driving ? world.keyed_uniform(mobility_seed,701,mobility_id,cycle*31+draw)<probability : flip(probability);
+        return keyed_driving ? world.keyed_uniform(mobility_seed,701,mobility_id,int(round(time))*31+draw)<probability : flip(probability);
     }
     float mobility_range(float low,float high,int draw) {
-        return keyed_driving ? low+(high-low)*world.keyed_uniform(mobility_seed,702,mobility_id,cycle*31+draw) : rnd(low,high);
+        return keyed_driving ? low+(high-low)*world.keyed_uniform(mobility_seed,702,mobility_id,int(round(time))*31+draw) : rnd(low,high);
     }
     building mobility_building(list<building> candidates,int draw) {
         if empty(candidates) { return nil; }
-        return keyed_driving ? candidates[min(length(candidates)-1,int(world.keyed_uniform(mobility_seed,703,mobility_id,cycle*31+draw)*length(candidates)))] : one_of(candidates);
+        return keyed_driving ? candidates[min(length(candidates)-1,int(world.keyed_uniform(mobility_seed,703,mobility_id,int(round(time))*31+draw)*length(candidates)))] : one_of(candidates);
     }
     reflex work_vehicle_behavior when: is_work_car and !ranr_inbound and !ranr_stranded {
+        if world.ranr_phase_trace { ask world { do ranr_phase_record(myself,"work_before"); } }
+
 
         // Morning commute (6h–9h)
         if (day_start_time and target = nil and final_target = nil and !needs_charging) {
@@ -216,6 +237,7 @@ species vehicle skills: [driving] parallel:false {
             target <- nil;
         }
 
+        if world.ranr_phase_trace { ask world { do ranr_phase_record(myself,"work_after"); } }
     }
 
     reflex entertainment_behavior when: is_entertainment_car and !ranr_inbound and !ranr_stranded {
@@ -270,6 +292,8 @@ species vehicle skills: [driving] parallel:false {
         schedule_day <- day_counter;
     }
     reflex update_schedule {
+        if world.ranr_phase_trace { ask world { do ranr_phase_record(myself,"schedule_before"); } }
+
         if schedule_day != day_counter { do reset_daily_schedule; }
         if (simulation_hour > day_start and day_start_time = false){
             day_start_time <- true;
@@ -279,12 +303,26 @@ species vehicle skills: [driving] parallel:false {
             day_end_time <- true;
             day_start_time <- false;
         }
+        if world.ranr_phase_trace { ask world { do ranr_phase_record(myself,"schedule_after"); } }
     }
 
-    reflex move when: final_target != nil and !ranr_stranded {
+    reflex move {
+        if world.ranr_phase_trace { ask world { do ranr_phase_record(myself,"move_before"); } }
+
+        ranr_motion_armed <- final_target!=nil and !ranr_stranded;
+        if !ranr_coupled_physics and ranr_motion_armed { do ranr_move_interval(step,time); }
+        if world.ranr_phase_trace { ask world { do ranr_phase_record(myself,"move_after"); } }
+    }
+    action ranr_move_interval(float seconds,float physical_begin) {
+        if final_target=nil or ranr_stranded { return nil; }
         float prior_metres <- remaining_trip_metres();
         max_speed <- (mobility_nominal_speed #km / #h) * world.road_speed_factor(road(current_road));
-        do drive;
+        bool ranr_drive_completed <- false;
+        if ranr_coupled_physics {
+            map<string,unknown> input <- []; input["vehicle"] <- self; input["seconds"] <- seconds; input["physical_begin_seconds"] <- physical_begin;
+            ranr_drive_completed <- ranr_kernel_drive_for(input);
+            ranr_physical_drive_calls <- ranr_physical_drive_calls+1;
+        } else { ranr_drive_completed <- ranr_kernel_drive(self); }
         ranr_lifetime_metres <- ranr_lifetime_metres+max(0.0,prior_metres-remaining_trip_metres());
         if (final_target = nil) {
             do unregister;

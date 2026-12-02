@@ -15,4 +15,15 @@
 		<nature>org.eclipse.xtext.ui.shared.xtextNature</nature>
 		<nature>msi.gama.application.gamaNature</nature>
 	</natures>
+	<filteredResources>
+		<filter>
+			<id>1796200000000</id>
+			<name></name>
+			<type>26</type>
+			<matcher>
+				<id>org.eclipse.core.resources.regexFilterMatcher</id>
+				<arguments>outputs|operations|\.venv|\.gama_gui|__pycache__|\.git</arguments>
+			</matcher>
+		</filter>
+	</filteredResources>
 </projectDescription>

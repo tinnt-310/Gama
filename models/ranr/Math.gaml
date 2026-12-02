@@ -2,12 +2,80 @@ model ranr_math
 import "../Mobility.gaml"
 
 global {
+    float ranr_route_metres(path route,intersection origin,intersection target) {
+        if origin=nil or target=nil { return -1.0; }
+        if origin=target { return 0.0; }
+        // GAMA1.9.3 can return a non-nil path with zero edges for an
+        // unreachable directed destination. It is not a zero-length trip.
+        if route=nil or empty(route.edges) { return -1.0; }
+        return sum(route.edges collect road(each).shape.perimeter);
+    }
+    bool ranr_show_roads <- true;
+    bool ranr_show_vehicles <- true;
+    bool ranr_show_evs <- true;
+    bool ranr_show_taxis <- true;
+    bool ranr_show_stations <- true;
+    bool ranr_show_robots <- true;
+    bool ranr_show_parking <- true;
+    bool ranr_show_docks <- true;
+    bool ranr_show_labels <- true;
+    int ranr_dashboard_robots <- 0;
+    int ranr_dashboard_idle <- 0;
+    int ranr_dashboard_busy <- 0;
+    int ranr_dashboard_recharging <- 0;
+    int ranr_dashboard_docks <- 0;
+    int ranr_dashboard_parking <- 0;
+    int ranr_driver_followed <- 0;
+    int ranr_driver_alternative <- 0;
+    int ranr_driver_refused <- 0;
+    int ranr_driver_deferred <- 0;
+    float ranr_dashboard_wait <- 0.0;
+    float ranr_dashboard_service <- 0.0;
+    float ranr_dashboard_delivered <- 0.0;
+    float ranr_dashboard_wait_sum <- 0.0;
+    float ranr_dashboard_service_sum <- 0.0;
+    int ranr_dashboard_completed <- 0;
+    bool ranr_managed_session <- false;
+    string ranr_experiment_kind <- "manual";
+    string ranr_data_split <- "development";
+    string ranr_output_root <- "../outputs/gama_ranr";
+    string ranr_session_status <- "Not started";
+    string ranr_recommendation_method <- "";
+    float ranr_robot_capacity_kwh <- 200.0;
+    float ranr_robot_ev_power_kw <- 66.67;
+    float ranr_robot_dock_power_kw <- 120.0;
+    float ranr_robot_speed_mps <- 0.5;
+    float ranr_robot_initial_soc <- 1.0;
+    float ranr_robot_reserve_soc <- 0.1;
+    float ranr_robot_recharge_target_soc <- 1.0;
+    float ranr_charging_trigger_soc <- -1.0;
+    float ranr_charging_target_soc <- -1.0;
+    float ranr_snapshot_interval_minutes <- 5.0;
+
+    string ranr_effective_method -> ranr_recommendation_method!="" ? ranr_recommendation_method : (ranr_calibrating ? (ranr_collection_policy="shortest_path" ? "Shortest Path" : "Original/Legacy") : ranr_method);
+    bool ranr_baseline -> ranr_effective_method in ["Shortest Path","Original/Legacy"];
+    map<string,unknown> ranr_extra_settings {
+        return ["robot_registry_file"::ranr_robot_registry_file,"recommendation_method"::ranr_effective_method,"robot_capacity_kwh"::ranr_robot_capacity_kwh,"robot_ev_power_kw"::ranr_robot_ev_power_kw,"robot_dock_power_kw"::ranr_robot_dock_power_kw,"robot_speed_mps"::ranr_robot_speed_mps,"robot_initial_soc"::ranr_robot_initial_soc,"robot_reserve_soc"::ranr_robot_reserve_soc,"robot_recharge_target_soc"::ranr_robot_recharge_target_soc,"charging_trigger_soc"::ranr_charging_trigger_soc,"charging_target_soc"::ranr_charging_target_soc,"snapshot_interval_minutes"::ranr_snapshot_interval_minutes];
+    }
     bool ranr_enabled <- true;
+    // Experimental only; requires an explicitly registered local GAMA plugin.
+    bool ranr_compiled_scheduler <- true;
+    bool ranr_compiled_future <- true;
+    bool ranr_compiled_estimate <- true;
+    // Opt-in research hypothesis only; default preserves registered forecasts.
+    bool ranr_prediction_physical_clock <- false;
+    // Experimental shared-prefix queue DES; default preserves the registered kernel.
+    bool ranr_incremental_externality <- false;
     float charge_efficiency <- 0.9;
     list<float> zero_vector(int count) { list<float> result <- []; if count>0 { loop k from:0 to:count-1 { result << 0.0; } } return result; }
     string ranr_method <- "RANR-AW";
     string ranr_project_prefix <- file_exists("../configs/gama/environment.json") ? "../" : "../../";
     map<string,unknown> ranr_environment <- json_file(ranr_project_prefix+"configs/gama/environment.json").contents;
+    map<string,unknown> ranr_fleet_config <- json_file(ranr_project_prefix+"configs/gama/vinfast_fleet.json").contents;
+    string ranr_robot_registry_file <- "";
+    map<string,unknown> ranr_robot_registry <- json_file(ranr_robot_registry_file!="" ? ranr_robot_registry_file : ranr_project_prefix+"configs/gama/mobile_robots.json").contents;
+    string charging_system_mode <- "fixed_station";
+    string ranr_episode_mode <- "";
     string ranr_environment_version <- string(ranr_environment["environment_version"]);
     bool have_rush <- true;
     float rush_extra_percent <- float(ranr_environment["rush_extra_percent"]);
@@ -33,7 +101,7 @@ global {
     float ranr_deadline <- 360.0;
     float ranr_horizon <- 120.0;
     float ranr_ttl <- 180.0;
-    string ranr_observation_version <- "station-observation-4";
+    string ranr_observation_version <- "station-observation-5";
     string ranr_objective_version <- "intent-service-5";
     float ranr_temperature <- float(ranr_environment["temperature"]);
     float ranr_safety_soc <- float(ranr_environment["safety_soc_reserve"]);
@@ -65,6 +133,26 @@ global {
     float ranr_prior_background_rate <- 0.015;
     float ranr_prior_rate <- 0.06; // Per station/minute; official runs replace with GAMA train calibration.
     bool ranr_collect_gui <- false;
+    string ranr_collection_policy <- "legacy_randomized";
+    string ranr_road_direction_policy <- "osm_oneway";
+    int ranr_shortest_feasible(list<float> distances,list<float> feasible_travel) {
+        assert length(distances)=length(feasible_travel);
+        if empty(distances) { return -1; }
+        int selected <- -1; float best <- 1e100;
+        loop sid from:0 to:length(distances)-1 {
+            if feasible_travel[sid]>=0.0 and distances[sid]>=0.0 and distances[sid]<best {
+                selected <- sid; best <- distances[sid];
+            }
+        }
+        return selected;
+    }
+    int ranr_direction_from_tags(string tags) {
+        if '"oneway"=>"-1"' in tags { return -1; }
+        if '"oneway"=>"no"' in tags or '"oneway"=>"0"' in tags or '"oneway"=>"false"' in tags { return 0; }
+        if '"oneway"=>"yes"' in tags or '"oneway"=>"1"' in tags or '"oneway"=>"true"' in tags or '"junction"=>"roundabout"' in tags { return 1; }
+        // Missing/truncated direction tags are explicitly treated as bidirectional.
+        return 0;
+    }
     int ranr_collection_seed <- 800001;
     string ranr_collection_status <- "Not collected";
     float ranr_true_compliance <- 0.8;
@@ -101,6 +189,7 @@ global {
     int ranr_future_calls <- 0;
     float ranr_prediction_ms <- 0.0;
     float ranr_externality_ms <- 0.0;
+    float ranr_paired_schedule_ms <- 0.0;
     float ranr_route_ms <- 0.0;
     float ranr_movement_ms <- 0.0;
     float ranr_busy_port_minutes <- 0.0;
@@ -118,8 +207,9 @@ global {
     }
     action ranr_load_candidate {
         if ranr_candidate_loaded { return nil; }
+        if ranr_baseline { ranr_parameters <- zero_vector(ranr_method="Fixed-Weights" ? 4 : 20); ranr_candidate_loaded <- true; return nil; }
         if ranr_parameter_file="" and !ranr_development {
-            string published <- "../outputs/gama_ranr/models/"+ranr_method+"/parameters.json";
+            string published <- "../outputs/gama_ranr/models/"+charging_system_mode+"/"+ranr_method+"/parameters.json";
             if file_exists(published) { ranr_parameter_file <- published; }
         }
         if ranr_parameter_file="" {
@@ -148,6 +238,7 @@ global {
             // Trained models must match the selected physical environment, never overwrite it.
             if bool(ranr_loaded_model["training_completed"]) {
                 map<string,unknown> config <- ranr_loaded_model["config"];
+                if string(config["charging_system_mode"])!=charging_system_mode or string(config["fleet_identity"])!=string(ranr_fleet_config["identity"]) { ranr_error <- "Model infrastructure/fleet mismatch"; return nil; }
                 if int(config["background_cars"])!=cars or int(config["private_evs"])!=privates or int(config["electric_taxis"])!=taxis or
                    float(config["initial_hour"])!=initial_hour or float(config["step_seconds"])!=step or
                    float(config["rush_extra_percent"])!=rush_extra_percent or bool(config["rush_enabled"])!=have_rush or
@@ -187,6 +278,11 @@ global {
         list<map<string,unknown>> source <- input["queue"];
         loop job over: source { queue << ranr_record(job); }
         result["queue"] <- queue;
+        if "busy" in input.keys {
+            list<map<string,unknown>> busy <- [];
+            loop job over:list<map<string,unknown>>(input["busy"]) { busy << ranr_record(job); }
+            result["busy"] <- busy;
+        }
         return result;
     }
     map<string,unknown> ranr_clone_packet(map<string,unknown> input) {
@@ -347,30 +443,59 @@ global {
     // Shared event integration: the physical station supplies only its current
     // port owners; prediction and workload pressure add FIFO waiting jobs.
     map<string,unknown> ranr_service_schedule(list<float> powers,list<map<string,unknown>> source_jobs,float aggregate_kw,float until_min) {
+        return ranr_service_schedule_clock(powers,source_jobs,aggregate_kw,until_min,false);
+    }
+    map<string,unknown> ranr_service_schedule_clock(list<float> powers,list<map<string,unknown>> source_jobs,float aggregate_kw,float until_min,bool physical_clearance) {
+        if ranr_compiled_scheduler {
+            map<string,unknown> result <- ranr_kernel_schedule(["step"::step,"efficiency"::charge_efficiency,
+                "capacity"::18.64,"powers"::powers,"jobs"::source_jobs,
+                "aggregate"::aggregate_kw,"until"::until_min,"taper_soc"::ranr_taper_soc,"taper_factors"::ranr_taper_factors,"physical_clearance"::physical_clearance]);
+            ranr_queue_calls <- ranr_queue_calls+1;
+            return result;
+        }
         float tick <- step/60.0; float eta <- charge_efficiency;
-        float capacity <- float(ranr_environment["battery_capacity_kwh"]);
+        float capacity <- 18.64; // Legacy fixture fallback only; production jobs carry individual capacity.
         list<map<string,unknown>> jobs <- []; list<int> owner <- powers collect -1;
+        list<bool> observed_busy_ports <- powers collect false;
         list<float> free_after <- powers collect 0.0;
         list<float> starts <- []; list<float> finishes <- []; list<float> received <- []; list<float> remaining <- [];
         loop source_job over:source_jobs {
             map<string,unknown> job <- ranr_record(source_job);
             job["soc"] <- "soc" in job.keys ? float(job["soc"]) : 0.0;
-            job["at"] <- max(0.0,tick*ceil(float(job["at"])/tick-1e-10));
+            job["at"] <- physical_clearance ? max(0.0,float(job["at"])) : max(0.0,tick*ceil(float(job["at"])/tick-1e-10));
+            assert float(job["energy"])>=0.0;
             jobs << job; starts << -1.0; finishes << -1.0; received << 0.0; remaining << float(job["energy"]);
         }
+        // Experiment only: keep numeric fields in typed arrays rather than
+        // repeatedly casting and indexing generic dictionaries at every event.
+        list<float> perf_at <- jobs collect float(each["at"]);
+        list<float> perf_until <- jobs collect ("service_until" in each.keys ? float(each["service_until"]) : 1e100);
+        list<float> perf_max_kw <- jobs collect float(each["max_kw"]);
+        list<float> perf_soc <- jobs collect float(each["soc"]);
+        list<float> perf_energy <- jobs collect float(each["energy"]);
         int count <- length(jobs); float clock <- 0.0; int iterations <- 0;
+        list<int> perf_cancellable <- []; list<int> perf_arrival_order <- [];
+        if count>0 { loop j from:0 to:count-1 {
+            if perf_until[j]<=until_min+1e-9 { perf_cancellable << j; }
+            perf_arrival_order << j;
+        } }
+        perf_arrival_order <- perf_arrival_order sort_by perf_at[each];
+        int perf_next_arrival <- 0;
         loop j from:0 to:count-1 {
             if count=0 { break; }
             if "port" in jobs[j].keys {
-                int port_id <- int(jobs[j]["port"]); assert owner[port_id]=-1;
-                owner[port_id] <- j; starts[j] <- 0.0;
+                int port_id <- int(jobs[j]["port"]); assert !observed_busy_ports[port_id];
+                observed_busy_ports[port_id] <- true;
+                starts[j] <- 0.0;
+                if remaining[j]=0.0 { finishes[j] <- 0.0; }
+                else { owner[port_id] <- j; }
             }
         }
         loop while: count>0 and clock<until_min-1e-10 and iterations<100000 {
             iterations <- iterations+1;
-            // Observed physical cancellations are distinct from evaluation deadlines.
-            loop j from:0 to:count-1 {
-                float service_until <- "service_until" in jobs[j].keys ? float(jobs[j]["service_until"]) : 1e100;
+            // Only jobs with a cancellation reachable within this horizon.
+            loop j over:perf_cancellable {
+                float service_until <- perf_until[j];
                 if finishes[j]<0.0 and clock>=service_until-1e-9 {
                     finishes[j] <- clock;
                     loop port_id from:0 to:length(powers)-1 { if owner[port_id]=j { owner[port_id] <- -1; free_after[port_id] <- clock; } }
@@ -378,56 +503,99 @@ global {
             }
             // Strict FIFO, fastest available compatible port, identical to process_queue.
             loop j from:0 to:count-1 {
-                if starts[j]>=0.0 or finishes[j]>=0.0 or float(jobs[j]["at"])>clock+1e-9 { continue; }
+                if starts[j]>=0.0 or finishes[j]>=0.0 or perf_at[j]>clock+1e-9 { continue; }
                 int selected <- -1;
                 loop port_id from:0 to:length(powers)-1 {
                     if owner[port_id]<0 and free_after[port_id]<=clock+1e-9 and powers[port_id]>0.0 and (selected<0 or powers[port_id]>powers[max(0,selected)]) { selected <- port_id; }
                 }
                 if selected<0 { break; }
-                starts[j] <- clock; owner[selected] <- j;
+                starts[j] <- clock;
+                // A zero-energy FIFO head completes at dispatch without holding
+                // the available port or delaying the next customer by a tick.
+                if remaining[j]=0.0 { finishes[j] <- clock; }
+                else { owner[selected] <- j; }
             }
             list<float> limits <- [];
-            loop port_id from:0 to:length(powers)-1 { int j <- owner[port_id]; limits << (j<0 ? 0.0 : ranr_acceptance(float(jobs[j]["max_kw"]),float(jobs[j]["soc"]))); }
+            loop port_id from:0 to:length(powers)-1 { int j <- owner[port_id]; limits << (j<0 ? 0.0 : ranr_acceptance(perf_max_kw[j],perf_soc[j])); }
             list<float> rates <- ranr_allocate_power(powers,limits,aggregate_kw);
             float service_interval_min <- until_min-clock;
             bool future <- false;
-            loop j from:0 to:count-1 {
-                float service_until <- "service_until" in jobs[j].keys ? float(jobs[j]["service_until"]) : 1e100;
+            loop j over:perf_cancellable {
+                float service_until <- perf_until[j];
                 if finishes[j]<0.0 and service_until>clock+1e-9 and service_until<until_min { service_interval_min <- min(service_interval_min,service_until-clock); future <- true; }
-                if starts[j]<0.0 and finishes[j]<0.0 and float(jobs[j]["at"])>clock+1e-9 { service_interval_min <- min(service_interval_min,float(jobs[j]["at"])-clock); future <- true; }
+            }
+            // Sorted indices are used only to find the next future arrival.
+            // Dispatch above retains original input order, including unsorted inputs.
+            loop while:perf_next_arrival<length(perf_arrival_order) {
+                int j <- perf_arrival_order[perf_next_arrival];
+                if starts[j]>=0.0 or finishes[j]>=0.0 or perf_at[j]<=clock+1e-9 { perf_next_arrival <- perf_next_arrival+1; }
+                else { break; }
+            }
+            if perf_next_arrival<length(perf_arrival_order) {
+                int j <- perf_arrival_order[perf_next_arrival];
+                service_interval_min <- min(service_interval_min,perf_at[j]-clock); future <- true;
             }
             loop port_id from:0 to:length(powers)-1 {
                 if free_after[port_id]>clock+1e-9 { service_interval_min <- min(service_interval_min,free_after[port_id]-clock); future <- true; }
                 int j <- owner[port_id]; float rate <- rates[port_id];
                 if j>=0 and rate>0.0 {
                     future <- true; service_interval_min <- min(service_interval_min,60.0*remaining[j]/(eta*rate));
-                    loop boundary over:ranr_taper_soc where (each>float(jobs[j]["soc"])+1e-7) { service_interval_min <- min(service_interval_min,60.0*(boundary-float(jobs[j]["soc"]))*capacity/(100.0*eta*rate)); }
+                    loop boundary over:ranr_taper_soc where (each>perf_soc[j]+1e-7) { service_interval_min <- min(service_interval_min,60.0*(boundary-perf_soc[j])*("capacity" in jobs[j].keys ? float(jobs[j]["capacity"]) : capacity)/(100.0*eta*rate)); }
                 }
             }
-            if !future or service_interval_min<=1e-10 { break; }
+            if !future or service_interval_min<=0.0 { break; }
             loop port_id from:0 to:length(powers)-1 {
                 int j <- owner[port_id];
                 if j<0 { continue; }
                 float energy <- min(remaining[j],eta*rates[port_id]*service_interval_min/60.0);
                 remaining[j] <- remaining[j]-energy; received[j] <- received[j]+energy;
-                jobs[j]["soc"] <- float(jobs[j]["soc"])+100.0*energy/capacity;
-                if remaining[j]<=1e-9 {
+                perf_soc[j] <- perf_soc[j]+100.0*energy/("capacity" in jobs[j].keys ? float(jobs[j]["capacity"]) : capacity);
+                // Preserve the existing absolute tolerance for ordinary jobs.
+                // A demand below that tolerance must actually receive all of
+                // its energy; zero/partial power cannot complete it for free.
+                if remaining[j]=0.0 or (perf_energy[j]>1e-9 and remaining[j]<=1e-9) {
                     finishes[j] <- clock+service_interval_min; owner[port_id] <- -1;
-                    free_after[port_id] <- tick*ceil((clock+service_interval_min)/tick-1e-10);
+                    free_after[port_id] <- physical_clearance ? clock+service_interval_min : tick*ceil((clock+service_interval_min)/tick-1e-10);
+                    // Any positive service occupies its port through the next
+                    // physical dispatch tick, even below the time epsilon.
+                    if !physical_clearance and free_after[port_id]<=clock {
+                        free_after[port_id] <- tick*(floor(clock/tick)+1.0);
+                    }
                 }
             }
             clock <- clock+service_interval_min;
-            if empty(remaining where (each>1e-9)) { break; }
+            if empty(remaining where (each>1e-9)) and empty(finishes where (each<0.0)) { break; }
         }
-        list<float> waits <- []; list<float> services <- [];
+        list<float> waits <- []; list<float> services <- []; bool cleared <- true;
         loop j from:0 to:count-1 {
             if count=0 { break; }
-            waits << (starts[j]>=0.0 ? max(0.0,starts[j]-float(jobs[j]["at"])) : max(0.0,(finishes[j]>=0.0 ? finishes[j] : min(until_min,clock))-float(jobs[j]["at"])));
+            if finishes[j]<0.0 or remaining[j]>1e-9 or (perf_energy[j]<=1e-9 and remaining[j]>0.0) { cleared <- false; }
+            waits << (starts[j]>=0.0 ? max(0.0,starts[j]-perf_at[j]) : max(0.0,(finishes[j]>=0.0 ? finishes[j] : min(until_min,clock))-perf_at[j]));
             services << (finishes[j]>=0.0 ? max(0.0,finishes[j]-starts[j]) : (starts[j]>=0.0 ? max(0.0,clock-starts[j]) : 0.0));
         }
         ranr_queue_calls <- ranr_queue_calls+1;
         return ranr_record(["starts"::starts,"finishes"::finishes,"delivered"::received,"remaining"::remaining,"services"::services,"waits"::waits,"nominal_services"::services,
-            "total"::sum(waits),"cleared"::empty(remaining where (each>1e-9)),"duration"::clock,"iterations"::iterations]);
+            "total"::sum(waits),"cleared"::cleared,"duration"::clock,"iterations"::iterations]);
+    }
+    map<string,unknown> ranr_shadow_observed(map<string,unknown> snapshot,list<float> releases,list<map<string,unknown>> jobs,float aggregate_kw) {
+        if "robot_state" in snapshot.keys {
+            map<string,unknown> result <- ranr_kernel_robot(["action"::"shadow","state"::snapshot["robot_state"],"jobs"::jobs]);
+            return ["waits"::result["waits"],"nominal_services"::result["services"],"total"::result["total"]];
+        }
+        // Legacy release-only fixtures retain their explicit approximation. Native
+        // observation v5 captures busy battery energy, EV cap, SOC and port index.
+        if !("busy" in snapshot.keys) { return ranr_shadow_limited(list<float>(snapshot["powers"]),releases,jobs,aggregate_kw); }
+        list<map<string,unknown>> backlog <- [];
+        loop job over:list<map<string,unknown>>(snapshot["busy"]) { backlog << ranr_record(job); }
+        int offset <- length(backlog); backlog <- backlog+jobs;
+        map<string,unknown> result <- ranr_service_schedule_clock(list<float>(snapshot["powers"]),backlog,aggregate_kw,1e6,ranr_prediction_physical_clock);
+        loop field_name over:["starts","finishes","delivered","remaining","services","waits","nominal_services"] {
+            list<float> values <- result[field_name]; list<float> retained <- [];
+            if offset<length(values) { loop j from:offset to:length(values)-1 { retained << values[j]; } }
+            result[field_name] <- retained;
+        }
+        result["total"] <- sum(list<float>(result["waits"]));
+        return result;
     }
     map<string,unknown> ranr_shadow_limited(list<float> powers,list<float> releases,list<map<string,unknown>> jobs,float aggregate_kw) {
         list<map<string,unknown>> backlog <- [];
@@ -435,7 +603,7 @@ global {
             if releases[port_id]>1e-9 { backlog << ["port"::port_id,"at"::0.0,"energy"::(charge_efficiency*powers[port_id]*releases[port_id]/60.0),"max_kw"::powers[port_id]]; }
         }
         int offset <- length(backlog); backlog <- backlog+jobs;
-        map<string,unknown> result <- ranr_service_schedule(powers,backlog,aggregate_kw,1e6);
+        map<string,unknown> result <- ranr_service_schedule_clock(powers,backlog,aggregate_kw,1e6,ranr_prediction_physical_clock);
         loop field_name over:["starts","finishes","delivered","remaining","services","waits","nominal_services"] {
             list<float> values <- result[field_name]; list<float> retained <- [];
             if offset<length(values) { loop j from:offset to:length(values)-1 { retained << values[j]; } } result[field_name] <- retained;

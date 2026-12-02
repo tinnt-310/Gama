@@ -1,5 +1,6 @@
 """Orchestration contracts; GAMA fixtures validate actual algorithm/physics."""
 
+from ranr.gama import training as training_module
 from dataclasses import replace
 from pathlib import Path
 import ast
@@ -178,6 +179,21 @@ if __name__ == "__main__":
 
 
 class OptimizerResumeContract(unittest.TestCase):
+    def setUp(self):
+        # These pre-dispatcher tests exercise CMA/checkpoint behavior only.
+        # Receipt sealing/tamper checks have their own NativeDispatcher suite.
+        from unittest.mock import patch
+        from ranr.gama.concurrency import ordered_map
+        class SyntheticDispatcher:
+            def __init__(self, *, native_runner=None, **kw): self.runner=native_runner
+            def map(self, jobs, workers=1):
+                def evaluate(job):
+                    config,parameters,folder,*remaining=job
+                    return {**self.runner(config,parameters,folder), 'case':config.case,'seed':config.seed}
+                return ordered_map(evaluate,list(jobs),workers)
+        patcher=patch('ranr.gama.training.NativeDispatcher',SyntheticDispatcher)
+        patcher.start();self.addCleanup(patcher.stop)
+
     def test_resume_pending_long_validation_and_worker_invariance(self):
         from unittest.mock import patch
         from ranr.gama.training import train
@@ -221,17 +237,17 @@ class OptimizerResumeContract(unittest.TestCase):
 
             with patch("ranr.gama.training.run", side_effect=interrupt_validation):
                 with self.assertRaises(KeyboardInterrupt):
-                    train(config, base / "resumed", budget, smoke=True)
+                    train(config, base / "resumed", budget, smoke=True, native_runner=training_module.run)
             with patch("ranr.gama.training.run", side_effect=toy_fitness):
                 result = train(
                     config,
                     base / "resumed",
                     budget,
-                    smoke=True,
+                    smoke=True, native_runner=training_module.run,
                     resume=True,
                     workers_override=2,
                 )
-                reference = train(config, base / "reference", budget, smoke=True)
+                reference = train(config, base / "reference", budget, smoke=True, native_runner=training_module.run)
             self.assertEqual(result["status"], "complete")
             for method in METHODS:
                 a = json.loads(
@@ -265,7 +281,7 @@ class OptimizerResumeContract(unittest.TestCase):
                 # Generation ranks may favor a different candidate on every generation.
                 return fitness_fixture(case=config.case,seed=config.seed,operational_objective=sum(x*x for x in parameters))
             with patch('ranr.gama.training.run', side_effect=oracle):
-                self.assertEqual(train(config,base/'training',budget,smoke=True)['status'],'complete')
+                self.assertEqual(train(config,base/'training',budget,smoke=True, native_runner=training_module.run)['status'],'complete')
             for method in METHODS:
                 record=json.loads((base/'training'/method/'parameters.json').read_text())
                 self.assertEqual(record['parameters'],first_validation[method])
@@ -286,7 +302,7 @@ class OptimizerResumeContract(unittest.TestCase):
                 return fitness_fixture(case=config.case,seed=config.seed,fitness_valid=False)
             with patch('ranr.gama.training.run',side_effect=invalid), patch('ranr.gama.training.cma.CMAEvolutionStrategy.tell',autospec=True) as tell:
                 with self.assertRaisesRegex(ValueError,'Invalid fitness'):
-                    train(RunConfig(development=True),base/'training',budget,smoke=True)
+                    train(RunConfig(development=True),base/'training',budget,smoke=True, native_runner=training_module.run)
                 tell.assert_not_called()
             state=pickle.loads((base/'training/checkpoint.pkl').read_bytes())
             self.assertEqual(state['status'],'invalid_evaluation')

@@ -1,7 +1,7 @@
 """GAMA-only calibration, paired experiments, performance gates and reporting."""
 
 from __future__ import annotations
-from concurrent.futures import ThreadPoolExecutor
+from .concurrency import ordered_map
 from dataclasses import replace
 from pathlib import Path
 import csv
@@ -30,6 +30,7 @@ def jobs(
     seeds: list[int],
     workers: int = 1,
     cases: tuple[str, ...] = CASES,
+    *, dispatcher=None,
 ) -> list[dict]:
     if (
         workers < 1
@@ -54,8 +55,7 @@ def jobs(
             "seed": c.seed,
         }
 
-    with ThreadPoolExecutor(max_workers=workers) as pool:
-        result = list(pool.map(execute, work))
+    result = dispatcher.map(work,workers) if dispatcher is not None else ordered_map(execute,work,workers)
     for case in cases:
         for seed in seeds:
             hashes = {
@@ -66,6 +66,23 @@ def jobs(
             if len(hashes) != 1:
                 raise ValueError(f"Exogenous demand changed: {case}/{seed}")
     return result
+
+
+def arrival_context(context):
+    """Preserve candidate-specific battery energy in kWh, indexed by station sid."""
+    numeric = lambda x: isinstance(x, (int, float)) and not isinstance(x, bool) and math.isfinite(x)
+    travel = context.get('travel', [])
+    energy = context.get('energy_by_station', [])
+    if (len(travel) != 11 or len(energy) != 11
+        or any(not numeric(x) or x < -1 for x in travel)
+        or any(not numeric(x) or x < 0 for x in energy)
+        or type(context.get('issuer')) is not int or not 0 <= context['issuer'] < 11
+        or type(context.get('chosen')) is not int or not -1 <= context['chosen'] < 11
+        or not numeric(context.get('energy')) or context['energy'] <= 0
+        or not numeric(context.get('max_kw')) or context['max_kw'] <= 0):
+        raise ValueError('Invalid calibration request context or energy_by_station (11 sid-indexed kWh values required)')
+    return {k: context.get(k, 'default' if k == 'context' else None)
+            for k in ('issuer', 'travel', 'energy', 'energy_by_station', 'max_kw', 'capacity', 'soc', 'vehicle_model', 'context')}
 
 
 def collect_calibration(folders: list[Path], target: Path, compatibility: Path | None = None) -> dict:
@@ -100,6 +117,8 @@ def collect_calibration(folders: list[Path], target: Path, compatibility: Path |
         validate_collection(folder, compatibility)
         shared={k:v for k,v in config.items() if k not in ("seed","render","timeout_seconds")}
         if configurations and configurations[0]!=shared:raise ValueError("Inconsistent calibration configurations")
+        if configurations and any(shared.get(k)!=configurations[0].get(k) for k in ("fleet_identity","charging_system_mode")):
+            raise ValueError("Cannot pool calibration across fleet/infrastructure identities")
         configurations.append(shared)
         previous_snapshots = len(snapshots)
         previous_contexts = len(contexts)
@@ -115,6 +134,17 @@ def collect_calibration(folders: list[Path], target: Path, compatibility: Path |
             powers = snapshot.get("powers", [])
             lo = snapshot.get("release_lo", [])
             hi = snapshot.get("release_hi", [])
+            if not isinstance(snapshot.get('busy'), list):
+                raise ValueError('Observation v5 requires busy-job state; recollect legacy snapshots')
+            occupied = set()
+            for job in snapshot['busy']:
+                port = job.get('port')
+                if (type(port) is not int or not 0 <= port < len(powers) or port in occupied
+                    or type(job.get('physical_port')) is not int or job['physical_port'] < 0
+                    or any(type(job.get(k)) not in (int, float) or not math.isfinite(job[k]) for k in ('energy', 'max_kw', 'soc'))
+                    or job['energy'] < 0 or job['max_kw'] <= 0 or not 0 <= job['soc'] <= 100):
+                    raise ValueError('Invalid calibration busy-job port/energy/cap/SOC')
+                occupied.add(port)
             if (
                 not 0 <= snapshot["sid"] < 11
                 or not powers
@@ -128,6 +158,7 @@ def collect_calibration(folders: list[Path], target: Path, compatibility: Path |
             ):
                 raise ValueError("Invalid calibration snapshot values")
         for context in contexts[previous_contexts:]:
+            arrival_context(context)
             token=(str(folder),context.get("token",context.get("request_id")))
             if token in context_tokens:raise ValueError("Duplicate calibration context")
             context_tokens.add(token)
@@ -215,10 +246,14 @@ def collect_calibration(folders: list[Path], target: Path, compatibility: Path |
         "schema": "gama-calibration-v4",
         "objective_version": "intent-service-5",
         "objective_config_hash": OBJECTIVE_CONFIG_HASH,
-        "observation_version": "station-observation-4",
+        "observation_version": "station-observation-5",
         "response_prior": response_prior,
         "response_identification": "P(observed destination class | offer, category), not latent compliance; Dirichlet(1,1,1)",
         "environment_version": ENVIRONMENT_VERSION,
+        "fleet_identity": configurations[0]["fleet_identity"],
+        "charging_system_mode": configurations[0]["charging_system_mode"],
+        "collection_policy": configurations[0].get("collection_policy","legacy_randomized"),
+        "road_direction_policy": configurations[0].get("road_direction_policy","legacy_bidirectional"),
         "backend": "GAMA",
         "split": "train",
         "source": provenance(),
@@ -229,10 +264,9 @@ def collect_calibration(folders: list[Path], target: Path, compatibility: Path |
         "energy_fractions": energy,
         "energy_samples": [x["energy"] for x in contexts],
         "prior_snapshots": priors,
-        "arrival_prior": [
-            {k: c.get(k, "default" if k == "context" else None) for k in ["issuer", "travel", "energy", "max_kw", "context"]}
-            for c in contexts
-        ],
+        "arrival_prior": [arrival_context(c) for c in contexts],
+        "arrival_energy_unit": "battery_kWh",
+        "arrival_station_order": list(range(11)),
         "eta_factors": eta_factors,
         "eta_population": "all observed arrival legs, independent of charging completion",
         "arrival_probability": (observed_arrivals+1)/(arrival_trials+2),
@@ -461,8 +495,12 @@ def benchmark_budget(
     workers: int,
     hours: float = 72,
     parallel_speedup: float | None = None,
+    *, standing_authority=None,
 ) -> dict:
-    if workers < 1 or not math.isfinite(hours) or not 0 < hours <= 72:
+    if standing_authority is not None:
+        from .standing_authority import verify_authority
+        verify_authority(standing_authority)
+    if type(workers) is not int or workers < 1 or not math.isfinite(hours) or hours <= 0 or (standing_authority is None and hours > 72):
         raise ValueError(
             "Positive worker count and a budget of at most 72 hours required"
         )

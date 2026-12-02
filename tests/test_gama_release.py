@@ -11,6 +11,7 @@ from ranr.paths import write_json, digest
 from ranr.gama.headless import RunConfig, METHODS
 from ranr.gama.gui_collection import select_collections
 from ranr.gama.benchmarking import PROBE_KEYS, probe_errors, _probes, physical_comparison
+from ranr.gama.mc_probes import read_probe_csv
 from ranr.gama.evidence import validate_compatibility_sources, read_evidence, reference
 from ranr.gama.design import variants, unique_variants, freeze_design, checked_grid
 from ranr.gama.training import train, training_limit
@@ -23,6 +24,8 @@ class ReleaseContracts(unittest.TestCase):
         self.tmp = tempfile.TemporaryDirectory()
         self.addCleanup(self.tmp.cleanup)
         self.root = Path(self.tmp.name)
+        guard=patch('ranr.gama.headless._launch',side_effect=AssertionError('Native launch forbidden in release engineering tests'))
+        guard.start();self.addCleanup(guard.stop)
 
     def collection(self,seed,suffix,status='complete',finished=1):
         folder = self.root/'runs'/f'collect_{seed}_{suffix}'
@@ -81,7 +84,7 @@ class ReleaseContracts(unittest.TestCase):
             writer=csv.writer(stream);writer.writerow(['method','station','probe','mean','p95','externality'])
             for key in sorted(PROBE_KEYS):writer.writerow([*key,0,0,0])
             writer.writerow([*next(iter(PROBE_KEYS)),0,0,0])
-        with self.assertRaisesRegex(ValueError,'duplicate'):_probes('',self.root,32)
+        with self.assertRaisesRegex(ValueError,'duplicate'):read_probe_csv(path)
 
     def test_empty_physical_probe_is_informative_failure(self):
         row=dict(mean_travel_min=0.,mean_wait_min=None,p95_wait_min=None,intent_count=0,waiting_sample_count=0,
@@ -141,8 +144,8 @@ class ReleaseContracts(unittest.TestCase):
         def expired(*args,**kwargs):
             now[0]=3601.
             raise TimeoutError('budget ended')
-        with patch('ranr.gama.training.time.monotonic',side_effect=lambda:now[0]), patch('ranr.gama.training.run',side_effect=expired), patch('ranr.gama.training.cma.CMAEvolutionStrategy.tell',autospec=True) as tell:
-            result=train(RunConfig(development=True),self.root/'train',budget,smoke=True)
+        with patch('ranr.gama.training.time.monotonic',side_effect=lambda:now[0]), patch('ranr.gama.training.cma.CMAEvolutionStrategy.tell',autospec=True) as tell:
+            result=train(RunConfig(development=True),self.root/'train',budget,smoke=True,native_runner=expired)
         self.assertEqual(result['status'],'budget_limited');tell.assert_not_called()
         import pickle
         state=pickle.loads((self.root/'train/checkpoint.pkl').read_bytes())
@@ -206,7 +209,7 @@ class ReleaseContracts(unittest.TestCase):
 
     def test_native_evidence_allows_only_expected_negative_fixture_abort(self):
         from ranr.gama.evidence import verify_native
-        markers=['RANR_OBJECTIVE_PASS','RANR_PHYSICAL_PASS','RANR_DECISION_PASS','RANR_PROTOCOL_PASS','RANR_PORT_CAPACITY_PASS','RANR_LAST_DAY_PASS','RANR_STARTUP_FAILURE_PASS']
+        markers=['RANR_OBJECTIVE_PASS','RANR_PHYSICAL_PASS','RANR_DECISION_PASS','RANR_PROTOCOL_PASS','RANR_PORT_CAPACITY_PASS','RANR_LAST_DAY_PASS','RANR_STARTUP_FAILURE_PASS','RANR_BUSY_STATE_PASS']
         references=[]
         for i,marker in enumerate(markers):
             console=marker
@@ -221,10 +224,10 @@ class ReleaseContracts(unittest.TestCase):
             verify_native(native)
             path=self.root/'fixture_6.json'
             record=json.loads(path.read_text());record['console']+='\nRuntime error: unexpected physical failure';write_json(path,record)
-            references[-1]=reference(path);write_json(native,{'passed':True,'source':{'unit':True},'dependencies':references})
+            references[6]=reference(path);write_json(native,{'passed':True,'source':{'unit':True},'dependencies':references})
             with self.assertRaisesRegex(ValueError,'Invalid native'):verify_native(native)
             record['console']='RANR_STARTUP_FAILURE_PASS\nRANR_ERROR: failure';record['model']='another-model';write_json(path,record)
-            references[-1]=reference(path);write_json(native,{'passed':True,'source':{'unit':True},'dependencies':references})
+            references[6]=reference(path);write_json(native,{'passed':True,'source':{'unit':True},'dependencies':references})
             with self.assertRaises(ValueError):verify_native(native)
 
     def test_csv_evidence_hash_is_verified_without_json_decoding(self):
@@ -234,3 +237,39 @@ class ReleaseContracts(unittest.TestCase):
             read_evidence(proof)
             path.write_text('mean,p95,externality\n0,0,99999\n')
             with self.assertRaisesRegex(ValueError,'Evidence changed'):read_evidence(proof)
+
+    def test_lifecycle_guard_base_marker_accepts_only_its_exact_abort(self):
+        from ranr.gama.evidence import verify_native
+        markers=['RANR_OBJECTIVE_PASS','RANR_PHYSICAL_PASS','RANR_DECISION_PASS','RANR_PROTOCOL_PASS','RANR_PORT_CAPACITY_PASS','RANR_LAST_DAY_PASS','RANR_CONFIGURATION_GUARD_PASS','RANR_BUSY_STATE_PASS']
+        refs=[]
+        for i,marker in enumerate(markers):
+            path=self.root/f'guard_{i}.json'
+            fixture={'source':{'unit':True},'model':'other','marker':marker,'console':marker}
+            if marker=='RANR_CONFIGURATION_GUARD_PASS':
+                fixture.update(model='models/tests/RanrLifecycleTests.gaml',console=marker+' case\nRANR_ERROR: Configuration changed: case; restart required')
+            write_json(path,fixture);refs.append(reference(path))
+        native=self.root/'validation.json'
+        write_json(native,{'passed':True,'source':{'unit':True},'dependencies':refs})
+        with patch('ranr.gama.evidence.provenance',return_value={'unit':True}):
+            verify_native(native)
+            for failure in ['RANR_ERROR: unknown failure','Runtime error: physics failure','RANR_ERROR: Configuration changed: compliance; restart required']:
+                p=self.root/'guard_6.json';record=json.loads(p.read_text())
+                record['console']='RANR_CONFIGURATION_GUARD_PASS case\n'+failure
+                write_json(p,record);refs[-1]=reference(p)
+                write_json(native,{'passed':True,'source':{'unit':True},'dependencies':refs})
+                with self.assertRaises(ValueError):verify_native(native)
+
+    def test_validation_only_transition_rejects_any_simulation_change(self):
+        from ranr.gama.transition import transition_changes
+        for category,name in [('gaml','models/main.gaml'),('orchestrator','src/ranr/gama/headless.py'),('orchestrator','src/ranr/gama/pipeline.py'),('configuration_fixtures','configs/gama/research.json')]:
+            with self.assertRaises(ValueError):transition_changes({category:{name:'old'}},{category:{name:'new'}})
+        name='src/ranr/gama/evidence.py'
+        change=transition_changes({'orchestrator':{name:'old'}},{'orchestrator':{name:'new'}})
+        self.assertEqual(change[name]['old'],'old');self.assertEqual(change[name]['new'],'new')
+
+    def test_native_review_requires_transition_certificate(self):
+        from ranr.gama.evidence import verify_native
+        path=self.root/'native_review.json'
+        write_json(path,{'passed':True,'source':{'unit':True},'execution_source':{'old':True},'dependencies':[{'path':str(self.root/'missing'),'sha256':'invalid'}]})
+        with patch('ranr.gama.evidence.provenance',return_value={'unit':True}):
+            with self.assertRaises((FileNotFoundError,ValueError,KeyError)):verify_native(path)

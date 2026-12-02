@@ -1,7 +1,7 @@
 """Actual GAMA performance/accuracy gates; no surrogate candidate evaluation."""
 
 from __future__ import annotations
-from concurrent.futures import ThreadPoolExecutor
+from .concurrency import ordered_map
 from dataclasses import replace
 from pathlib import Path
 import csv
@@ -14,32 +14,14 @@ from .headless import RunConfig, METHODS, CASES, provenance, run
 from .pipeline import benchmark_budget
 
 
-def _probes(calibration: str, folder: Path, samples: int) -> dict:
-    from .validation import run_model
-
-    target = folder / f"probes_{samples}.csv"
-    if not target.exists():
-        run_model(
-            "models/tests/RanrPredictionBenchmark.gaml",
-            "ranr_prediction_benchmark",
-            1,
-            "RANR_PREDICTION_BENCHMARK_PASS",
-            {
-                "probe_output": ("STRING", str(target.resolve())),
-                "ranr_calibration_file": ("STRING", str(Path(calibration).resolve())),
-                "ranr_samples": ("INT", samples),
-            },
-            seed=900001,
-        )
-    with target.open() as f:
-        rows = list(csv.DictReader(f))
-    keys = [(r["method"],r["station"],r["probe"]) for r in rows]
-    if len(keys) != len(set(keys)) or set(keys) != PROBE_KEYS:
-        raise ValueError("Missing/duplicate/unexpected prediction probe rows")
-    result = {key:{k:float(r[k]) for k in THRESHOLDS} for key,r in zip(keys,rows)}
-    if not all(math.isfinite(v) for row in result.values() for v in row.values()):
-        raise ValueError("Nonfinite prediction probe")
-    return result
+def _probes(config: RunConfig, folder: Path, samples: int) -> dict:
+    from .mc_probes import execute_probe
+    if not isinstance(config, RunConfig):
+        raise ValueError('Explicit RunConfig temporal/predictor identity required for MC probes')
+    legacy=folder/f'probes_{samples}.csv'
+    if legacy.exists():
+        raise ValueError('Historical unbound MC CSV preserved; choose fresh output or explicit reviewed compatibility projection')
+    return execute_probe(config, folder/f'probes_{samples}', samples)
 
 
 
@@ -71,16 +53,23 @@ def probe_errors(observed, reference, factor=1.0):
     return by_method
 
 
-def estimator_accuracy(config, folder):
+def estimator_accuracy(config, folder, *, before_probe=lambda:None):
+    from .mc_probes import profile as probe_profile, reference as probe_reference
+    def probes(samples):
+        before_probe()
+        return _probes(config,folder,samples)
     reference_samples = 1024
-    while reference_samples <= 8192:
-        low = _probes(config.calibration, folder, reference_samples)
-        high = _probes(config.calibration, folder, reference_samples * 2)
+    while reference_samples <= 16384:
+        low = probes(reference_samples)
+        high = probes(reference_samples * 2)
         stability = probe_errors(low, high, 0.5)
         stable = all(row["pass_fraction"] >= .95 for row in stability.values())
         write_json(folder / "reference_stability.json", {"samples": reference_samples,
             "check_samples": reference_samples*2, "passed": stable, "methods": stability,
-            "thresholds": {k:v/2 for k,v in THRESHOLDS.items()}})
+            "thresholds": {k:v/2 for k,v in THRESHOLDS.items()},
+            "source":provenance(),"temporal_profile":probe_profile(config),
+            "calibration_sha256":digest(Path(config.calibration)),
+            "dependencies":[probe_reference(folder/f'probes_{n}'/'receipt.json') for n in (reference_samples,reference_samples*2)]})
         if stable: break
         reference_samples *= 2
     else:
@@ -88,8 +77,8 @@ def estimator_accuracy(config, folder):
     reference_samples *= 2
     reference_data = high
     accuracy = []
-    for samples in [n for n in (32,64,128,256,512,1024,2048,4096) if n < reference_samples]:
-        by_method = probe_errors(_probes(config.calibration, folder, samples), reference_data)
+    for samples in [n for n in (32,64,128,256,512,1024,2048,4096,8192) if n < reference_samples]:
+        by_method = probe_errors(probes(samples), reference_data)
         accuracy.append({"samples": samples, "methods": by_method})
         write_json(folder / "accuracy.json", accuracy)
         if all(row["pass_fraction"] >= .95 for row in by_method.values()):
@@ -120,40 +109,122 @@ def physical_comparison(result, ref):
     return {"passed": not reasons, "reasons": reasons}
 
 
-def physical_accuracy(config, folder):
-    probe = replace(config, development=True, warmup_minutes=10, measure_minutes=180, trace=False)
-    refs, physical = {}, {}
-    for method in METHODS:
-        target = folder / "physical_reference" / method
-        refs[method] = run(replace(probe, method=method, seed=900101, case="burst", step_seconds=1),
-            [0.]*(4 if method=="Fixed-Weights" else 20), target, resume=target.exists())
+def physical_accuracy(config, folder, workers=2, check=lambda:None):
+    from .concurrency import ordered_map
+    probe=replace(config,development=True,initial_hour=6.0,warmup_minutes=10,measure_minutes=180,trace=False)
+    def evaluate(task):
+        method,step=task
+        target=(folder/'physical_reference'/method if step==1 else folder/'physical_steps'/str(step)/method)
+        check()
+        return run(replace(probe,method=method,seed=900101,case='burst',step_seconds=step),
+            [0.]*(4 if method=='Fixed-Weights' else 20),target,resume=target.exists())
+    refs=dict(zip(METHODS,ordered_map(evaluate,[(m,1) for m in METHODS],workers,check)))
+    physical={}
     for step in (5,10,30,60):
-        details = {}
-        for method in METHODS:
-            target = folder / "physical_steps" / str(step) / method
-            result = run(replace(probe, method=method, seed=900101, case="burst", step_seconds=step),
-                [0.]*(4 if method=="Fixed-Weights" else 20), target, resume=target.exists())
-            details[method] = {**physical_comparison(result,refs[method]), "metrics": result}
-        physical[str(step)] = {"passed": all(x["passed"] for x in details.values()), "methods": details}
-        write_json(folder / "physical_steps.json", physical)
-    if not physical["60"]["passed"]:
-        raise ValueError("Registered 60-second physical step failed or probe lacks observations")
+        values=ordered_map(evaluate,[(m,step) for m in METHODS],workers,check)
+        details={m:{**physical_comparison(v,refs[m]),'metrics':v} for m,v in zip(METHODS,values)}
+        physical[str(step)]={'passed':all(x['passed'] for x in details.values()),'methods':details}
+        write_json(folder/'physical_steps.json',physical)
+    if not physical['60']['passed']:
+        raise ValueError('Registered 60-second physical step failed or probe lacks observations')
 
 
-def benchmark(config: RunConfig, folder: Path, worker_options: list[int], hours: float, stage="all"):
+def concurrency_config(locked, index):
+    """Same complete calibrated workload, with all methods and scenarios covered."""
+    return replace(locked, seed=900301+index//len(METHODS),
+        method=METHODS[index%len(METHODS)], case=CASES[(index//len(METHODS))%len(CASES)])
+
+
+def timed_run(config, parameters, target, folder, source):
+    """Measure the complete production result boundary, including strict F04.
+
+    Cached results retain their original measured duration. Per-job records
+    remain outside sealed results and are also collected for throughput jobs.
+    """
+    from .evidence import reference
+    timing=folder.parent/'performance_timings'/target.relative_to(folder)/'timing.json'
+    previous=json.loads(timing.read_text()) if timing.exists() else None
+    if target.exists() and previous is None:
+        raise ValueError('Sealed benchmark result lacks original full native/F04 timing')
+    start=time.perf_counter()
+    metrics=run(config,parameters,target,resume=target.exists())
+    elapsed=time.perf_counter()-start
+    identity=dict(source=source,manifest=reference(target/'manifest.json'),
+        boundary=reference(ROOT/'src/ranr/gama/headless.py'),
+        reviewer=reference(target/'fitness_validation.json'))
+    if previous is not None:
+        if previous['identity']!=identity or previous.get('fresh_native_timing') is not True:
+            raise ValueError('Benchmark timing identity changed')
+        elapsed=previous['strict_total_wall_seconds']
+    else:
+        write_json(timing,dict(kind='strict_native_performance_timing',identity=identity,
+            fresh_native_timing=True,strict_total_wall_seconds=elapsed,
+            native_reported_wall_seconds=metrics['wall_seconds']))
+    if not math.isfinite(elapsed) or elapsed<=0:raise ValueError('Nonpositive native timing')
+    return {**metrics,'wall_seconds':elapsed}
+
+
+def benchmark(config: RunConfig, folder: Path, worker_options: list[int], hours: float, stage="all", *,
+              standing_authority=None, fixed_step_energy=None, before_launch=lambda:None,
+              research_accuracy=False, fixed_step_compatibility=None):
     from .evidence import read_evidence, reference
     if stage not in {"all","accuracy","performance"}: raise ValueError("Unknown benchmark stage")
-    if not worker_options or any(w < 1 for w in worker_options) or not math.isfinite(hours) or not 0 < hours <= 72:
+    authority=None
+    if standing_authority is not None:
+        from .standing_authority import bind_authority
+        authority=bind_authority(standing_authority)
+    if not worker_options or any(type(w) is not int or w < 1 for w in worker_options) or not math.isfinite(hours) or hours <= 0 or (authority is None and hours > 72):
         raise ValueError("Positive workers and a training allowance of at most 72 hours required")
-    if config.development: raise ValueError("Official benchmark needs GAMA train calibration")
+    if type(research_accuracy) is not bool:
+        raise ValueError('Explicit boolean research accuracy mode required')
+    if research_accuracy:
+        if stage != 'accuracy' or not config.development or config.calibrating or authority is None:
+            raise ValueError('Research accuracy requires accuracy-only development mode and active standing authority')
+        from .research_accuracy import verify_matched_train_calibration
+        matched_calibration=verify_matched_train_calibration(config)
+    elif config.development or config.calibrating:
+        raise ValueError("Official benchmark needs GAMA train calibration")
+    if fixed_step_compatibility is not None and not research_accuracy:
+        raise ValueError('Pre-freeze physical compatibility is research accuracy only')
     from .evidence import verify_native
-    validation = verify_native(ROOT / "outputs/gama_ranr/validation.json")
+    native_path=ROOT / 'outputs/gama_ranr/validation.json'
+    if fixed_step_compatibility is None:
+        validation = verify_native(native_path)
+    else:
+        from .scoped_evidence import verify_compatibility
+        from .fixed_step import temporal_profile
+        compatibility=verify_compatibility(fixed_step_compatibility)
+        if compatibility['temporal_profile'] != temporal_profile(config):
+            raise ValueError('Research physical compatibility temporal profile differs')
+        # The adapter already recomputes immutable raw evidence/projections.
+        # Its v5 load binding is not transferred to the new calibration: the
+        # candidate's three matched collections were independently checked.
+        from .evidence import verify_reference
+        native_path=verify_reference(compatibility['inputs']['finite_native'])
+        validation=json.loads(native_path.read_text())
     if not validation.get("compile_checked") or not validation.get("unified_fleet_checked"):
         raise ValueError("Validate frozen GAMA source before benchmark")
     source = provenance()
     folder.mkdir(parents=True, exist_ok=True)
     registration = {"source": source, "calibration_sha256": digest(Path(config.calibration)),
                     "config": config.__dict__, "hours": hours, "worker_options": worker_options}
+    if authority is not None:
+        from .fixed_step import verify_fixed_step_physics, CROSS_TIMESTEP_EQUIVALENCE
+        if fixed_step_compatibility is None:
+            if fixed_step_energy is None:raise ValueError('Selected-step native energy/physics evidence required with standing authority')
+            energy=read_evidence(fixed_step_energy)
+            within_step=verify_fixed_step_physics(config,validation,energy)
+            physical_dependencies=[reference(native_path),reference(fixed_step_energy)]
+            registration.update(fixed_step_energy=reference(fixed_step_energy))
+        else:
+            within_step=compatibility['finite_physics']
+            physical_dependencies=[reference(fixed_step_compatibility)]
+            registration.update(fixed_step_compatibility=reference(fixed_step_compatibility))
+        registration.update(standing_authority=authority,
+            within_step_physics=within_step,cross_timestep_equivalence=CROSS_TIMESTEP_EQUIVALENCE)
+    if research_accuracy:
+        registration.update(research_accuracy=True,matched_train_calibration=matched_calibration,
+                            MODEL=False,official_training=False)
     # Each stage has its own immutable registration: accuracy chooses samples;
     # performance accepts exactly that locked configuration after design freeze.
     reg_path = folder / ("accuracy_registration.json" if stage != "performance" else "performance_registration.json")
@@ -162,29 +233,47 @@ def benchmark(config: RunConfig, folder: Path, worker_options: list[int], hours:
         if any(previous.get(k) != v for k,v in registration.items()): raise ValueError("Existing benchmark registration changed")
     write_json(reg_path, {**registration, "status": "running"})
     if stage in {"all","accuracy"}:
-        accuracy = estimator_accuracy(config, folder)
+        def admit_probe():
+            if authority is not None:
+                from .standing_authority import verify_authority
+                verify_authority(authority)
+            before_launch()
+        accuracy = estimator_accuracy(config, folder, before_probe=admit_probe)
         locked = replace(config,samples=accuracy["selected_samples"])
-        physical_accuracy(locked,folder)
-        gate = {"passed":True,"source":source,**accuracy,"locked_config":locked.__dict__,
+        physical_dependencies=[] if authority is None else physical_dependencies
+        if authority is None:
+            physical_accuracy(locked,folder)
+            physical_dependencies=[reference(folder/'physical_steps.json')]+[reference(path) for directory in ('physical_reference','physical_steps') for path in sorted((folder/directory).rglob('manifest.json'))]
+        # With standing authority, source-bound selected-step evidence was
+        # verified before dispatch instead of the retired cross-step comparison.
+        from .mc_probes import profile as probe_profile
+        gate = {"passed":True,"source":source,"temporal_profile":probe_profile(locked),**accuracy,"locked_config":locked.__dict__,
                 "calibration_sha256":digest(Path(config.calibration)), "thresholds":THRESHOLDS,
                 "fitness_tolerances":FITNESS_TOLERANCES,
-                "dependencies":[reference(folder/name) for name in ("accuracy.json","reference_stability.json","physical_steps.json")]
-                    + [reference(path) for path in sorted(folder.glob("probes_*.csv"))]
-                    + [reference(path) for directory in ("physical_reference","physical_steps")
-                       for path in sorted((folder/directory).rglob("manifest.json"))]}
+                "dependencies":[reference(folder/name) for name in ("accuracy.json","reference_stability.json")]
+                    + [reference(path) for path in sorted(folder.glob("probes_*/receipt.json"))]
+                    + physical_dependencies}
+        if research_accuracy:
+            gate.update(kind='research_mc_accuracy_prerequisite',research_accuracy=True,
+                        matched_train_calibration=matched_calibration,standing_authority=authority,
+                        MODEL=False,official_training=False)
+            gate['dependencies'].extend([authority,*matched_calibration['dependencies']])
         if provenance()!=source: raise ValueError("Source changed during accuracy benchmark")
+        write_json(reg_path,{**registration,"status":"complete","passed":True})
+        if research_accuracy:
+            gate['dependencies'].append(reference(reg_path))
         write_json(folder/"accuracy_gate.json",gate)
         write_json(folder/"accuracy_config.json",locked.__dict__)
-        write_json(reg_path,{**registration,"status":"complete","passed":True})
         if stage=="accuracy": return gate
     else:
         accuracy = read_evidence(folder/"accuracy_gate.json")
         if accuracy["locked_config"]!=config.__dict__ or accuracy["calibration_sha256"]!=digest(Path(config.calibration)):
             raise ValueError("Performance differs from accuracy-locked configuration")
+        from .mc_probes import verify_accuracy_cache
+        verify_accuracy_cache(config,folder)
         locked = config
     from .design import validate_freeze
     validate_freeze(ROOT / "outputs/gama_ranr/design_freeze.json", locked)
-    probe = replace(locked,development=True,warmup_minutes=10,measure_minutes=180,trace=False)
     candidate = {}
     long = {}
     performance = []
@@ -208,7 +297,8 @@ def benchmark(config: RunConfig, folder: Path, worker_options: list[int], hours:
                         / case
                         / str(replicate)
                     )
-                    metrics = run(c, theta, target, resume=target.exists())
+                    before_launch()
+                    metrics = timed_run(c, theta, target, folder, source)
                     repetitions.append(metrics["wall_seconds"])
                     performance.append(
                         {
@@ -230,7 +320,10 @@ def benchmark(config: RunConfig, folder: Path, worker_options: list[int], hours:
     )
     peak = max(r["max_rss_kib"] for r in performance)
     concurrency = []
-    batch_size = max(8, max(worker_options))
+    grid_size = len(METHODS)*len(CASES)
+    # Two complete method/scenario grids satisfy the registered >=24-job
+    # representativeness guard; neither scientific fidelity nor gates change.
+    batch_size = grid_size*math.ceil(max(24,grid_size,max(worker_options))/grid_size)
     for workers in sorted(set([1, *worker_options])):
         if workers < 1 or workers * peak > available_kib * 0.7:
             continue
@@ -244,18 +337,11 @@ def benchmark(config: RunConfig, folder: Path, worker_options: list[int], hours:
         start = time.perf_counter()
 
         def work(i):
-            c = replace(
-                probe,
-                step_seconds=60,
-                seed=900301 + i,
-                method=METHODS[i % 4],
-            )
-            return run(
-                c, [0.0] * (4 if c.method == "Fixed-Weights" else 20), attempt / str(i)
-            )
+            c = concurrency_config(locked,i)
+            return timed_run(c, [0.0] * (4 if c.method == "Fixed-Weights" else 20),
+                attempt / str(i), folder, source)
 
-        with ThreadPoolExecutor(max_workers=workers) as pool:
-            rows = list(pool.map(work, range(batch_size)))
+        rows = ordered_map(work,range(batch_size),workers,before_launch,standing_authority=authority)
         elapsed = time.perf_counter() - start
         record = {
             "workers": workers,
@@ -264,6 +350,9 @@ def benchmark(config: RunConfig, folder: Path, worker_options: list[int], hours:
             "throughput": batch_size / elapsed,
             "max_rss_kib": workers * max(r["max_rss_kib"] for r in rows),
             "attempt": str(attempt.resolve()),
+            "profile": "complete_registered_training_workload",
+            "configs": [concurrency_config(locked,i).__dict__ for i in range(batch_size)],
+            "manifests": [reference(attempt/str(i)/'manifest.json') for i in range(batch_size)],
         }
         write_json(measurement, record)
         concurrency.append(record)
@@ -273,13 +362,13 @@ def benchmark(config: RunConfig, folder: Path, worker_options: list[int], hours:
     workers = best["workers"]
     baseline = next(r["throughput"] for r in concurrency if r["workers"] == 1)
     speedup = min(workers, best["throughput"] / baseline)
-    budget = benchmark_budget(candidate, long, workers, hours, parallel_speedup=speedup)
+    budget = benchmark_budget(candidate, long, workers, hours, parallel_speedup=speedup,standing_authority=authority)
     budget.update(
         source=source,
         accuracy_passed=True,
         validation_passed=True,
         scenarios=locked.samples,
-        step_seconds=60,
+        step_seconds=locked.step_seconds,
         concurrency=concurrency,
         reference_samples=accuracy["reference_samples"],
         locked_config=locked.__dict__,

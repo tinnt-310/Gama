@@ -2,7 +2,30 @@ model ranr_persistent_fleet
 import "../ChargingService.gaml"
 
 global {
-    list<vehicle> ranr_city_vehicles -> agents of_generic_species vehicle;
+    bool ranr_agent_query_cache <- false;
+    int ranr_fleet_generation <- 0;
+    int ranr_cached_fleet_generation <- -1;
+    int ranr_agent_cache_rebuilds <- 0;
+    list<vehicle> ranr_cached_vehicles <- [];
+    list<elecar> ranr_cached_evs <- [];
+    action ranr_refresh_agent_cache {
+        if ranr_cached_fleet_generation!=ranr_fleet_generation {
+            // Preserve the exact native generic-species order; never append in a new order.
+            ranr_cached_vehicles <- agents of_generic_species vehicle;
+            ranr_cached_evs <- agents of_generic_species elecar;
+            ranr_cached_fleet_generation <- ranr_fleet_generation;
+            ranr_agent_cache_rebuilds <- ranr_agent_cache_rebuilds+1;
+        }
+    }
+    list<vehicle> ranr_live_vehicle_population {
+        if !ranr_agent_query_cache or !ranr_fleet_ready { return agents of_generic_species vehicle; }
+        do ranr_refresh_agent_cache; return ranr_cached_vehicles;
+    }
+    list<elecar> ranr_live_ev_population {
+        if !ranr_agent_query_cache or !ranr_fleet_ready { return agents of_generic_species elecar; }
+        do ranr_refresh_agent_cache; return ranr_cached_evs;
+    }
+    list<vehicle> ranr_city_vehicles -> ranr_live_vehicle_population();
     list<intersection> ranr_gateways <- [];
     list<building> ranr_central_buildings <- [];
     map<int,vehicle> ranr_vehicle_by_id <- [];
@@ -34,32 +57,8 @@ global {
     string ranr_activity_buffer <- "";
     string ranr_intent_buffer <- "";
 
-    action ranr_prepare_collection {
-        assert ranr_collection_seed in [800001,800002,800003];
-        map<string,unknown> config <- json_file(ranr_project_prefix+"configs/gama/calibration.json").contents;
-        seed <- float(ranr_collection_seed);
-        ranr_method <- "RANR-AW"; ranr_case <- "normal";
-        ranr_development <- true; ranr_calibrating <- true; ranr_trace <- true;
-        ranr_gui_preview <- false; ranr_parameter_file <- ""; ranr_calibration_file <- "";
-        cars <- int(config["background_cars"]); privates <- int(config["private_evs"]); taxis <- int(config["electric_taxis"]);
-        ranr_warmup <- float(config["warmup_minutes"]); ranr_measure <- float(config["measure_minutes"]); ranr_deadline <- float(config["deadline_minutes"]);
-        step <- float(config["step_seconds"]); initial_hour <- float(config["initial_hour"]); schedule_start_hour <- initial_hour;
-        consumption_kwh_km <- float(ranr_environment["consumption_kwh_km"]); charge_efficiency <- float(ranr_environment["charge_efficiency"]);
-        ranr_samples <- int(config["samples"]);
-        have_rush <- bool(config["rush_enabled"]); rush_extra_percent <- float(config["rush_extra_percent"]);
-        ranr_ev_speed <- float(config["ev_speed_kmh"]); ranr_car_speed <- float(config["car_speed_kmh"]);
-        ranr_true_compliance <- float(config["compliance"]); ranr_true_defer <- float(config["defer_probability"]);
-        ranr_temperature <- float(config["temperature"]); ranr_broadcast_period <- float(config["p2p_interval"]); ranr_min_send <- float(config["min_send_seconds"])/60.0;
-        ranr_delay <- float(config["delay_minutes"]); ranr_loss <- float(config["packet_loss"]); ranr_duplicate_probability <- float(config["duplicate_probability"]);
-        ranr_partition_begin <- float(config["partition_begin"]); ranr_partition_end <- float(config["partition_end"]);
-        ranr_behavior_case <- string(config["behavior_case"]); ranr_stabilization <- string(config["stabilization"]);
-        ranr_true_decline <- float(config["decline_probability"]); ranr_abandon_after <- float(config["abandon_after_minutes"]);
-        ranr_station_events_file <- string(config["station_events"]);
-        ranr_run_id <- "collect_"+string(ranr_collection_seed)+"_"+string(machine_time);
-        file folder <- new_folder(ranr_project_prefix+"outputs/gama_ranr/gui_calibration/runs/"+ranr_run_id); ranr_output <- folder.path;
-        ranr_collection_status <- ranr_gui_bridge("prepare");
-    }
-    action ranr_build_gui_calibration { ranr_collection_status <- ranr_gui_bridge("build"); write ranr_collection_status; }
+    action ranr_prepare_collection { ranr_calibrating <- true; }
+    action ranr_build_gui_calibration { ranr_collection_status <- ranr_gui_bridge(ranr_managed_session ? "session_build" : "build"); write ranr_collection_status; }
     action ranr_fleet_initialized {}
     action ranr_validate_gateways {
         // Explicit development study boundary: station-centred core and outer directional
@@ -92,7 +91,7 @@ global {
             if candidate=anchor { continue; }
             bool connected <- true;
             loop gate over: ranr_gateways {
-                if path_between(road_network,gate,candidate.closest_intersection)=nil or path_between(road_network,candidate.closest_intersection,gate)=nil { connected <- false; break; }
+                if ranr_route_metres(path_between(road_network,gate,candidate.closest_intersection),gate,candidate.closest_intersection)<0.0 or ranr_route_metres(path_between(road_network,candidate.closest_intersection,gate),candidate.closest_intersection,gate)<0.0 { connected <- false; break; }
             }
             if connected { verified << candidate; }
             if length(verified)>=16 { break; }
@@ -108,17 +107,22 @@ global {
     }
     map<string,unknown> ranr_ev_traits(int stable_id,string kind) {
         float soc <- float(ranr_environment["initial_soc_low"])+(float(ranr_environment["initial_soc_high"])-float(ranr_environment["initial_soc_low"]))*ranr_uniform(712,stable_id,0);
-        float max_kw <- [60.0,120.0,250.0][int(3.0*ranr_uniform(713,stable_id,0))];
+        map<string,unknown> technical <- ranr_kernel_fleet(["config"::ranr_fleet_config,"id"::stable_id,"category"::kind,
+            "count"::(kind="taxi" ? taxis : privates),"seed"::(ranr_master_seed>=0.0 ? ranr_master_seed : float(seed))]);
+        float max_kw <- float(technical["max_kw"]);
         list<float> probabilities <- list<float>(ranr_environment[kind="taxi" ? "taxi_threshold_probabilities" : "private_threshold_probabilities"]);
         list<list<float>> intervals <- ranr_environment["soc_threshold_intervals"];
         assert length(probabilities)=length(intervals) and abs(sum(probabilities)-1.0)<1e-8 and min(probabilities)>=0.0;
         int bin <- ranr_categorical(probabilities,ranr_uniform(714,stable_id,0));
         float threshold <- intervals[bin][0]+(intervals[bin][1]-intervals[bin][0])*ranr_uniform(715,stable_id,0);
         float preferred <- ranr_personal_draw(list<float>(ranr_environment[kind="taxi" ? "taxi_target_soc_values" : "private_target_soc_values"]),list<float>(ranr_environment[kind="taxi" ? "taxi_target_probabilities" : "private_target_probabilities"]),stable_id,716);
+        if ranr_charging_trigger_soc>=0.0 { threshold <- ranr_charging_trigger_soc; }
+        if ranr_charging_target_soc>=0.0 { preferred <- ranr_charging_target_soc; }
         assert ranr_safety_soc<threshold and threshold<preferred and preferred<=100.0;
-        return ["id"::stable_id,"kind"::kind,"initial_soc"::soc,"max_kw"::max_kw,"battery_capacity_kwh"::battery_capacity_kwh,"soc_request_threshold"::threshold,"soc_preferred_target"::preferred];
+        return ["id"::stable_id,"kind"::kind,"initial_soc"::soc,"max_kw"::max_kw,"battery_capacity_kwh"::technical["battery_capacity_kwh"],"consumption_kwh_km"::technical["consumption_kwh_km"],"vehicle_model"::technical["vehicle_model"],"charging_efficiency"::0.9,"soc_request_threshold"::threshold,"soc_preferred_target"::preferred];
     }
     action ranr_configure_vehicle(vehicle v,int stable_id,string kind,bool inbound) {
+        ranr_fleet_generation <- ranr_fleet_generation+1;
         v.mobility_id <- stable_id; v.ranr_vehicle_kind <- kind; v.ranr_inbound <- inbound;
         v.is_work_car <- !inbound and kind!="taxi" and ranr_uniform(711,stable_id,0)>=0.3;
         v.is_entertainment_car <- !inbound and kind!="taxi" and !v.is_work_car;
@@ -126,6 +130,7 @@ global {
         v.day_end <- 20.0+4.0*ranr_uniform(710,stable_id,1);
         if kind!="car" {
             elecar ev <- elecar(v); map<string,unknown> traits <- ranr_ev_traits(stable_id,kind);
+            ev.vehicle_model <- string(traits["vehicle_model"]); ev.battery_capacity_kwh <- float(traits["battery_capacity_kwh"]); ev.consumption_kwh_km <- float(traits["consumption_kwh_km"]);
             ev.battery_level <- float(traits["initial_soc"]); ev.ranr_max_kw <- float(traits["max_kw"]);
             ev.soc_request_threshold <- float(traits["soc_request_threshold"]);
             ev.soc_preferred_target <- float(traits["soc_preferred_target"]); ev.soc_session_target <- ev.soc_preferred_target;
@@ -259,7 +264,7 @@ global {
         save "at,vehicle_id,event,activity,sequence,x,y,soc\n" to:ranr_output+"/activity_events.csv" format:"text";
         save "at,intent_id,vehicle_id,event,reason,attempt\n" to:ranr_output+"/intent_events.csv" format:"text";
         save (ranr_city_vehicles collect ["id"::each.mobility_id,"kind"::each.ranr_vehicle_kind,"soc"::(each.is_ev ? elecar(each).battery_level : -1.0),"x"::each.location.x,"y"::each.location.y,
-            "battery_capacity_kwh"::battery_capacity_kwh,"soc_request_threshold"::(each.is_ev ? elecar(each).soc_request_threshold : -1.0),"soc_preferred_target"::(each.is_ev ? elecar(each).soc_preferred_target : -1.0)]) to:ranr_output+"/initial_fleet.json" format:"json";
+            "battery_capacity_kwh"::(each.is_ev ? elecar(each).battery_capacity_kwh : 0.0),"vehicle_model"::(each.is_ev ? elecar(each).vehicle_model : "conventional"),"soc_request_threshold"::(each.is_ev ? elecar(each).soc_request_threshold : -1.0),"soc_preferred_target"::(each.is_ev ? elecar(each).soc_preferred_target : -1.0)]) to:ranr_output+"/initial_fleet.json" format:"json";
         ranr_fleet_ready <- true;
         do ranr_fleet_initialized;
     }
@@ -269,7 +274,7 @@ global {
         int count <- length(ranr_city_vehicles where (each.ranr_inbound and each.ranr_vehicle_kind=kind));
         int gate <- int(entry["gateway"]);
         if count>=cap {
-            ranr_traffic_buffer <- ranr_traffic_buffer+time/60.0+","+id+","+kind+",capacity_blocked,"+gate+",-1,-1,-1\n"; return nil;
+            ranr_traffic_buffer <- ranr_traffic_buffer+ranr_event_minutes+","+id+","+kind+",capacity_blocked,"+gate+",-1,-1,-1\n"; return nil;
         }
         intersection origin <- ranr_gateways[gate]; building central_target <- ranr_central_buildings[int(length(ranr_central_buildings)*ranr_uniform(734,id,0))];
         vehicle v <- nil;
@@ -277,11 +282,12 @@ global {
         else if kind="private" { create private_ev with:[location::origin.location,home::central_target,all_stations::list(charging_station)] { v <- self; } }
         else { create taxi_ev with:[location::origin.location,home::central_target,all_stations::list(charging_station)] { v <- self; } }
         do ranr_configure_vehicle(v,id,kind,true);
+        if ranr_phase_trace { do ranr_phase_record(v,"spawn_after_configure"); }
         v.ranr_exit_id <- gate; v.ranr_depart_at <- float(entry["depart"]); v.target <- central_target;
         if kind="car" { ask v { do compute_path graph:road_network target:central_target.closest_intersection; } }
         else { elecar(v).activity_schedule <- ranr_mobility_plans[id]; }
         ranr_inbound_created <- ranr_inbound_created+1;
-        ranr_traffic_buffer <- ranr_traffic_buffer+time/60.0+","+id+","+kind+",entered,"+gate+","+v.location.x+","+v.location.y+","+(v.is_ev ? elecar(v).battery_level : -1.0)+"\n";
+        ranr_traffic_buffer <- ranr_traffic_buffer+ranr_event_minutes+","+id+","+kind+",entered,"+gate+","+v.location.x+","+v.location.y+","+(v.is_ev ? elecar(v).battery_level : -1.0)+"\n";
     }
 
     intersection ranr_activity_destination(int node_id) { return ranr_nodes_by_id[node_id]; }
@@ -291,7 +297,8 @@ global {
             float nearest <- -1.0;
             loop station over:list(charging_station) {
                 path route <- path_between(road_network,node,station.closest_intersection);
-                if route!=nil { float metres <- sum(route.edges collect each.perimeter); nearest <- nearest<0.0 ? metres : min(nearest,metres); }
+                float metres <- ranr_route_metres(route,node,station.closest_intersection);
+                if metres>=0.0 { nearest <- nearest<0.0 ? metres : min(nearest,metres); }
             }
             ranr_station_distance_by_node[node.index] <- nearest;
         }
@@ -299,7 +306,7 @@ global {
     }
     float ranr_trip_energy(elecar ev) {
         if ev.final_target=nil { return 0.0; }
-        return ev.remaining_trip_metres()*consumption_kwh_km/1000.0;
+        return ev.remaining_trip_metres()*ev.consumption_kwh_km/1000.0;
     }
     float ranr_planned_energy(elecar ev) {
         float energy <- ranr_trip_energy(ev);
@@ -308,40 +315,42 @@ global {
                 ev.ranr_destination_station_metres <- ranr_nearest_station_metres(intersection(ev.final_target));
                 ev.ranr_energy_checked_path <- ev.current_path;
             }
-            if ev.ranr_destination_station_metres<0.0 { return battery_capacity_kwh+1.0; }
-            energy <- energy+ev.ranr_destination_station_metres*consumption_kwh_km/1000.0;
+            if ev.ranr_destination_station_metres<0.0 { return ev.battery_capacity_kwh+1.0; }
+            energy <- energy+ev.ranr_destination_station_metres*ev.consumption_kwh_km/1000.0;
         }
-        return energy+ranr_safety_soc*battery_capacity_kwh/100.0;
+        return energy+ranr_safety_soc*ev.battery_capacity_kwh/100.0;
     }
     float ranr_trip_requirement(elecar ev) { return ranr_planned_energy(ev); }
     float ranr_shift_energy(elecar ev) {
         // Estimate duty until the next published break. Future passenger destinations
         // are not inspected; only a booking already visible to this taxi may be routed.
-        float at <- time/60.0;
+        float at <- ranr_event_minutes;
         float until <- at+float(ranr_environment["taxi_break_interval_minutes"]);
         float known_trip <- 0.0;
         if ev.activity_cursor<length(ev.activity_schedule) {
             map<string,unknown> upcoming <- ev.activity_schedule[ev.activity_cursor];
             if float(upcoming["at"])-at<=float(ranr_environment["taxi_booking_notice_minutes"]) {
                 path route <- path_between(road_network,ranr_vehicle_origin(ev),ranr_nodes_by_id[int(upcoming["node"])]);
-                if route!=nil { known_trip <- sum(route.edges collect each.perimeter)*consumption_kwh_km/1000.0; }
+                float metres <- ranr_route_metres(route,ranr_vehicle_origin(ev),ranr_nodes_by_id[int(upcoming["node"])]);
+                if metres>=0.0 { known_trip <- metres*ev.consumption_kwh_km/1000.0; }
             }
             loop k from:ev.activity_cursor to:length(ev.activity_schedule)-1 {
                 map<string,unknown> activity <- ev.activity_schedule[k];
                 if activity["kind"] in ["break","home","exit"] { until <- min(until,max(at,float(activity["at"]))); break; }
             }
         }
-        float estimated <- max(0.0,until-at)/60.0*float(ranr_environment["taxi_expected_km_per_operating_hour"])*consumption_kwh_km;
-        return max(known_trip,estimated)+ranr_safety_soc*battery_capacity_kwh/100.0;
+        float estimated <- max(0.0,until-at)/60.0*float(ranr_environment["taxi_expected_km_per_operating_hour"])*ev.consumption_kwh_km;
+        return max(known_trip,estimated)+ranr_safety_soc*ev.battery_capacity_kwh/100.0;
     }
     bool ranr_allow_mobility(elecar ev) {
+        if ranr_event_minutes<ev.ranr_robot_hold_until { return false; }
         if !ranr_enabled or !ranr_fleet_ready { return true; }
         if ev.ranr_road_clear_pending { ev.ranr_energy_hold <- false; return true; }
         if ev.needs_charging { ev.ranr_energy_hold <- ev.session_state!="en_route"; return !ev.ranr_energy_hold; }
         // A passenger or personal trip already accepted with adequate energy is completed.
         if ev.activity_in_progress { ev.ranr_energy_hold <- false; return true; }
         float required <- ranr_planned_energy(ev);
-        bool insufficient <- ev.final_target!=nil and required>ev.battery_level*battery_capacity_kwh/100.0+1e-9;
+        bool insufficient <- ev.final_target!=nil and required>ev.battery_level*ev.battery_capacity_kwh/100.0+1e-9;
         bool low <- ev.battery_level<=ev.soc_request_threshold;
         bool open_intent <- ev.charging_intent_id!="" and (ranr_intents contains_key ev.charging_intent_id) and ranr_intents[ev.charging_intent_id]["status"]="open";
         if insufficient { ev.charging_need_reason <- "trip_energy"; }
@@ -376,8 +385,9 @@ global {
                 float required <- -1.0;
                 if origin!=nil {
                     string route_key <- string(origin.index)+":"+string(destination_node.index);
-                    if !(route_energy contains_key route_key) { path route <- path_between(road_network,origin,destination_node); route_energy[route_key] <- route=nil ? -1.0 : sum(route.edges collect road(each).shape.perimeter)*consumption_kwh_km/1000.0; }
-                    required <- route_energy[route_key];
+                    if !(route_energy contains_key route_key) { path route <- path_between(road_network,origin,destination_node); route_energy[route_key] <- ranr_route_metres(route,origin,destination_node); }
+                    map<string,unknown> traits <- ranr_ev_traits(id,vehicle_kind);
+                    required <- route_energy[route_key]<0.0 ? -1.0 : route_energy[route_key]*float(traits["consumption_kwh_km"])/1000.0;
                 }
                 item["vehicle_kind"] <- vehicle_kind; item["activity_id"] <- key; item["origin_node"] <- origin=nil ? -1 : origin.index; item["planned_energy_kwh"] <- required;
                 map<string,unknown> result <- ranr_record(item);
@@ -389,14 +399,14 @@ global {
         }
     }
     action ranr_activity_event(elecar ev,string event_name) {
-        ranr_activity_buffer <- ranr_activity_buffer+time/60.0+","+ev.mobility_id+","+event_name+","+ev.current_activity+","+ev.activity_cursor+","+ev.location.x+","+ev.location.y+","+ev.battery_level+"\n";
+        ranr_activity_buffer <- ranr_activity_buffer+ranr_event_minutes+","+ev.mobility_id+","+event_name+","+ev.current_activity+","+ev.activity_cursor+","+ev.location.x+","+ev.location.y+","+ev.battery_level+"\n";
         if ev.activity_cursor<length(ev.activity_schedule) {
             map<string,unknown> item <- ev.activity_schedule[ev.activity_cursor];
             string key <- string(ev.mobility_id)+":"+string(item["sequence"]);
             if ranr_activity_outcomes contains_key key {
                 map<string,unknown> result <- ranr_activity_outcomes[key];
-                if event_name="departed" { result["actual_start"] <- time/60.0; }
-                if event_name="arrived" { result["status"] <- "completed"; result["actual_completion"] <- time/60.0; result["reason"] <- "observed_arrival"; }
+                if event_name="departed" { result["actual_start"] <- ranr_event_minutes; }
+                if event_name="arrived" { result["status"] <- "completed"; result["actual_completion"] <- ranr_event_minutes; result["reason"] <- "observed_arrival"; }
                 if event_name in ["missed_service","route_unavailable","trip_exceeds_battery_capacity"] { result["status"] <- "missed"; result["reason"] <- event_name; }
             }
         }
@@ -430,7 +440,7 @@ global {
         if ev.charging_intent_id="" or !(ranr_intents contains_key ev.charging_intent_id) { return nil; }
         map<string,unknown> intent <- ranr_intents[ev.charging_intent_id];
         if intent["status"]!="open" or bool(intent["deadline_observed"]) or at<float(intent["deadline"])-1e-7 { return nil; }
-        float consumed <- (ev.ranr_lifetime_metres-float(intent["initial_metres"]))*consumption_kwh_km/1000.0;
+        float consumed <- (ev.ranr_lifetime_metres-float(intent["initial_metres"]))*ev.consumption_kwh_km/1000.0;
         float delivered <- ev.ranr_lifetime_charged_kwh-float(intent["initial_charged_kwh"]);
         float required <- float(intent["initial_required_kwh"])+consumed;
         intent["deadline_observed"] <- true; intent["deadline_missed"] <- required-delivered>ranr_energy_tolerance;
@@ -438,25 +448,25 @@ global {
         do ranr_intent_event(ev,"deadline_observed",bool(intent["deadline_missed"]) ? "not_energy_complete" : "energy_complete");
     }
     action ranr_intent_event(elecar ev,string event_name,string reason) {
-        ranr_intent_buffer <- ranr_intent_buffer+time/60.0+","+ev.charging_intent_id+","+ev.mobility_id+","+event_name+","+reason+","+ev.charging_attempt_count+"\n";
+        ranr_intent_buffer <- ranr_intent_buffer+ranr_event_minutes+","+ev.charging_intent_id+","+ev.mobility_id+","+event_name+","+reason+","+ev.charging_attempt_count+"\n";
     }
     action ranr_open_intent(elecar ev,string reason) {
-        if ev.charging_intent_id!="" or time/60.0>=ranr_warmup+ranr_measure { return nil; }
+        if ev.charging_intent_id!="" or ranr_event_minutes>=ranr_warmup+ranr_measure { return nil; }
         ev.charging_intent_sequence <- ev.charging_intent_sequence+1;
         ev.charging_intent_id <- "intent_"+ev.mobility_id+"_"+ev.charging_intent_sequence;
         ev.charging_need_reason <- reason; ev.charging_attempt_count <- 0; ev.charging_deferred_reason <- "";
-        ev.ranr_next_energy_attempt <- time/60.0; ev.charging_activity_event <- true;
+        ev.ranr_next_energy_attempt <- ranr_event_minutes; ev.charging_activity_event <- true;
         float required <- ev.activity_prepared ? ranr_planned_energy(ev) : 0.0;
         if reason="shift_energy" { required <- max(required,ev.charging_shift_energy); }
-        ev.soc_session_target <- min(100.0,max(ev.soc_preferred_target,100.0*required/battery_capacity_kwh));
-        float at <- time/60.0;
+        ev.soc_session_target <- min(100.0,max(ev.soc_preferred_target,100.0*required/ev.battery_capacity_kwh));
+        float at <- ranr_event_minutes;
         ranr_intents[ev.charging_intent_id] <- ranr_record(["intent_id"::ev.charging_intent_id,"key"::length(ranr_intents)+1,"vehicle_id"::ev.mobility_id,"kind"::ev.ranr_vehicle_kind,
             "at"::at,"deadline"::(at+360.0),"cause"::reason,"soc_at_need"::ev.battery_level,"threshold"::ev.soc_request_threshold,
             "target_soc"::ev.soc_session_target,"trip_energy_kwh"::required,"activity"::ev.current_activity,"measured"::(at>=ranr_warmup and at<ranr_warmup+ranr_measure),
-            "initial_required_kwh"::max(0.0,(ev.soc_session_target-ev.battery_level)*battery_capacity_kwh/100.0),
-            "battery_capacity_kwh"::battery_capacity_kwh,"initial_battery_kwh"::(ev.battery_level*battery_capacity_kwh/100.0),"deadline_observed"::false,"deadline_missed"::false,"deadline_remaining_kwh"::nil,"deadline_snapshot_at"::nil,
+            "initial_required_kwh"::max(0.0,(ev.soc_session_target-ev.battery_level)*ev.battery_capacity_kwh/100.0),
+            "battery_capacity_kwh"::ev.battery_capacity_kwh,"initial_battery_kwh"::(ev.battery_level*ev.battery_capacity_kwh/100.0),"deadline_observed"::false,"deadline_missed"::false,"deadline_remaining_kwh"::nil,"deadline_snapshot_at"::nil,
             "state_since"::at,"time_state"::"deferred","deferred_min"::0.0,"retry_delay_min"::0.0,"other_elapsed_min"::0.0,
-            "initial_metres"::ev.ranr_lifetime_metres,"initial_charged_kwh"::ev.ranr_lifetime_charged_kwh,"travel_min"::0.0,"waiting_min"::0.0,"charging_min"::0.0,"queue_eligible"::false,"attempts"::0,"deferred_reason"::"","status"::"open"]);
+            "initial_metres"::ev.ranr_lifetime_metres,"initial_source_output_kwh"::ev.ranr_lifetime_source_output_kwh,"initial_charged_kwh"::ev.ranr_lifetime_charged_kwh,"travel_min"::0.0,"waiting_min"::0.0,"charging_min"::0.0,"queue_eligible"::false,"attempts"::0,"deferred_reason"::"","status"::"open"]);
         if !ev.activity_in_progress { ev.ranr_energy_hold <- true; }
         do ranr_intent_event(ev,"created",reason);
     }
@@ -467,9 +477,9 @@ global {
         do ranr_integrate_intent(ev,at);
         do ranr_deadline_snapshot(ev,at);
         float energy <- ev.ranr_lifetime_charged_kwh-float(intent["initial_charged_kwh"]);
-        float consumed <- (ev.ranr_lifetime_metres-float(intent["initial_metres"]))*consumption_kwh_km/1000.0;
+        float consumed <- (ev.ranr_lifetime_metres-float(intent["initial_metres"]))*ev.consumption_kwh_km/1000.0;
         float required <- float(intent["initial_required_kwh"])+consumed;
-        float final_energy <- ev.battery_level*battery_capacity_kwh/100.0;
+        float final_energy <- ev.battery_level*ev.battery_capacity_kwh/100.0;
         assert abs(final_energy-(float(intent["initial_battery_kwh"])-consumed+energy))<=ranr_energy_tolerance+1e-8*abs(final_energy);
         assert energy<=required+ranr_energy_tolerance;
         bool complete <- required-energy<=ranr_energy_tolerance;
@@ -481,7 +491,11 @@ global {
         result["completion_time_min"] <- terminal="completed" ? at-float(intent["at"]) : nil;
         result["status"] <- terminal; result["terminal_reason"] <- status;
         result["requested_kwh"] <- required; result["delivered_kwh"] <- energy; result["consumed_kwh"] <- consumed;
-        result["grid_kwh"] <- energy/charge_efficiency; result["charging_loss_kwh"] <- energy/charge_efficiency-energy;
+        float source_output <- ev.ranr_lifetime_source_output_kwh-float(intent["initial_source_output_kwh"]);
+        result["charging_system_mode"] <- charging_system_mode;
+        result["source_output_kwh"] <- source_output; result["energy_source"] <- charging_system_mode="mobile_robot" ? "robot_battery" : "grid";
+        result["charging_loss_kwh"] <- source_output-energy;
+        if charging_system_mode="fixed_station" { result["grid_kwh"] <- source_output; }
         result["final_battery_kwh"] <- final_energy; result["energy_complete"] <- complete;
         result["deadline_missed"] <- bool(intent["deadline_missed"]) or (terminal="completed" and at>float(intent["deadline"])+1e-7) or (!complete and at>=float(intent["deadline"])-1e-7);
         result["on_time"] <- terminal="completed" and at<=float(intent["deadline"])+1e-7;
@@ -520,15 +534,31 @@ global {
         ev.charging_attempt_count <- ev.charging_attempt_count+1;
         ev.ranr_participating <- true; ev.ranr_measured <- bool(intent["measured"]);
         ev.ranr_deadline_at <- float(intent["deadline"]);
-        do ranr_intent_transition(ev,"other_elapsed",time/60.0);
+        do ranr_intent_transition(ev,"other_elapsed",ranr_event_minutes);
         ev.soc_session_target <- max(ev.soc_session_target,float(intent["target_soc"]));
-        ev.requested_energy <- max(0.0,(ev.soc_session_target-ev.battery_level)*battery_capacity_kwh/100.0);
+        ev.requested_energy <- max(0.0,(ev.soc_session_target-ev.battery_level)*ev.battery_capacity_kwh/100.0);
         intent["attempts"] <- ev.charging_attempt_count;
         intent["deferred_reason"] <- ""; ev.charging_deferred_reason <- "";
-        ranr_attempts << ranr_record(["attempt_id"::("ranr_"+ranr_attempt_sequence),"key"::ranr_attempt_sequence,"request_id"::("ranr_"+ranr_attempt_sequence),"intent_id"::ev.charging_intent_id,"vehicle_id"::ev.mobility_id,"kind"::ev.ranr_vehicle_kind,"at"::(time/60.0),"deadline"::ev.ranr_deadline_at,"cause"::intent["cause"],"attempt"::ev.charging_attempt_count,"measured"::intent["measured"],"activity"::ev.current_activity,"passenger"::ev.taxi_has_passenger,"retry_trigger"::ev.charging_retry_trigger,"source"::"physical_energy"]);
+        ranr_attempts << ranr_record(["attempt_id"::("ranr_"+ranr_attempt_sequence),"key"::ranr_attempt_sequence,"request_id"::("ranr_"+ranr_attempt_sequence),"intent_id"::ev.charging_intent_id,"vehicle_id"::ev.mobility_id,"kind"::ev.ranr_vehicle_kind,"at"::(ranr_event_minutes),"deadline"::ev.ranr_deadline_at,"cause"::intent["cause"],"attempt"::ev.charging_attempt_count,"measured"::intent["measured"],"activity"::ev.current_activity,"passenger"::ev.taxi_has_passenger,"retry_trigger"::ev.charging_retry_trigger,"source"::"physical_energy"]);
         ev.charging_last_attempt_soc <- ev.battery_level; ev.charging_activity_event <- false;
         ask ev { do begin_request; }
         do ranr_intent_event(ev,"requested",ev.charging_need_reason);
+    }
+    action ranr_capture_physical_soc_need(elecar ev) {
+        // Internal battery event, not a policy/dispatch opportunity. The caller
+        // supplies the already-settled physical event context. Shift/booking,
+        // trip planning, retries and recommendation requests stay at world ticks.
+        float at <- ranr_event_minutes;
+        if !ranr_coupled_physics or at>=ranr_warmup+ranr_measure { return nil; }
+        if ev.ranr_stranded or ev.battery_level<=0.0 or ev.ranr_road_clear_pending { return nil; }
+        if ev.needs_charging or ev.is_charging or ev.charging_intent_id!="" { return nil; }
+        bool newly_low <- ev.battery_level<=ev.soc_request_threshold and
+            (ev.charging_last_checked_soc>ev.soc_request_threshold or ev.charging_last_checked_soc<0.0);
+        if !newly_low { return nil; }
+        string need_id <- "intent_"+ev.mobility_id+"_"+(ev.charging_intent_sequence+1);
+        ranr_need_records << ["intent_id"::need_id,"vehicle_id"::ev.mobility_id,"at"::at,"soc"::ev.battery_level,"reason"::"low_soc"];
+        do ranr_open_intent(ev,"low_soc");
+        assert ev.charging_intent_id=need_id;
     }
     action ranr_check_energy(float at) {
         loop ev over:ev_population sort_by each.mobility_id {
@@ -553,11 +583,11 @@ global {
             if ev.charging_intent_id="" {
                 string reason <- ev.charging_need_reason;
                 if threshold_crossed { reason <- "low_soc"; }
-                if new_path and ranr_planned_energy(ev)>ev.battery_level*battery_capacity_kwh/100.0+1e-9 { reason <- "trip_energy"; }
+                if new_path and ranr_planned_energy(ev)>ev.battery_level*ev.battery_capacity_kwh/100.0+1e-9 { reason <- "trip_energy"; }
                 if check_shift {
                     ev.charging_last_shift_cursor <- ev.activity_cursor;
                     ev.charging_shift_energy <- ranr_shift_energy(ev);
-                    if ev.charging_shift_energy>ev.battery_level*battery_capacity_kwh/100.0 and ev.battery_level<ev.soc_preferred_target { reason <- "shift_energy"; }
+                    if ev.charging_shift_energy>ev.battery_level*ev.battery_capacity_kwh/100.0 and ev.battery_level<ev.soc_preferred_target { reason <- "shift_energy"; }
                 }
                 if reason!="" and at<ranr_warmup+ranr_measure {
                     // Eligibility is independently retained even if later exports lose an intent.
@@ -601,6 +631,9 @@ global {
         loop while:ranr_inbound_cursor<length(ranr_inbound_plan) and float(ranr_inbound_plan[ranr_inbound_cursor]["at"])<=at {
             do ranr_spawn_inbound(ranr_inbound_plan[ranr_inbound_cursor]); ranr_inbound_cursor <- ranr_inbound_cursor+1;
         }
+        // Same single world-tick sensing/dispatch pass. Resolve a newly observed
+        // need before considering deletion, including the initial t=0 boundary.
+        if ranr_coupled_physics { do ranr_check_energy(at); }
         loop v over:copy(ranr_city_vehicles) where (each.ranr_inbound and !each.ranr_stranded and !each.needs_charging and !each.is_charging and each.final_target=nil and at>=each.ranr_depart_at) {
             intersection exit_node <- ranr_gateways[v.ranr_exit_id];
             bool open_intent <- v.is_ev and elecar(v).charging_intent_id!="" and ranr_intents[elecar(v).charging_intent_id]["status"]="open";
@@ -608,12 +641,12 @@ global {
             if v.location distance_to exit_node.location<2.0 {
                 ranr_traffic_buffer <- ranr_traffic_buffer+at+","+v.mobility_id+","+v.ranr_vehicle_kind+",exited,"+v.ranr_exit_id+","+v.location.x+","+v.location.y+","+(v.is_ev ? elecar(v).battery_level : -1.0)+"\n";
                 remove key:v.mobility_id from:ranr_vehicle_by_id;
-                ask v { do unregister; do die; } ranr_inbound_exited <- ranr_inbound_exited+1;
+                ask v { do unregister; do die; } ranr_fleet_generation <- ranr_fleet_generation+1; ranr_inbound_exited <- ranr_inbound_exited+1;
             } else if !v.is_ev {
                 v.ranr_exiting <- true; ask v { do compute_path graph:road_network target:exit_node; }
             }
         }
-        do ranr_check_energy(at);
+        if !ranr_coupled_physics { do ranr_check_energy(at); }
         if at>=ranr_next_vehicle_log or at>=ranr_warmup+ranr_measure+ranr_deadline {
             assert length(ranr_city_vehicles where (!each.ranr_inbound))=cars+privates+taxis;
             assert length(ranr_city_vehicles)<=cars+privates+taxis+int(floor(cars*rush_extra_percent/100.0))+int(floor(privates*rush_extra_percent/100.0))+int(floor(taxis*rush_extra_percent/100.0));
