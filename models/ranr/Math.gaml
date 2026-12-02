@@ -2,6 +2,14 @@ model ranr_math
 import "../Mobility.gaml"
 
 global {
+    float ranr_route_metres(path route,intersection origin,intersection target) {
+        if origin=nil or target=nil { return -1.0; }
+        if origin=target { return 0.0; }
+        // GAMA1.9.3 can return a non-nil path with zero edges for an
+        // unreachable directed destination. It is not a zero-length trip.
+        if route=nil or empty(route.edges) { return -1.0; }
+        return sum(route.edges collect road(each).shape.perimeter);
+    }
     bool ranr_enabled <- true;
     // Experimental only; requires an explicitly registered local GAMA plugin.
     bool ranr_compiled_scheduler <- true;

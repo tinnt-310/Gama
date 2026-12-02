@@ -337,12 +337,18 @@ global {
             assert sum(ranr_stations collect int(each.robot_config["docks"]))=93;
             assert sum(ranr_stations collect int(each.robot_config["parking"]))=2008;
         }
+        list<map<string,unknown>> station_routes <- [];
         loop source over: ranr_stations {
             loop target over: ranr_stations {
                 path route <- path_between(road_network,source.closest_intersection,target.closest_intersection);
-                assert route!=nil;
+                float metres <- ranr_route_metres(route,source.closest_intersection,target.closest_intersection);
+                assert source!=target or metres=0.0;
+                station_routes << ["from_sid"::source.ranr_sid,"to_sid"::target.ranr_sid,"metres"::metres,"reachable"::(metres>=0.0)];
             }
         }
+        // Directed/disconnected GIS is allowed; unreachable candidates must be
+        // recorded and excluded rather than assigned a fictitious zero distance.
+        save station_routes to:ranr_output+"/station_reachability.json" format:"json";
         do ranr_load_candidate;
         if !ranr_candidate_loaded { do ranr_abort(ranr_error); return nil; }
         if ranr_calibration_file="" and !ranr_development and file_exists("../outputs/gama_ranr/calibration/"+charging_system_mode+"/calibration.json") {
@@ -470,7 +476,8 @@ global {
         if (ranr_route_cache contains_key origin_key) { paths <- ranr_route_cache[origin_key]; ranr_route_hits <- ranr_route_hits+1; }
         else { loop station over:ranr_stations { paths << path_between(road_network,origin,station.closest_intersection); } ranr_route_cache[origin_key] <- paths; }
         loop sid from:0 to:length(paths)-1 {
-            path route <- paths[sid]; float distance <- route=nil ? -1.0 : connector+sum(route.edges collect (road(each).shape.perimeter));
+            path route <- paths[sid]; float route_metres <- ranr_route_metres(route,origin,ranr_stations[sid].closest_intersection);
+            float distance <- route_metres<0.0 ? -1.0 : connector+route_metres;
             bool feasible <- !(sid in ev.ranr_unavailable_sids) and distance>=0.0 and distance*ev.consumption_kwh_km/1000.0+ranr_safety_soc*ev.battery_capacity_kwh/100.0<=ev.battery_level*ev.battery_capacity_kwh/100.0;
             travel << (feasible ? distance/(ranr_ev_speed/3.6)/60.0 : -1.0); distances << distance;
             arrival_energy << max(0.0,(ev.soc_session_target-ev.battery_level)*ev.battery_capacity_kwh/100.0+max(0.0,distance)*ev.consumption_kwh_km/1000.0);

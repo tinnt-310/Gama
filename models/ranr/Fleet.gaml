@@ -117,7 +117,7 @@ global {
             if candidate=anchor { continue; }
             bool connected <- true;
             loop gate over: ranr_gateways {
-                if path_between(road_network,gate,candidate.closest_intersection)=nil or path_between(road_network,candidate.closest_intersection,gate)=nil { connected <- false; break; }
+                if ranr_route_metres(path_between(road_network,gate,candidate.closest_intersection),gate,candidate.closest_intersection)<0.0 or ranr_route_metres(path_between(road_network,candidate.closest_intersection,gate),candidate.closest_intersection,gate)<0.0 { connected <- false; break; }
             }
             if connected { verified << candidate; }
             if length(verified)>=16 { break; }
@@ -321,7 +321,8 @@ global {
             float nearest <- -1.0;
             loop station over:list(charging_station) {
                 path route <- path_between(road_network,node,station.closest_intersection);
-                if route!=nil { float metres <- sum(route.edges collect each.perimeter); nearest <- nearest<0.0 ? metres : min(nearest,metres); }
+                float metres <- ranr_route_metres(route,node,station.closest_intersection);
+                if metres>=0.0 { nearest <- nearest<0.0 ? metres : min(nearest,metres); }
             }
             ranr_station_distance_by_node[node.index] <- nearest;
         }
@@ -354,7 +355,8 @@ global {
             map<string,unknown> upcoming <- ev.activity_schedule[ev.activity_cursor];
             if float(upcoming["at"])-at<=float(ranr_environment["taxi_booking_notice_minutes"]) {
                 path route <- path_between(road_network,ranr_vehicle_origin(ev),ranr_nodes_by_id[int(upcoming["node"])]);
-                if route!=nil { known_trip <- sum(route.edges collect each.perimeter)*ev.consumption_kwh_km/1000.0; }
+                float metres <- ranr_route_metres(route,ranr_vehicle_origin(ev),ranr_nodes_by_id[int(upcoming["node"])]);
+                if metres>=0.0 { known_trip <- metres*ev.consumption_kwh_km/1000.0; }
             }
             loop k from:ev.activity_cursor to:length(ev.activity_schedule)-1 {
                 map<string,unknown> activity <- ev.activity_schedule[k];
@@ -407,7 +409,7 @@ global {
                 float required <- -1.0;
                 if origin!=nil {
                     string route_key <- string(origin.index)+":"+string(destination_node.index);
-                    if !(route_energy contains_key route_key) { path route <- path_between(road_network,origin,destination_node); route_energy[route_key] <- route=nil ? -1.0 : sum(route.edges collect road(each).shape.perimeter); }
+                    if !(route_energy contains_key route_key) { path route <- path_between(road_network,origin,destination_node); route_energy[route_key] <- ranr_route_metres(route,origin,destination_node); }
                     map<string,unknown> traits <- ranr_ev_traits(id,vehicle_kind);
                     required <- route_energy[route_key]<0.0 ? -1.0 : route_energy[route_key]*float(traits["consumption_kwh_km"])/1000.0;
                 }
