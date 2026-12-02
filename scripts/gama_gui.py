@@ -13,7 +13,7 @@ os.environ["RANR_WORKSPACE"] = str(ROOT)
 
 
 def prepare(workspace=None):
-    from ranr.gama.native_kernel import registration
+    from ranr.gama.native_kernel import registration, bind_private_bundle
     installation = Path(os.environ.get("GAMA_HOME", "/opt/gama-platform")).resolve()
     kernel = Path(registration()["jar"])
     configuration = ROOT / ".gama_gui/configuration"
@@ -22,7 +22,7 @@ def prepare(workspace=None):
     original = installation / "configuration"
     info = (original / "org.eclipse.equinox.simpleconfigurator/bundles.info").read_text()
     info = info.replace(",plugins/", ",file:" + str(installation) + "/plugins/")
-    info += "\nevstation.ranrkernel,1.0.0,file:" + str(kernel) + ",4,false\n"
+    info = bind_private_bundle(info, kernel)
     (bundles / "bundles.info").write_text(info)
     config = (original / "config.ini").read_text()
     config = config.replace("file\\:plugins/", "file\\:" + str(installation) + "/plugins/")

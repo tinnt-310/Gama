@@ -24,6 +24,13 @@ def registration():
                 build_sha256=digest(folder / 'build.json'), artifacts=refs)
 
 
+
+def bind_private_bundle(info, kernel):
+    """A research launch always binds its own verified bundle, even after stock installation."""
+    rows = [row for row in info.splitlines() if row.split(",", 1)[0] != "evstation.ranrkernel"]
+    return "\n".join(rows).rstrip() + "\nevstation.ranrkernel,1.0.0,file:" + str(kernel) + ",4,false\n"
+
+
 def build():
     """Compile the authoritative Java source in this checkout into its own bundle."""
     import subprocess
