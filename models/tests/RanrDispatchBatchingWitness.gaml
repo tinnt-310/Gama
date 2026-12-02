@@ -1,5 +1,5 @@
 model dispatch_batching_witness
-// DRAFT / NOT_RUN. Real Runtime/Fleet energy/dispatch actions; no policy call,
+// Controlled native Runtime/Fleet energy/dispatch actions; no policy call,
 // P2P traffic or change of keyed RNG. Three noninteracting short native routes.
 import "../ranr/Runtime.gaml"
 global {
@@ -26,11 +26,19 @@ global {
   access_intersections <- list(intersection);
   road_network <- as_driving_graph(list(road),intersection);
   loop i from:0 to:5 { ranr_nodes_by_id[i] <- intersection[i]; }
-  create charging_station number:1 {
-   location <- intersection[0].location; closest_intersection <- intersection[0];
-   ranr_sid <- 0; port_60 <- 1; do ranr_index_ports;
+  // Each disconnected route needs its own reachable station. Otherwise the
+  // production onward-energy guard correctly rejects two of the planned trips.
+  loop i from:0 to:2 {
+   intersection station_node <- intersection[2*i]; int station_id <- i;
+   create charging_station number:1 {
+    location <- station_node.location; closest_intersection <- station_node;
+    ranr_sid <- station_id; port_60 <- 1; do ranr_index_ports;
+   }
   }
   ranr_stations <- list(charging_station);
+  loop i from:0 to:2 {
+   assert abs(ranr_nearest_station_metres(intersection[2*i+1])-lengths[i])<1e-9;
+  }
   loop i from:0 to:2 {
    int ev_id <- identities[i]; int destination_id <- 2*i+1;
    intersection origin_node <- intersection[2*i];
@@ -55,6 +63,10 @@ global {
  reflex observe when:time>=60.0 {
   assert length(ranr_attempts)=3;
   assert length(ranr_intents)=3;
+  assert length(ranr_need_records)=3;
+  assert (ranr_attempts collect int(each["vehicle_id"]))=[10000,10001,10380];
+  assert max(ranr_attempts collect abs(float(each["at"])-1.0))<1e-12;
+  assert max(ranr_need_records collect float(each["at"]))<1.0;
   list<map<string,unknown>> samples <- [];
   loop attempt over:ranr_attempts {
    int request_key <- int(attempt["key"]);
