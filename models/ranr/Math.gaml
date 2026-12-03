@@ -39,7 +39,8 @@ global {
     bool ranr_managed_session <- false;
     string ranr_experiment_kind <- "manual";
     string ranr_data_split <- "development";
-    string ranr_output_root <- "../outputs/gama_ranr";
+    string ranr_project_prefix <- file_exists("../configs/gama/environment.json") ? "../" : "../../";
+    string ranr_output_root <- ranr_project_prefix + "outputs/gama_ranr";
     string ranr_session_status <- "Not started";
     string ranr_recommendation_method <- "";
     float ranr_robot_capacity_kwh <- 200.0;
@@ -70,7 +71,6 @@ global {
     float charge_efficiency <- 0.9;
     list<float> zero_vector(int count) { list<float> result <- []; if count>0 { loop k from:0 to:count-1 { result << 0.0; } } return result; }
     string ranr_method <- "RANR-AW";
-    string ranr_project_prefix <- file_exists("../configs/gama/environment.json") ? "../" : "../../";
     map<string,unknown> ranr_environment <- json_file(ranr_project_prefix+"configs/gama/environment.json").contents;
     map<string,unknown> ranr_fleet_config <- json_file(ranr_project_prefix+"configs/gama/vinfast_fleet.json").contents;
     string ranr_robot_registry_file <- "";
@@ -86,7 +86,7 @@ global {
     int privates <- int(ranr_environment["private_evs"]);
     string ranr_case <- "normal";
     string ranr_run_id <- "gui";
-    string ranr_output <- "../outputs/gama_ranr/gui";
+    string ranr_output <- ranr_project_prefix + "outputs/gama_ranr/gui";
     string ranr_parameter_file <- "";
     string ranr_calibration_file <- "";
     bool ranr_development <- false;
@@ -267,7 +267,13 @@ global {
                 save ["status"::"error","message"::msg] to: ranr_output + "/bridge_status.json" format: "json";
                 return msg;
             }
-            map<string,unknown> req_cfg <- file_exists(req_path) ? map<string,unknown>(json_file(req_path).contents["configuration"]) : [];
+            map<string,unknown> req_cfg <- [];
+            if file_exists(req_path) {
+                map<string,unknown> req_doc <- json_file(req_path).contents;
+                if "configuration" in req_doc.keys and req_doc["configuration"] != nil {
+                    req_cfg <- req_doc["configuration"];
+                }
+            }
             map<string,unknown> manifest <- [
                 "schema"::"standalone-session-manifest-v1",
                 "status"::"running",

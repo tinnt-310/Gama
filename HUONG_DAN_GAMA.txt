@@ -1,29 +1,36 @@
-CHẠY PROJECT TRỰC TIẾP TRONG GAMA
+CHẠY PROJECT TRỰC TIẾP TRONG GAMA PLATFORM 1.9.3 (WINDOWS STANDALONE)
 
-1. Đóng cửa sổ GAMA cũ để giải phóng workspace (không cần dừng job headless).
-2. Mở bằng biểu tượng GAMA RANR trên Desktop hoặc chạy MO_GAMA_RANR.sh.
-   Launcher này nạp plugin robot của chính project, không sửa cài đặt /opt/GAMA.
-3. Trong Navigator, chọn project Nha Trang CSs planning và nhấn F5 để Refresh.
-4. Mở models/main.gaml. Các experiment có sẵn:
-   - Run robot - 20 min: robot, Shortest Path, toàn bộ 4.700 xe thường trú.
-   - Run fixed station - 20 min: cùng cấu hình, trạm cố định.
-   - Run me: tùy chỉnh; Energy > Charging System chọn loại hạ tầng.
-   - Collect training data: thu dài 4.320 phút; chọn mode và calibration seed.
-5. Chọn experiment chạy thử, đợi Simulation ready rồi bấm nút Play màu xanh.
-   Thời lượng 20 phút là thời gian mô phỏng. Bấm Pause để tạm dừng.
-6. Xem Monitors > Results directory để mở thư mục kết quả. Chạy thử lưu tại
-   outputs/gama_ranr/manual_trials/<mode>/<run_id> của project.
-   Các CSV gồm driver_responses, calibration_contexts, vehicles, events;
-   robot có thêm robot_events.csv. Đóng experiment rồi mở lại cho lượt mới.
-   Khi Reload, đặt Run ID = gui và thư mục Output mới để tránh ghi đè lượt cũ.
+Không cần cài plugin Java, không cần chép JAR vào dropins/plugins, không cần
+chạy CAI_DAT_WINDOWS.cmd, không cần Python/.venv, không cần Terminal và không
+cần quyền Administrator hay chỉnh sửa thư mục cài GAMA.
 
-Mỗi run ngắn gồm 0 phút warm-up, 10 phút đo, 10 phút drain. Dữ liệu này chỉ để
-thao tác thử, không cấp fitness/calibration acceptance và không thay dữ liệu train.
-Driver vẫn có tuân thủ, chọn khác, hoãn và từ chối theo xác suất cấu hình.
-Robot dùng layout mô phỏng tổng hợp tại trạm; ThreeFloor không bị chỉnh sửa.
+1. Tải hoặc clone project về một thư mục người dùng có quyền ghi (hỗ trợ cả
+   đường dẫn có dấu cách).
+2. Mở GAMA Platform 1.9.3 tiêu chuẩn.
+3. Chọn File > Import > General > Existing Projects into Workspace (hoặc mở
+   trực tiếp project trong User Models) rồi chọn thư mục project.
+4. Mở models/main.gaml và chọn một trong 4 Experiment:
+   - Quick Preview: chạy thử nhanh (0 phút warm-up, 10 phút đo, 10 phút drain),
+     hỗ trợ cả fixed_station và mobile_robot với Shortest Path / Original/Legacy
+     mà không cần file calibration hay trọng số huấn luyện.
+   - Run me: tùy chỉnh đầy đủ hạ tầng (fixed_station / mobile_robot), phương
+     pháp khuyến nghị, seed, số lượng xe, SOC, thông số robot/dock/parking,
+     world step, physical substep, hiển thị và ghi trace.
+   - Collect training data: thu dữ liệu dài 4.320 phút (360 warm-up, 3.600 đo,
+     360 drain) cho calibration; mỗi chế độ hạ tầng lưu riêng.
+   - Scientific Evaluation: chạy đánh giá khoa học với trọng số đã huấn luyện;
+     nếu thiếu artifact/trọng số tương thích, hệ thống từ chối rõ ràng và không
+     tự tạo trọng số thay thế.
+5. Thiết lập tham số trong bảng Parameters rồi bấm Play.
+   Lưu ý: các tham số ghi "(restart required)" cần Reload experiment để áp dụng.
+6. Mỗi lượt chạy tự tạo mã run_id và thư mục kết quả riêng trong
+   outputs/gama_ranr/<experiment_kind>/<mode>/<run_id> (hoặc thư mục do người
+   dùng chỉ định ở tham số Output root).
 
-Collect training data dùng cấu hình riêng: 360 phút warm-up, 3.600 phút đo,
-360 phút drain, world step 60 giây và physical substep 1 giây. Chỉ chọn khi muốn
-chạy thu dài; không cần thao tác này để xem robot. Dữ liệu hai mode tách riêng.
-Nút Validate and build calibration yêu cầu ba collection tương thích đủ seed
-800001, 800002, 800003 trong cùng mode; không tự cấp scientific acceptance.
+Lưu ý về provenance trong chế độ standalone:
+- GAMA 1.9.3 tiêu chuẩn tự kiểm tra sổ cái nội bộ, cấu hình và horizon khi kết
+  thúc lượt chạy (`internal_checks_passed: true`), nhưng không tự tính băm mật
+  mã SHA-256 nên `manifest.json` ghi trung thực `dataset_verified: false` và
+  `verification_scope: "PARTIAL_STANDALONE_NO_CRYPTO_HASH"`.
+- Mã nguồn Native Java (scripts/java/) và bộ kiểm chứng/huấn luyện Python
+  (src/ranr/) vẫn được giữ nguyên phục vụ nghiên cứu và đối chiếu ngoại tuyến.

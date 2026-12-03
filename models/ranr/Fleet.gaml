@@ -107,8 +107,8 @@ global {
     }
     map<string,list<int>> ranr_fleet_roster_cache <- [];
     map<string,unknown> ranr_fleet_profile(map<string,unknown> inp) {
-        map<string,unknown> cfg <- map<string,unknown>(inp["config"]);
-        list<map<string,unknown>> profiles <- list<map<string,unknown>>(cfg["profiles"]);
+        map<string,unknown> cfg <- inp["config"];
+        list<map<string,unknown>> profiles <- cfg["profiles"];
         string category <- "category" in inp.keys ? string(inp["category"]) : "private";
         assert category = "private" or category = "taxi";
         int count <- "count" in inp.keys ? int(inp["count"]) : (category = "taxi" ? 700 : 1000);

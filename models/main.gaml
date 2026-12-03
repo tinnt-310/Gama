@@ -15,7 +15,7 @@ global {
 
     list<road> open_roads;
     float source_road_length <- 0.0;
-    map<string,unknown> ranr_raw_orientation <- json_file("../configs/gama/road_orientation.json").contents;
+    map<string,unknown> ranr_raw_orientation <- json_file(ranr_project_prefix + "configs/gama/road_orientation.json").contents;
     point ranr_projection_offset <- {0,0};
     map<rgb, string> legends <- [color_car::"Cars", color_road::"Roads", color_lake::"Rivers & Lakes", color_private::"Private EVs"];
     rgb color_car <- #red;
@@ -37,10 +37,10 @@ global {
     float next_population_export <- 0.0;
 
     // Initialization
-    string csv_file_path <- "../outputs/daily_statistics.csv";
+    string csv_file_path <- ranr_project_prefix + "outputs/daily_statistics.csv";
     list <charging_station> all_stations <- [];
     list <int> served_pep <- [];
-    string resources_dir <- "../includes/";
+    string resources_dir <- ranr_project_prefix + "includes/";
     shape_file roads_shape_file <- shape_file(resources_dir + "line.shp");
     shape_file buildings_shape_file <- shape_file(resources_dir + "Middle.shp");
     shape_file add_buildings_shape_file <- shape_file(resources_dir + "final.shp");

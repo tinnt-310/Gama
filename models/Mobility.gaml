@@ -786,7 +786,7 @@ species car parent: vehicle {
     int num_lanes_occupied <- 1;
     float max_speed <- car_speed #km / #h;
 
-    image_file my_icon <- image_file("../includes/car.png");
+    image_file my_icon <- image_file((file_exists("../includes/car.png") ? "../includes/" : "../../includes/") + "car.png");
 
 }
 

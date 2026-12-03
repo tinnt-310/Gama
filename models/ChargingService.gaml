@@ -838,13 +838,13 @@ species elecar parent: vehicle {
 
 species private_ev parent: elecar {
     init { if ranr_enabled { mobility_id <- 10000+index; } }
-    image_file my_icon <- image_file("../includes/vinfast.png");
+    image_file my_icon <- image_file((file_exists("../includes/vinfast.png") ? "../includes/" : "../../includes/") + "vinfast.png");
 
 }
 
 species taxi_ev parent: elecar {
     init { if ranr_enabled { mobility_id <- 20000+index; } }
-    image_file my_icon <- image_file("../includes/xanhsm.png");
+    image_file my_icon <- image_file((file_exists("../includes/xanhsm.png") ? "../includes/" : "../../includes/") + "xanhsm.png");
 }
 
 // Optional views of native station records; these agents never schedule service or update energy.

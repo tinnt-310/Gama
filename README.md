@@ -10,7 +10,12 @@ Canonical repair/runner ngày05/11/2026: [execution path và phạm vi bằng ch
 
 Phương pháp và version hiện hành: [chỉ mục canonical](docs/CANONICAL_INDEX_VI.md).
 
-Mở `models/main.gaml` → **Run me** → Play để xem mô phỏng. Để thu calibration hoàn toàn từ giao diện, chọn **Collect training data**, chạy đủ seed800001/800002/800003 đến completion, sau đó **Validate and build calibration**. Hướng dẫn chi tiết: [GAMA run guide](docs/GAMA_RANR_RUN_GUIDE_VI.md).
+Mở `models/main.gaml` trực tiếp trên **GAMA Platform 1.9.3 tiêu chuẩn** (Windows standalone — không cần cài plugin Java, không cần `CAI_DAT_WINDOWS.cmd`, không cần Python/`.venv`, không cần Terminal hay quyền Administrator):
+
+1. Tải hoặc clone repository → `Import Existing Project` vào GAMA 1.9.3.
+2. Mở [models/main.gaml](models/main.gaml) → chọn Experiment (**Quick Preview**, **Run me**, **Collect training data**, hoặc **Scientific Evaluation**) → thiết lập tham số → **Play**.
+3. `Quick Preview` và `Run me` với **Shortest Path** / **Original/Legacy** chạy trực tiếp cho cả `fixed_station` và `mobile_robot` khi chưa có file calibration hay trọng số huấn luyện. `Scientific Evaluation` yêu cầu trọng số/calibration hợp lệ và từ chối rõ ràng nếu thiếu.
+4. Hướng dẫn chi tiết: [HUONG_DAN_GAMA.txt](HUONG_DAN_GAMA.txt) và [GAMA run guide](docs/GAMA_RANR_RUN_GUIDE_VI.md).
 
 - [Tất cả cài đặt](docs/GAMA_SETTINGS_REFERENCE_VI.md)
 - [Kiến trúc và cây thư mục](docs/GAMA_RANR_ARCHITECTURE_VI.md)
