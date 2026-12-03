@@ -5,7 +5,6 @@ from __future__ import annotations
 import argparse
 from collections import Counter
 from dataclasses import asdict, replace
-import fcntl
 import json
 import os
 from pathlib import Path
@@ -29,6 +28,8 @@ HEAPS = (12288, 16384, 16384)
 
 
 def collection_lock():
+    import fcntl
+
     COLLECTION_ROOT.mkdir(parents=True, exist_ok=True)
     lock = (COLLECTION_ROOT / ".active.lock").open("a")
     try:

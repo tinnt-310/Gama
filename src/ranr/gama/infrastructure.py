@@ -98,3 +98,20 @@ def validate_robot_state(state, *, tol=1e-7):
     return {'energy_residual_kwh': residual, 'robot_count': len(robots),
             'jobs': len(jobs), 'grid_kwh': state['grid_kwh'], 'stored_kwh': stored,
             'movement_m': state['movement_m'], 'losses_kwh': losses}
+
+
+def validate_robot_registry_file(path):
+    if not path.is_absolute(): raise ValueError('Robot registry override needs an absolute path')
+    value=json.loads(path.read_text())
+    if set(value['stations'])!=set(ROBOTS['stations']): raise ValueError('Robot registry must preserve the eleven station IDs')
+    totals={'stations':11,'robots':0,'docks':0,'parking':0}
+    for name,assignment in value['stations'].items():
+        c={**value['defaults'],**value['profiles'][assignment['profile']], 'grid_limit_kw':assignment['grid_limit_kw']}
+        for key in ('robots','docks','parking','layout_columns'):
+            if type(c[key]) is not int or c[key]<=0: raise ValueError('Invalid registry count: '+key)
+        for key in ('capacity_kwh','ev_power_kw','dock_power_kw','speed_mps','bay_spacing_m','dock_spacing_m'):
+            if not math.isfinite(c[key]) or c[key]<=0: raise ValueError('Invalid registry physical value: '+key)
+        if not math.isfinite(c['grid_limit_kw']) or c['grid_limit_kw']<0: raise ValueError('Invalid grid capacity')
+        for key in ('robots','docks','parking'): totals[key]+=c[key]
+    if value.get('expected_totals')!=totals: raise ValueError('Registry totals differ from station resources')
+    return totals

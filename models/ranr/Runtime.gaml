@@ -18,6 +18,22 @@ global {
     int ranr_tick_epoch <- 0;
     int ranr_progress_requests <- 0;
     string ranr_progress_request_id <- "";
+    action ranr_prepare_session {
+        if ranr_collect_gui { ranr_calibrating <- true; ranr_experiment_kind <- "collection"; ranr_data_split <- "train"; }
+        if ranr_recommendation_method in ["RANR-AW","No-P2P","No-Prediction","Fixed-Weights"] { ranr_method <- ranr_recommendation_method; }
+        if ranr_calibrating and ranr_effective_method in ["Shortest Path","Original/Legacy"] { ranr_collection_policy <- ranr_effective_method="Shortest Path" ? "shortest_path" : "legacy_randomized"; }
+        ranr_collection_seed <- int(seed);
+        ranr_run_id <- ranr_experiment_kind+"_"+string(machine_time)+"_"+string(int(seed));
+        file destination <- new_folder(ranr_output_root+"/"+ranr_experiment_kind+"/"+charging_system_mode+"/"+ranr_run_id);
+        ranr_output <- destination.path;
+        map<string,unknown> settings <- ranr_live_settings();
+        map<string,unknown> extra <- ranr_record(ranr_extra_settings());
+        loop key over:extra.keys { settings[key] <- extra[key]; }
+        settings["render"] <- ranr_render;
+        save ["configuration"::settings,"experiment_kind"::ranr_experiment_kind,"experiment_name"::ranr_experiment_kind,"data_split"::ranr_data_split]
+            to:ranr_output+"/session_request.json" format:"json";
+        ranr_session_status <- ranr_gui_bridge("session_prepare");
+    }
     action ranr_report_progress(string phase) {
         // Observability only: actual native counters, never a simulation checkpoint.
         save ["schema"::1,"phase"::phase,"cycle"::cycle,"simulated_minutes"::(time/60.0),
@@ -43,6 +59,7 @@ global {
     float ranr_queue_pressure <- 0.0;
     list<map<string,unknown>> ranr_queue_history <- [];
     float ranr_next_queue_log <- 0.0;
+    float ranr_next_snapshot_log <- 0.0;
     float ranr_weight_h_sum <- 0.0;
     float ranr_entropy_sum <- 0.0;
     int ranr_measured_recommendations <- 0;
@@ -57,6 +74,26 @@ global {
     string ranr_snapshot_buffer <- "";
     string ranr_driver_response_buffer <- "";
     string ranr_robot_event_buffer <- "";
+    action ranr_refresh_dashboard {
+        if !ranr_render { return nil; }
+        ranr_dashboard_robots <- 0; ranr_dashboard_idle <- 0; ranr_dashboard_busy <- 0;
+        ranr_dashboard_recharging <- 0; ranr_dashboard_docks <- 0; ranr_dashboard_parking <- 0;
+        if charging_system_mode="mobile_robot" {
+            loop station over:ranr_stations {
+                list<map<string,unknown>> robots <- station.robot_state["robots"];
+                ranr_dashboard_robots <- ranr_dashboard_robots+length(robots);
+                ranr_dashboard_idle <- ranr_dashboard_idle+length(robots where (string(each["state"])="IDLE"));
+                ranr_dashboard_recharging <- ranr_dashboard_recharging+length(robots where (string(each["state"])="RECHARGING"));
+                ranr_dashboard_busy <- ranr_dashboard_busy+length(robots where (string(each["job"])!=""));
+                ranr_dashboard_docks <- ranr_dashboard_docks+length(robots where (int(each["dock"])>=0));
+                list<map<string,unknown>> jobs <- station.robot_state["jobs"];
+                ranr_dashboard_parking <- ranr_dashboard_parking+length(jobs where (int(each["parking"])>=0));
+            }
+        }
+        ranr_dashboard_delivered <- sum(ev_population collect each.ranr_lifetime_charged_kwh);
+        ranr_dashboard_wait <- ranr_dashboard_completed>0 ? ranr_dashboard_wait_sum/ranr_dashboard_completed : 0.0;
+        ranr_dashboard_service <- ranr_dashboard_completed>0 ? ranr_dashboard_service_sum/ranr_dashboard_completed : 0.0;
+    }
     action ranr_collect_robot_event(map<string,unknown> data) {
         string request_identity <- string(data["id"]);
         data["vehicle_id"] <- (ranr_demands contains_key request_identity) ? int(ranr_demands[request_identity]["vehicle_id"]) : -1;
@@ -80,7 +117,7 @@ global {
             "fleet_identity"::string(ranr_fleet_config["identity"]),"charging_system_mode"::charging_system_mode,"charge_efficiency"::charge_efficiency,
             "compliance"::ranr_true_compliance,"defer_probability"::ranr_true_defer,"decline_probability"::ranr_true_decline,"abandon_after_minutes"::ranr_abandon_after,
             "delay_minutes"::ranr_delay,"packet_loss"::ranr_loss,"duplicate_probability"::ranr_duplicate_probability,"partition_begin"::ranr_partition_begin,"partition_end"::ranr_partition_end,
-            "temperature"::ranr_temperature,"p2p_interval"::ranr_broadcast_period,"min_send_minutes"::ranr_min_send,
+            "temperature"::ranr_temperature,"p2p_interval"::ranr_broadcast_period,"min_send_minutes"::ranr_min_send,"min_send_seconds"::(ranr_min_send*60.0),
             "behavior_case"::ranr_behavior_case,"stabilization"::ranr_stabilization,"smoothing_alpha"::ranr_smoothing_alpha,"hysteresis_minutes"::ranr_hysteresis_minutes,
             "objective_config_hash"::ranr_objective_config_hash,"horizon"::ranr_horizon,"ttl"::ranr_ttl,"samples"::ranr_samples,
             "safety_soc"::ranr_safety_soc,"energy_retry_minutes"::ranr_energy_retry_minutes,"energy_retry_max_minutes"::ranr_energy_retry_max_minutes,"energy_urgent_soc"::ranr_energy_urgent_soc,"snapshot_width"::ranr_snapshot_width,"energy_width"::ranr_energy_width,
@@ -333,9 +370,9 @@ global {
             assert sum(ranr_stations collect each.installed_port_count)=125;
             assert abs(sum(ranr_stations collect sum(list<float>(each.ranr_local_snapshot["powers"]))) - 7195.0)<1e-8;
         } else {
-            assert sum(ranr_stations collect int(each.robot_config["robots"]))=113;
-            assert sum(ranr_stations collect int(each.robot_config["docks"]))=93;
-            assert sum(ranr_stations collect int(each.robot_config["parking"]))=2008;
+            assert sum(ranr_stations collect int(each.robot_config["robots"]))=int(ranr_robot_registry["expected_totals"]["robots"]);
+            assert sum(ranr_stations collect int(each.robot_config["docks"]))=int(ranr_robot_registry["expected_totals"]["docks"]);
+            assert sum(ranr_stations collect int(each.robot_config["parking"]))=int(ranr_robot_registry["expected_totals"]["parking"]);
         }
         list<map<string,unknown>> station_routes <- [];
         loop source over: ranr_stations {
@@ -382,7 +419,7 @@ global {
                 ranr_public_priors[sid] <- prior; ranr_stations[sid].ranr_local_rate <- ranr_prior_rate;
             }
         } else {
-            if !ranr_development { do ranr_abort("Train-only GAMA calibration required"); return nil; }
+            if !ranr_development and !ranr_baseline { do ranr_abort("Train-only GAMA calibration required"); return nil; }
             ranr_release_fractions <- [0.1,0.3,0.5,0.7,0.9]; ranr_energy_fractions <- copy(ranr_release_fractions);
         }
         assert !empty(ranr_release_fractions) and min(ranr_release_fractions)>=0.0 and max(ranr_release_fractions)<=1.0;
@@ -398,7 +435,7 @@ global {
         save "release_fraction,energy_fraction\n" to: ranr_output+"/calibration_fractions.csv" format: "text";
         save "request_id,at,reason,required_kwh,target_soc,soc\n" to:ranr_output+"/demand_energy_updates.csv" format:"text";
         do ranr_initialize_fleet;
-        map<string,unknown> run_configuration <- ["incremental_externality"::ranr_incremental_externality,"prediction_physical_clock"::ranr_prediction_physical_clock,"recovery_trace"::ranr_recovery_trace,
+        map<string,unknown> run_configuration <- ranr_record(["incremental_externality"::ranr_incremental_externality,"prediction_physical_clock"::ranr_prediction_physical_clock,"recovery_trace"::ranr_recovery_trace,
             "backend"::"GAMA","run_id"::ranr_run_id,"method"::ranr_method,"case"::ranr_case,
             "seed"::seed,"initial_hour"::initial_hour,"step_seconds"::step,"coupled_physics"::ranr_coupled_physics,"physical_substep_seconds"::ranr_physical_substep,
             "decision_clock"::"world_tick","p2p_clock"::"world_tick_epoch","event_clock"::(ranr_coupled_physics ? "physical_boundary" : "world_tick"),"warmup_minutes"::ranr_warmup,"measure_minutes"::ranr_measure,
@@ -409,9 +446,16 @@ global {
             "collection_schema"::"vinfast-collect-v2","collection_policy"::ranr_collection_policy,"road_direction_policy"::ranr_road_direction_policy,"agent_query_cache"::ranr_agent_query_cache,
             "fleet_identity"::string(ranr_fleet_config["identity"]),"charging_system_mode"::charging_system_mode,"charge_efficiency"::charge_efficiency,"ev_speed_kmh"::ranr_ev_speed,"car_speed_kmh"::ranr_car_speed,"compliance"::ranr_true_compliance,"defer_probability"::ranr_true_defer,"decline_probability"::ranr_true_decline,"abandon_after_minutes"::ranr_abandon_after,"objective_version"::ranr_objective_version,"observation_version"::ranr_observation_version,
             "temperature"::ranr_temperature,"p2p_interval"::ranr_broadcast_period,"min_send_seconds"::(60.0*ranr_min_send),"stabilization"::ranr_stabilization,"behavior_case"::ranr_behavior_case,"objective_config_hash"::ranr_objective_config_hash,
-            "delay_minutes"::ranr_delay,"packet_loss"::ranr_loss,"duplicate_probability"::ranr_duplicate_probability,"partition_begin"::ranr_partition_begin,"partition_end"::ranr_partition_end,"station_events"::ranr_station_events_file];
+            "delay_minutes"::ranr_delay,"packet_loss"::ranr_loss,"duplicate_probability"::ranr_duplicate_probability,"partition_begin"::ranr_partition_begin,"partition_end"::ranr_partition_end,"station_events"::ranr_station_events_file]);
+        map<string,unknown> exported_extra <- ranr_record(ranr_extra_settings());
+        loop key over:exported_extra.keys { run_configuration[key] <- exported_extra[key]; }
         save run_configuration to: ranr_output+"/configuration.json" format: "json";
+        if ranr_managed_session {
+            ranr_session_status <- ranr_gui_bridge("session_configure");
+            if !("SESSION CONFIGURATION VERIFIED" in ranr_session_status) { do ranr_abort(ranr_session_status); return nil; }
+        }
         ranr_locked_settings <- ranr_live_settings();
+        loop key over:exported_extra.keys { ranr_locked_settings[key] <- exported_extra[key]; }
         ranr_initialized <- true; ranr_init_ms <- machine_time-started;
         do ranr_report_progress("initialized");
     }
@@ -518,17 +562,17 @@ global {
                     "request"::request,"observation"::observation,"prediction_physical_clock"::ranr_prediction_physical_clock])+"\n"
                     to:ranr_recovery_trace_file format:"text" rewrite:false;
             }
-            if ranr_calibrating {
-                // Registered randomized measurement intervention, not a learned fifth policy.
+            if ranr_baseline or ranr_calibrating {
+                // Shared baseline implementation for manual, preview and collection.
                 request["travel"] <- ranr_feasible_travel(request,observation);
                 list<float> calibration_mass <- ranr_base(list<float>(request["travel"]));
                 int offered <- -1;
-                if ranr_collection_policy="shortest_path" {
+                if ranr_effective_method="Shortest Path" {
                     offered <- ranr_shortest_feasible(list<float>(request["distances"]),list<float>(request["travel"]));
                     calibration_mass <- zero_vector(length(calibration_mass));
                     if offered>=0 { calibration_mass[offered] <- 1.0; }
                 } else {
-                    assert ranr_collection_policy="legacy_randomized";
+                    assert ranr_effective_method="Original/Legacy";
                     offered <- sum(calibration_mass)>0.0 ? ranr_categorical(calibration_mass,ranr_uniform(202,ev.ranr_demand_key,ev.ranr_leg)) : -1;
                 }
                 result <- ranr_record(["selected"::offered,"probabilities"::calibration_mass,"weights"::[0.2,0.2,0.2,0.2,0.2],"estimates"::[],"state"::[1.0,0.0,0.0,0.0,0.0]]);
@@ -560,13 +604,17 @@ global {
                 if !empty(feasible) { chosen <- feasible[ranr_categorical(ranr_softmax(preference_logits),ranr_uniform(214,ev.ranr_demand_key,0))]; }
             }
         }
-        if ranr_calibrating {
+        if true {
             string response_status <- outside_draw<ranr_true_defer ? "voluntary_deferred" : (outside_draw<ranr_true_defer+ranr_true_decline ? "declined" : (chosen<0 ? "no_feasible_station" : (followed_offer ? "followed_offer" : "alternative_choice")));
+            if response_status="followed_offer" { ranr_driver_followed <- ranr_driver_followed+1; }
+            if response_status="alternative_choice" { ranr_driver_alternative <- ranr_driver_alternative+1; }
+            if response_status="declined" { ranr_driver_refused <- ranr_driver_refused+1; }
+            if response_status="voluntary_deferred" { ranr_driver_deferred <- ranr_driver_deferred+1; }
             map<string,unknown> response <- ["request_id"::ev.request_id,"demand_key"::ev.ranr_demand_key,"leg"::ev.ranr_leg,"at"::at,"vehicle_id"::ev.mobility_id,
                 "recommended"::recommended,"chosen"::chosen,"participating"::participate,"followed_offer"::followed_offer,
                 "destination_matches_offer"::(recommended>=0 and chosen=recommended),"response_status"::response_status,
                 "outside_draw"::outside_draw,"compliance_probability"::ranr_driver_compliance(ev,request),"defer_probability"::ranr_true_defer,"decline_probability"::ranr_true_decline,
-                "collection_policy"::ranr_collection_policy,"charging_system_mode"::charging_system_mode];
+                "collection_policy"::ranr_collection_policy,"recommendation_method"::ranr_effective_method,"charging_system_mode"::charging_system_mode];
             ranr_driver_response_buffer <- ranr_driver_response_buffer+'"'+replace(to_json(response),'"','""')+'"\n';
         }
         map<string,unknown> updated_demand <- ranr_demands[ev.request_id];
@@ -820,13 +868,16 @@ global {
         save list(ranr_outcomes.values) to: ranr_output+"/outcomes.json" format:"json";
         save metrics to: ranr_output+"/metrics.json" format:"json";
         save ["run_id"::ranr_run_id,"status"::"complete","backend"::"GAMA","finished_min"::(time/60.0),"outcome_count"::length(ranr_outcomes)] to: ranr_output+"/completion.json" format:"json";
-        if ranr_collect_gui { ranr_collection_status <- ranr_gui_bridge("complete"); write ranr_collection_status; }
+        if ranr_managed_session { ranr_session_status <- ranr_gui_bridge("session_complete"); write ranr_session_status; if !("SESSION COMPLETE" in ranr_session_status) { do ranr_abort(ranr_session_status); return nil; } }
+        else { if ranr_collect_gui { ranr_collection_status <- ranr_gui_bridge("complete"); write ranr_collection_status; } }
         ranr_done <- true;
         write "RANR_COMPLETE "+ranr_run_id;
         do pause;
     }
     reflex ranr_configuration_guard when: ranr_initialized and !ranr_done {
         map<string,unknown> current <- ranr_live_settings();
+        map<string,unknown> guarded_extra <- ranr_record(ranr_extra_settings());
+        loop key over:guarded_extra.keys { current[key] <- guarded_extra[key]; }
         loop setting over:ranr_locked_settings.keys {
             if current[setting]!=ranr_locked_settings[setting] {
                 do ranr_abort("Configuration changed: "+setting+"; restart required");
@@ -874,13 +925,14 @@ global {
             ask station { do ranr_capture(at); }
             bool sampling <- at>=station.ranr_next_broadcast;
             do ranr_broadcast(station,at);
-            if ranr_calibrating and sampling and at>=ranr_warmup and at<ranr_warmup+ranr_measure {
+            if ranr_calibrating and at>=ranr_next_snapshot_log and at>=ranr_warmup and at<ranr_warmup+ranr_measure {
                 loop fraction over:station.ranr_release_observed_fractions { ranr_fraction_buffer <- ranr_fraction_buffer+fraction+",-1\n"; }
                 loop fraction over:station.ranr_energy_observed_fractions { ranr_fraction_buffer <- ranr_fraction_buffer+"-1,"+fraction+"\n"; }
                 station.ranr_release_observed_fractions <- []; station.ranr_energy_observed_fractions <- [];
                 ranr_snapshot_buffer <- ranr_snapshot_buffer+'"'+replace(to_json(station.ranr_local_snapshot),'"','""')+'"\n';
             }
         }
+        if at>=ranr_next_snapshot_log and at>=ranr_warmup { ranr_next_snapshot_log <- at+ranr_snapshot_interval_minutes; }
         if at>=ranr_warmup {
             ranr_peak_queue <- max(ranr_peak_queue,max(ranr_stations collect length(each.waiting_queue)));
             ask ranr_stations { do ranr_measure_pressure; }
@@ -889,6 +941,7 @@ global {
         if at>=ranr_warmup and at>=ranr_next_queue_log {
             ranr_queue_history << ["at"::at,"queues"::(ranr_stations collect length(each.waiting_queue)),"peak"::max(ranr_stations collect length(each.waiting_queue)),"pressure"::(ranr_stations collect each.ranr_pressure),"zero_capacity"::(ranr_stations collect each.ranr_zero_capacity)]; ranr_next_queue_log <- at+1.0;
         }
+        do ranr_refresh_dashboard;
         if at>=ranr_next_flush { do ranr_flush; do ranr_report_progress("tick_complete"); ranr_next_flush <- at+5.0; }
         if at>=ranr_warmup+ranr_measure+ranr_deadline { do ranr_finish; }
     }

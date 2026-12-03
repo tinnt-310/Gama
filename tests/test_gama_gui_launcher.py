@@ -28,7 +28,8 @@ def test_gui_uses_private_kernel_and_preserves_existing_workspace(tmp_path):
     with patch.object(gui, "ROOT", project), patch.dict(gui.os.environ, GAMA_HOME=str(install)), \
             patch("ranr.gama.native_kernel.registration", return_value={"jar": str(kernel)}):
         command = gui.prepare()
-    assert command[command.index("-data") + 1] == str(project.parent)
+    assert "-data" not in command
+    assert "pref_workspace_path="+str(project.parent) in (project/".gama_gui/configuration/.settings/gama.prefs").read_text()
     assert "-Djava.awt.headless=true" not in command
     assert "msi.gama.application.GamaApplication" in command
     assert sentinel.read_text() == "preserve"
@@ -47,3 +48,50 @@ def test_collect_profile_uses_registered_physical_clock_and_duration():
     assert config.collection_policy == "shortest_path"
     assert config.road_direction_policy == "osm_oneway"
     assert config.calibrating and config.development and config.trace
+
+
+def test_gui_environment_drops_snap_toolkit_overrides_only():
+    spec = importlib.util.spec_from_file_location("gama_gui_env", ROOT / "scripts/gama_gui.py")
+    gui = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(gui)
+    with patch.dict(gui.os.environ, {"GTK_PATH":"/snap/code/278/gtk", "GTK_EXE_PREFIX":"/snap/code/278/usr",
+            "GIO_MODULE_DIR":"/home/user/snap/code/common/gio", "GIO_EXTRA_MODULES":"/usr/lib/gio/modules",
+            "DISPLAY":":0", "UNRELATED_TEST":"preserve"}):
+        env = gui.gui_environment()
+    assert not {"GTK_PATH", "GTK_EXE_PREFIX", "GIO_MODULE_DIR"} & env.keys()
+    assert env["GIO_EXTRA_MODULES"] == "/usr/lib/gio/modules"
+    assert env["DISPLAY"] == ":0" and env["UNRELATED_TEST"] == "preserve"
+
+
+def test_exact_numeric_parameters_use_text_editors():
+    source=(ROOT/"models/main.gaml").read_text()
+    for label in ("Conventional vehicles", "Private electric vehicles", "Electric taxis", "Start hour", "Initial robot SOC"):
+        line=next(line for line in source.splitlines() if 'parameter "'+label in line)
+        assert "slider:false" in line
+
+
+def test_desktop_icons_route_standard_and_favorite_launchers_to_native_project(tmp_path):
+    spec = importlib.util.spec_from_file_location("gama_gui_desktop", ROOT / "scripts/gama_gui.py")
+    gui = importlib.util.module_from_spec(spec);spec.loader.exec_module(gui)
+    project = tmp_path / "Project with spaces";project.mkdir()
+    apps = tmp_path / "applications";apps.mkdir()
+    old = apps / "_opt_gama-platform_.desktop";old.write_text("Exec=/opt/gama-platform/Gama %u\n")
+    with patch.object(gui,"ROOT",project):
+        installed = gui.install_desktop_entries(apps,tmp_path/"Desktop")
+    assert len(installed)==4
+    for path in installed:
+        content=Path(path).read_text()
+        assert 'Exec="'+str(project/"MO_GAMA_RANR.sh")+'" %u' in content
+        assert "StartupWMClass=Gama" in content
+    assert "NoDisplay=true" in old.read_text() and "x-scheme-handler/eclipse+command;" in old.read_text()
+    assert next((project/".gama_gui/desktop_backups").glob("*/*_opt_gama-platform_.desktop")).read_text()=="Exec=/opt/gama-platform/Gama %u\n"
+
+
+def test_gui_launcher_forwards_registered_eclipse_uri(tmp_path):
+    spec = importlib.util.spec_from_file_location("gama_gui_uri", ROOT / "scripts/gama_gui.py")
+    gui=importlib.util.module_from_spec(spec);spec.loader.exec_module(gui)
+    project=tmp_path/"project";(project/".gama_gui").mkdir(parents=True)
+    uri="eclipse+command:example"
+    with patch.object(gui,"ROOT",project),patch.object(gui,"prepare",return_value=["java","GamaApplication"]),patch.object(gui,"gui_environment",return_value={}),patch.object(gui.sys,"argv",["gama_gui.py",uri]),patch.object(gui.subprocess,"call",return_value=0) as call:
+        assert gui.main()==0
+    assert call.call_args.args[0]==["java","GamaApplication",uri]

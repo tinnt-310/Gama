@@ -14,16 +14,16 @@ global {
    speed <- 4.0;
    write "SHORT_STAGE_BEGIN";
    float physical <- 0.0;
-   loop duration over:[0.0,0.25,0.5,0.25,0.0] {
+   loop interval_seconds over:[0.0,0.25,0.5,0.25,0.0] {
     float previous_x <- location.x;
     map<string,unknown> before <- ranr_kernel_clock_state(self);
-    map<string,unknown> input <- []; input["vehicle"] <- self; input["seconds"] <- duration; input["physical_begin_seconds"] <- physical;
-    bool completed <- ranr_kernel_drive_for(input);physical <- physical+duration;
-    if duration=0.0 {
+    map<string,unknown> input <- []; input["vehicle"] <- self; input["seconds"] <- interval_seconds; input["physical_begin_seconds"] <- physical;
+    bool completed <- ranr_kernel_drive_for(input);physical <- physical+interval_seconds;
+    if interval_seconds=0.0 {
      map<string,unknown> after <- ranr_kernel_clock_state(self);
      assert location.x=previous_x; assert after["rng_usage"]=before["rng_usage"];
     }
-    write "SHORT_STAGE_INTERVAL "+duration+" "+physical+" "+time_since_lane_change;
+    write "SHORT_STAGE_INTERVAL "+interval_seconds+" "+physical+" "+time_since_lane_change;
     assert abs(time_since_lane_change-physical)<1e-7;
     assert abs(ranr_lane_clock_observed_seconds-physical)<1e-7;
    }

@@ -80,12 +80,58 @@ class RunConfig:
     calibration_import_certificate: str = ""
     timeout_seconds: float | None = 21600
 
+    robot_registry_file: str = ''
+    recommendation_method: str = ''
+    robot_capacity_kwh: float = 200.0
+    robot_ev_power_kw: float = 66.67
+    robot_dock_power_kw: float = 120.0
+    robot_speed_mps: float = 0.5
+    robot_initial_soc: float = 1.0
+    robot_reserve_soc: float = 0.1
+    robot_recharge_target_soc: float = 1.0
+    charging_trigger_soc: float = -1.0
+    charging_target_soc: float = -1.0
+    snapshot_interval_minutes: float = 5.0
+
     def __post_init__(self):
+        if self.robot_registry_file:
+            from .infrastructure import validate_robot_registry_file
+            validate_robot_registry_file(Path(self.robot_registry_file))
+        if self.recommendation_method not in ('', 'Shortest Path', 'Original/Legacy', *METHODS):
+            raise ValueError('Unsupported recommendation_method')
+        if self.recommendation_method in METHODS and self.recommendation_method != self.method:
+            raise ValueError('Recommendation method and research method differ')
+        if self.calibrating and self.recommendation_method in METHODS:
+            raise ValueError('Collect supports baseline recommendation only')
+        if self.calibrating and self.recommendation_method in ('Shortest Path','Original/Legacy'):
+            wanted = 'shortest_path' if self.recommendation_method=='Shortest Path' else 'legacy_randomized'
+            if self.collection_policy != wanted: raise ValueError('Collect policy differs from recommendation method')
+        for key in ('robot_capacity_kwh','robot_ev_power_kw','robot_dock_power_kw','robot_speed_mps','snapshot_interval_minutes'):
+            value=getattr(self,key)
+            if not math.isfinite(value) or value<=0: raise ValueError('Invalid '+key)
+        if not 0 < self.robot_initial_soc <= 1 or not 0 <= self.robot_reserve_soc < self.robot_recharge_target_soc <= 1:
+            raise ValueError('Invalid robot SOC configuration')
+        for key in ('charging_trigger_soc','charging_target_soc'):
+            value=getattr(self,key)
+            if not math.isfinite(value) or (value!=-1 and not 0<value<=100): raise ValueError('Invalid '+key)
+        if self.charging_trigger_soc!=-1 and self.charging_target_soc!=-1 and self.charging_trigger_soc>=self.charging_target_soc:
+            raise ValueError('Charging trigger must be below target SOC')
+        trigger=self.charging_trigger_soc
+        target=self.charging_target_soc
+        if trigger!=-1 and trigger<=ENVIRONMENT['safety_soc_reserve']: raise ValueError('Charging trigger must exceed safety SOC reserve')
+        targets=ENVIRONMENT['private_target_soc_values']+ENVIRONMENT['taxi_target_soc_values']
+        if trigger!=-1 and target==-1 and trigger>=min(targets): raise ValueError('Override trigger conflicts with target distribution; set a compatible target')
+        if target!=-1 and trigger==-1 and target<=max(row[1] for row in ENVIRONMENT['soc_threshold_intervals']): raise ValueError('Override target conflicts with trigger distribution; set a compatible trigger')
+        if self.recommendation_method:
+            if not math.isfinite(self.step_seconds) or self.step_seconds<=0: raise ValueError("Invalid world timestep")
+            snapshot_ticks=self.snapshot_interval_minutes*60/self.step_seconds
+            if snapshot_ticks<1 or not math.isclose(snapshot_ticks,round(snapshot_ticks),abs_tol=1e-10):
+                raise ValueError('Snapshot interval must be an integer number of world ticks')
         if type(self.agent_query_cache) is not bool:
             raise ValueError("agent_query_cache must be boolean")
         if self.collection_policy not in {"legacy_randomized", "shortest_path"}:
             raise ValueError("Unknown collection_policy")
-        if self.collection_policy == "shortest_path" and not self.calibrating:
+        if self.collection_policy == "shortest_path" and not self.calibrating and self.recommendation_method!="Shortest Path":
             raise ValueError("Shortest Path collection requires calibrating=True")
         if self.road_direction_policy not in {"osm_oneway", "legacy_bidirectional"}:
             raise ValueError("Unknown road_direction_policy")
@@ -177,18 +223,22 @@ class RunConfig:
         ):
             if type(getattr(self, name)) is not int or getattr(self, name) < 0:
                 raise ValueError(f"{name} must be an integer")
-        if not self.development and (self.warmup_minutes,self.measure_minutes,self.deadline_minutes)!=(360,3600,360):
+        if self.recommendation_method not in ("Shortest Path","Original/Legacy") and not self.development and (self.warmup_minutes,self.measure_minutes,self.deadline_minutes)!=(360,3600,360):
             raise ValueError("Official protocol requires 6h/60h/6h")
-        if not self.development and not self.calibration:
+        if self.recommendation_method not in ("Shortest Path","Original/Legacy") and not self.development and not self.calibration:
             raise ValueError("Official runs require train-only GAMA calibration")
-        if not self.development and (self.coupled_physics or self.prediction_physical_clock or self.step_seconds != 60):
+        if self.recommendation_method not in ("Shortest Path","Original/Legacy") and not self.development and (self.coupled_physics or self.prediction_physical_clock or self.step_seconds != 60):
             from .fixed_step import verify_canonical_temporal_profile
             verify_canonical_temporal_profile(self)
+
+    @property
+    def effective_recommendation_method(self):
+        return self.recommendation_method or (('Shortest Path' if self.collection_policy=='shortest_path' else 'Original/Legacy') if self.calibrating else self.method)
 
     @classmethod
     def load(cls, path: Path) -> RunConfig:
         data = json.loads(path.read_text())
-        if not data.get("development", False) and not data.get("calibration"):
+        if data.get("recommendation_method") not in ("Shortest Path","Original/Legacy") and not data.get("development", False) and not data.get("calibration"):
             mode=data.get("charging_system_mode","fixed_station")
             pointer = OUTPUT / "gui_calibration" / mode / "latest.json"
             canonical = OUTPUT / "calibration" / mode / "calibration.json"
@@ -250,6 +300,8 @@ def provenance() -> dict[str, Any]:
             for p in [
                 ROOT / "scripts/gama.py",
                 ROOT / "scripts/gui_calibration.py",
+                ROOT / "scripts/gama_gui.py",
+                ROOT / "scripts/run_session.py",
                 ROOT / "scripts/java/CheckModel.java",
                 ROOT / "pyproject.toml",
                 ROOT / "tests/gama_queue_pressure.gaml",
@@ -495,7 +547,20 @@ def last_simulation_minute(folder: Path) -> float | None:
 def native_parameter_values(config: RunConfig, folder: Path, run_id: str) -> dict:
     """One XML binding used by strict episodes and registered prefix benchmarks."""
     values = {
-        "ranr_gui_preview": False,
+        "ranr_managed_session": False,
+        "ranr_robot_registry_file": config.robot_registry_file,
+        "ranr_recommendation_method": config.effective_recommendation_method,
+        "ranr_robot_capacity_kwh": config.robot_capacity_kwh,
+        "ranr_robot_ev_power_kw": config.robot_ev_power_kw,
+        "ranr_robot_dock_power_kw": config.robot_dock_power_kw,
+        "ranr_robot_speed_mps": config.robot_speed_mps,
+        "ranr_robot_initial_soc": config.robot_initial_soc,
+        "ranr_robot_reserve_soc": config.robot_reserve_soc,
+        "ranr_robot_recharge_target_soc": config.robot_recharge_target_soc,
+        "ranr_charging_trigger_soc": config.charging_trigger_soc,
+        "ranr_charging_target_soc": config.charging_target_soc,
+        "ranr_snapshot_interval_minutes": config.snapshot_interval_minutes,
+
         "ranr_temperature": config.temperature,
         "ranr_broadcast_period": config.p2p_interval,
         "ranr_min_send": config.min_send_seconds/60.0,

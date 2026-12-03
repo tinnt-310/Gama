@@ -10,6 +10,53 @@ global {
         if route=nil or empty(route.edges) { return -1.0; }
         return sum(route.edges collect road(each).shape.perimeter);
     }
+    bool ranr_show_roads <- true;
+    bool ranr_show_vehicles <- true;
+    bool ranr_show_evs <- true;
+    bool ranr_show_taxis <- true;
+    bool ranr_show_stations <- true;
+    bool ranr_show_robots <- true;
+    bool ranr_show_parking <- true;
+    bool ranr_show_docks <- true;
+    bool ranr_show_labels <- true;
+    int ranr_dashboard_robots <- 0;
+    int ranr_dashboard_idle <- 0;
+    int ranr_dashboard_busy <- 0;
+    int ranr_dashboard_recharging <- 0;
+    int ranr_dashboard_docks <- 0;
+    int ranr_dashboard_parking <- 0;
+    int ranr_driver_followed <- 0;
+    int ranr_driver_alternative <- 0;
+    int ranr_driver_refused <- 0;
+    int ranr_driver_deferred <- 0;
+    float ranr_dashboard_wait <- 0.0;
+    float ranr_dashboard_service <- 0.0;
+    float ranr_dashboard_delivered <- 0.0;
+    float ranr_dashboard_wait_sum <- 0.0;
+    float ranr_dashboard_service_sum <- 0.0;
+    int ranr_dashboard_completed <- 0;
+    bool ranr_managed_session <- false;
+    string ranr_experiment_kind <- "manual";
+    string ranr_data_split <- "development";
+    string ranr_output_root <- "../outputs/gama_ranr";
+    string ranr_session_status <- "Not started";
+    string ranr_recommendation_method <- "";
+    float ranr_robot_capacity_kwh <- 200.0;
+    float ranr_robot_ev_power_kw <- 66.67;
+    float ranr_robot_dock_power_kw <- 120.0;
+    float ranr_robot_speed_mps <- 0.5;
+    float ranr_robot_initial_soc <- 1.0;
+    float ranr_robot_reserve_soc <- 0.1;
+    float ranr_robot_recharge_target_soc <- 1.0;
+    float ranr_charging_trigger_soc <- -1.0;
+    float ranr_charging_target_soc <- -1.0;
+    float ranr_snapshot_interval_minutes <- 5.0;
+
+    string ranr_effective_method -> ranr_recommendation_method!="" ? ranr_recommendation_method : (ranr_calibrating ? (ranr_collection_policy="shortest_path" ? "Shortest Path" : "Original/Legacy") : ranr_method);
+    bool ranr_baseline -> ranr_effective_method in ["Shortest Path","Original/Legacy"];
+    map<string,unknown> ranr_extra_settings {
+        return ["robot_registry_file"::ranr_robot_registry_file,"recommendation_method"::ranr_effective_method,"robot_capacity_kwh"::ranr_robot_capacity_kwh,"robot_ev_power_kw"::ranr_robot_ev_power_kw,"robot_dock_power_kw"::ranr_robot_dock_power_kw,"robot_speed_mps"::ranr_robot_speed_mps,"robot_initial_soc"::ranr_robot_initial_soc,"robot_reserve_soc"::ranr_robot_reserve_soc,"robot_recharge_target_soc"::ranr_robot_recharge_target_soc,"charging_trigger_soc"::ranr_charging_trigger_soc,"charging_target_soc"::ranr_charging_target_soc,"snapshot_interval_minutes"::ranr_snapshot_interval_minutes];
+    }
     bool ranr_enabled <- true;
     // Experimental only; requires an explicitly registered local GAMA plugin.
     bool ranr_compiled_scheduler <- true;
@@ -25,7 +72,8 @@ global {
     string ranr_project_prefix <- file_exists("../configs/gama/environment.json") ? "../" : "../../";
     map<string,unknown> ranr_environment <- json_file(ranr_project_prefix+"configs/gama/environment.json").contents;
     map<string,unknown> ranr_fleet_config <- json_file(ranr_project_prefix+"configs/gama/vinfast_fleet.json").contents;
-    map<string,unknown> ranr_robot_registry <- json_file(ranr_project_prefix+"configs/gama/mobile_robots.json").contents;
+    string ranr_robot_registry_file <- "";
+    map<string,unknown> ranr_robot_registry <- json_file(ranr_robot_registry_file!="" ? ranr_robot_registry_file : ranr_project_prefix+"configs/gama/mobile_robots.json").contents;
     string charging_system_mode <- "fixed_station";
     string ranr_episode_mode <- "";
     string ranr_environment_version <- string(ranr_environment["environment_version"]);
@@ -148,17 +196,20 @@ global {
     float ranr_policy_ms <- 0.0;
     float ranr_information_ms <- 0.0;
     int ranr_route_hits <- 0;
-    string ranr_shell_quote(string value) {
-        return "'"+replace(value,"'","'\"'\"'")+"'";
-    }
     string ranr_gui_bridge(string operation) {
         // Resolve a child resource: GAMA's GUI workspace lookup rejects a bare project root.
         file scripts_directory <- folder(ranr_project_prefix+"scripts");
         string project_directory <- scripts_directory.path+"/..";
-        return command("./.venv/bin/python scripts/gui_calibration.py "+operation+" "+ranr_shell_quote(operation="model" ? ranr_parameter_file : ranr_output),project_directory);
+        bool windows_python <- file_exists(project_directory+"/.venv/Scripts/python.exe");
+        string python_command <- windows_python ? ".venv\\Scripts\\python.exe" : "./.venv/bin/python";
+        // Pass paths through the process environment, not cmd.exe/bash quoting.
+        return command(python_command+" scripts/gui_calibration.py --environment-request",project_directory,
+            ["RANR_BRIDGE_OPERATION"::operation,"RANR_BRIDGE_ARGUMENT"::(operation="model" ? ranr_parameter_file : ranr_output),
+             "PYTHONUTF8"::"1"]);
     }
     action ranr_load_candidate {
         if ranr_candidate_loaded { return nil; }
+        if ranr_baseline { ranr_parameters <- zero_vector(ranr_method="Fixed-Weights" ? 4 : 20); ranr_candidate_loaded <- true; return nil; }
         if ranr_parameter_file="" and !ranr_development {
             string published <- "../outputs/gama_ranr/models/"+charging_system_mode+"/"+ranr_method+"/parameters.json";
             if file_exists(published) { ranr_parameter_file <- published; }

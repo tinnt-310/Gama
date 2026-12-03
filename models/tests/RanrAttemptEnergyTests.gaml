@@ -101,7 +101,11 @@ global {
         }
     }
 }
-species energy_contract_ev parent:elecar;
+// Controlled 60 kWh synthetic battery; production uses heterogeneous VinFast.
+species energy_contract_ev parent:elecar {
+    float battery_capacity_kwh <- 60.0;
+    float consumption_kwh_km <- 0.18;
+}
 experiment "ranr_attempt_energy" type:gui {
     parameter "Mode" var:fixture_mode;
     parameter "Output" var:fixture_output;

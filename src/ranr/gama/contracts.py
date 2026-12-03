@@ -481,6 +481,20 @@ def validate_configuration(actual, config):
     for name, default in (("collection_policy", "legacy_randomized"), ("road_direction_policy", "legacy_bidirectional"), ("agent_query_cache", False)):
         if actual.get(name, default) != config.get(name, default):
             raise ValueError(name + " identity mismatch")
+    if 'robot_registry_file' in config and actual.get('robot_registry_file') != config['robot_registry_file']: raise ValueError('Robot registry identity mismatch')
+    if 'recommendation_method' in config:
+        expected_method=config['recommendation_method'] or (('Shortest Path' if config.get('collection_policy')=='shortest_path' else 'Original/Legacy') if config.get('calibrating') else config['method'])
+        if actual.get('recommendation_method') != expected_method: raise ValueError('Recommendation method identity mismatch')
+    if 'robot_capacity_kwh' in config and actual.get('robot_capacity_kwh') != config['robot_capacity_kwh']: raise ValueError('robot_capacity_kwh identity mismatch')
+    if 'robot_ev_power_kw' in config and actual.get('robot_ev_power_kw') != config['robot_ev_power_kw']: raise ValueError('robot_ev_power_kw identity mismatch')
+    if 'robot_dock_power_kw' in config and actual.get('robot_dock_power_kw') != config['robot_dock_power_kw']: raise ValueError('robot_dock_power_kw identity mismatch')
+    if 'robot_speed_mps' in config and actual.get('robot_speed_mps') != config['robot_speed_mps']: raise ValueError('robot_speed_mps identity mismatch')
+    if 'robot_initial_soc' in config and actual.get('robot_initial_soc') != config['robot_initial_soc']: raise ValueError('robot_initial_soc identity mismatch')
+    if 'robot_reserve_soc' in config and actual.get('robot_reserve_soc') != config['robot_reserve_soc']: raise ValueError('robot_reserve_soc identity mismatch')
+    if 'robot_recharge_target_soc' in config and actual.get('robot_recharge_target_soc') != config['robot_recharge_target_soc']: raise ValueError('robot_recharge_target_soc identity mismatch')
+    if 'charging_trigger_soc' in config and actual.get('charging_trigger_soc') != config['charging_trigger_soc']: raise ValueError('charging_trigger_soc identity mismatch')
+    if 'charging_target_soc' in config and actual.get('charging_target_soc') != config['charging_target_soc']: raise ValueError('charging_target_soc identity mismatch')
+    if 'snapshot_interval_minutes' in config and actual.get('snapshot_interval_minutes') != config['snapshot_interval_minutes']: raise ValueError('snapshot_interval_minutes identity mismatch')
     coupled_clock = config.get('coupled_physics', False)
     actual_coupled_clock = actual.get('coupled_physics', False)
     if (type(coupled_clock) is not bool or type(actual_coupled_clock) is not bool

@@ -6,6 +6,47 @@ from ranr.paths import ROOT, digest
 
 
 def registration():
+    """Retain the kernel identity of an explicitly source-bound development build."""
+    legacy = ROOT.parent / 'kernel/build.json'
+    if legacy.is_file():
+        inventory = json.loads(legacy.read_text(encoding='utf-8'))
+        if any(ref.get('path') == str(ROOT / 'scripts/java/RanrKernel.java')
+               for ref in inventory.get('artifacts', [])):
+            return local_registration()
+    return portable_registration()
+
+
+def portable_registration():
+    folder = ROOT / 'extensions/ranrkernel'
+    if folder.exists():
+        proof_path = folder / 'build.json'
+        proof = json.loads(proof_path.read_text(encoding='utf-8'))
+        expected = {'scripts/java/' + name for name in (
+            'RanrKernel.java', 'RanrGamlAdditions.java', 'NativeRoadDriving.java',
+            'NativeMobil.java', 'VinfastInfrastructure.java',
+            'GAMA_TRAFFIC_LICENSE.txt', 'GAMA_TRAFFIC_SOURCE.md')}
+        jar_relative = 'extensions/ranrkernel/evstation.ranrkernel_1.0.0.jar'
+        expected.add(jar_relative)
+        refs = proof['artifacts']
+        if (proof.get('kind') != 'portable_native_GAMA_1.9.3_bundle'
+                or len(refs) != len(expected) or {ref['path'] for ref in refs} != expected):
+            raise ValueError('Portable native kernel build inventory changed')
+        resolved = []
+        for ref in refs:
+            path = ROOT / ref['path']
+            if digest(path) != ref['sha256']:
+                raise ValueError('Portable native kernel source/build drift: ' + ref['path'])
+            resolved.append(dict(path=str(path), sha256=ref['sha256']))
+        path = ROOT / jar_relative
+        override = os.environ.get('RANR_EXPERIMENTAL_KERNEL_JAR')
+        if override and Path(override).resolve() != path.resolve():
+            raise ValueError('Foreign native kernel injection refused')
+        return dict(kind='native_GAMA_Java_operator', jar=str(path), sha256=digest(path),
+                    build_sha256=digest(proof_path), artifacts=resolved)
+    return local_registration()
+
+
+def local_registration():
     folder = ROOT.parent / 'kernel'
     path = folder / 'ranrkernel.jar'
     override = os.environ.get('RANR_EXPERIMENTAL_KERNEL_JAR')
@@ -22,6 +63,15 @@ def registration():
             raise ValueError('Native kernel source/build drift: ' + ref['path'])
     return dict(kind='native_GAMA_Java_operator', jar=str(path), sha256=digest(path),
                 build_sha256=digest(folder / 'build.json'), artifacts=refs)
+
+
+
+def bind_private_bundle(info, kernel):
+    """A research launch always binds its own verified bundle, even after stock installation."""
+    # Isolated launches must not let p2 reconcile unrelated global dropins later.
+    excluded = {"evstation.ranrkernel", "org.eclipse.equinox.p2.reconciler.dropins"}
+    rows = [row for row in info.splitlines() if row.split(",", 1)[0] not in excluded]
+    return "\n".join(rows).rstrip() + "\nevstation.ranrkernel,1.0.0,file:" + str(kernel) + ",4,false\n"
 
 
 def build():
@@ -49,7 +99,7 @@ def build():
         ROOT/'scripts/java/GAMA_TRAFFIC_LICENSE.txt',ROOT/'scripts/java/GAMA_TRAFFIC_SOURCE.md',jar,manifest,classes/'plugin.xml']
     write_json(folder/'build.json', dict(kind='canonical_native_GAMA_operator_build',
         artifacts=[dict(path=str(p), sha256=digest(p)) for p in files]))
-    return registration()
+    return local_registration()
 
 
 if __name__ == '__main__':

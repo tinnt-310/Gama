@@ -20,6 +20,7 @@ def jvm_flags(environment):
 
 
 def run(args):
+    os.environ["RANR_EXECUTION_FRONTEND"] = "HEADLESS"
     installation = Path(os.environ.get("GAMA_HOME", "/opt/gama-platform")).resolve()
     flags = jvm_flags(os.environ)
     with tempfile.TemporaryDirectory(prefix="evstation-gama-") as tmp:
@@ -31,15 +32,12 @@ def run(args):
         info = (
             original / "org.eclipse.equinox.simpleconfigurator/bundles.info"
         ).read_text()
-        (bundle_dir / "bundles.info").write_text(
-            info.replace(",plugins/", f",file:{installation}/plugins/")
-        )
-        from .native_kernel import registration as kernel_registration
+        from .native_kernel import registration as kernel_registration, bind_private_bundle
         # Bundle identity is included in native provenance and checked per launch.
         # Only this temporary Eclipse configuration is changed, never /opt.
         kernel = Path(kernel_registration()['jar']).resolve(strict=True)
-        with (bundle_dir / "bundles.info").open("a") as handle:
-            handle.write(f"\nevstation.ranrkernel,1.0.0,file:{kernel},4,false\n")
+        (bundle_dir / "bundles.info").write_text(bind_private_bundle(
+            info.replace(",plugins/", f",file:{installation}/plugins/"), kernel))
         config = (original / "config.ini").read_text()
         config = config.replace("file\\:plugins/", f"file\\:{installation}/plugins/")
         config = config.replace(
