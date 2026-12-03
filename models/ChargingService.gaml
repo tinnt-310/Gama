@@ -90,6 +90,9 @@ species charging_station parent:ranr_station_agent {
         loop visual over:parking_visuals { visual.occupied <- visual.bay_id in occupied; }
     }
     action ranr_initialize_robots {
+        if ranr_robot_registry_file != "" and file_exists(ranr_robot_registry_file) {
+            ranr_robot_registry <- json_file(ranr_robot_registry_file).contents;
+        }
         map<string,unknown> assignments <- ranr_robot_registry["stations"];
         assert name in assignments.keys;
         map<string,unknown> assigned <- assignments[name];
@@ -108,7 +111,7 @@ species charging_station parent:ranr_station_agent {
         robot_config["recharge_target_soc"] <- ranr_robot_recharge_target_soc;
 
         robot_config["metric_from_seconds"] <- ranr_warmup*60.0; robot_config["metric_until_seconds"] <- (ranr_warmup+ranr_measure)*60.0;
-        robot_state <- ranr_kernel_robot(["action"::"initialize","config"::robot_config,"at"::0.0]);
+        robot_state <- world.ranr_robot_engine(["action"::"initialize","config"::robot_config,"at"::0.0]);
         do ranr_robot_visualize;
     }
     int ranr_robot_event_sequence <- 0;
@@ -176,7 +179,7 @@ species charging_station parent:ranr_station_agent {
             robot_registered << ev.request_id; robot_owners[ev.request_id] <- ev;
         }
         if empty(arrivals) { robot_state["events"] <- []; return nil; }
-        robot_state <- ranr_kernel_robot(["state"::robot_state,"jobs"::arrivals,"until"::float(robot_state["clock"])]);
+        robot_state <- world.ranr_robot_engine(["state"::robot_state,"jobs"::arrivals,"until"::float(robot_state["clock"])]);
         do ranr_robot_sync;
     }
     list<float> ranr_release_observed_fractions <- [];
@@ -341,7 +344,7 @@ species charging_station parent:ranr_station_agent {
     action cancel_session(elecar ev) {
         if charging_system_mode="mobile_robot" {
             remove key:ev.request_id from:robot_owners; robot_sleeping <- false;
-            robot_state <- ranr_kernel_robot(["action"::"cancel","state"::robot_state,"id"::ev.request_id,"until"::float(robot_state["clock"])]);
+            robot_state <- world.ranr_robot_engine(["action"::"cancel","state"::robot_state,"id"::ev.request_id,"until"::float(robot_state["clock"])]);
             do ranr_record_robot_events;
             ev.ranr_robot_hold_until <- ranr_event_minutes+float(robot_config["disconnect_seconds"])/60.0;
         }
@@ -361,7 +364,7 @@ species charging_station parent:ranr_station_agent {
             list<float> powers <- list<map<string,unknown>>(robot_state["robots"]) collect float(robot_config["ev_power_kw"]);
             list<map<string,unknown>> queue <- waiting_queue collect ["low"::max(0.0,each.requested_energy-each.delivered_energy),"high"::max(0.0,each.requested_energy-each.delivered_energy),"max_kw"::each.ranr_max_kw,"capacity"::each.battery_capacity_kwh,"soc"::each.battery_level,"token"::each.ranr_token];
             if ranr_calibrating and at>=ranr_warmup {
-                map<string,unknown> replay <- ranr_kernel_robot(["action"::"shadow","state"::robot_state,"jobs"::[]]);
+                map<string,unknown> replay <- world.ranr_robot_engine(["action"::"shadow","state"::robot_state,"jobs"::[]]);
                 map<string,unknown> future_state <- replay["state"];
                 list<map<string,unknown>> future_jobs <- future_state["jobs"];
                 loop row over:future_jobs where (float(each["finish"])>float(robot_state["clock"])) {
@@ -373,7 +376,8 @@ species charging_station parent:ranr_station_agent {
                     if ranr_energy_width>0.0 { ranr_energy_observed_fractions << energy/ranr_energy_width-floor(energy/ranr_energy_width); }
                 }
             }
-            ranr_local_snapshot <- ["sid"::ranr_sid,"issued"::at,"powers"::powers,"release_lo"::(powers collect 0.0),"release_hi"::(powers collect 0.0),"queue"::queue,"busy"::[],"aggregate_kw"::float(robot_config["grid_limit_kw"]),"source"::"local","operational"::ranr_operational,"connectors"::copy(ranr_connectors),"robot_state"::ranr_kernel_robot(["state"::robot_state,"until"::float(robot_state["clock"])]),"charging_system_mode"::charging_system_mode,"anonymous_count"::length(ranr_anonymous_arrivals where (each>max(0.0,at-5.0) and each<=at)),"anonymous_window"::max(0.0,at-5.0)];
+            map<string,unknown> snap_robot_state <- world.ranr_robot_engine(["state"::robot_state,"until"::float(robot_state["clock"])]);
+            ranr_local_snapshot <- ["sid"::ranr_sid,"issued"::at,"powers"::powers,"release_lo"::(powers collect 0.0),"release_hi"::(powers collect 0.0),"queue"::queue,"busy"::[],"aggregate_kw"::float(robot_config["grid_limit_kw"]),"source"::"local","operational"::ranr_operational,"connectors"::copy(ranr_connectors),"robot_state"::snap_robot_state,"charging_system_mode"::charging_system_mode,"anonymous_count"::length(ranr_anonymous_arrivals where (each>max(0.0,at-5.0) and each<=at)),"anonymous_window"::max(0.0,at-5.0)];
             return nil;
         }
         do ranr_index_ports;
@@ -467,7 +471,7 @@ species charging_station parent:ranr_station_agent {
                 ranr_service_clock <- at; return nil;
             }
             float before_busy <- "service_seconds" in robot_state.keys ? float(robot_state["service_seconds"]) : 0.0;
-            robot_state <- ranr_kernel_robot(["state"::robot_state,"until"::(at*60.0),"service_factor"::(ranr_operational ? 1.0 : 0.0),"grid_factor"::(ranr_operational ? ranr_capacity_factor : 0.0)]);
+            robot_state <- world.ranr_robot_engine(["state"::robot_state,"until"::(at*60.0),"service_factor"::(ranr_operational ? 1.0 : 0.0),"grid_factor"::(ranr_operational ? ranr_capacity_factor : 0.0)]);
             float after_busy <- "service_seconds" in robot_state.keys ? float(robot_state["service_seconds"]) : 0.0;
             ranr_station_busy_minutes <- ranr_station_busy_minutes+(after_busy-before_busy)/60.0;
             ranr_busy_port_minutes <- ranr_busy_port_minutes+(after_busy-before_busy)/60.0;
@@ -735,9 +739,9 @@ species elecar parent: vehicle {
         if ranr_coupled_physics {
             map<string,unknown> input <- []; input["vehicle"] <- self; input["seconds"] <- seconds; input["physical_begin_seconds"] <- physical_begin;
             input["distance_budget_metres"] <- consumption_kwh_km>0.0 ? battery_level*battery_capacity_kwh*10.0/consumption_kwh_km : 1e100;
-            ranr_drive_completed <- ranr_kernel_drive_for(input);
+            ranr_drive_completed <- ranr_drive_for(input);
             ranr_physical_drive_calls <- ranr_physical_drive_calls+1;
-        } else { ranr_drive_completed <- ranr_kernel_drive(self); }
+        } else { ranr_drive_completed <- ranr_drive(); }
         float travelled <- max(0.0,previous_remaining - remaining_trip_metres());
         ranr_lifetime_metres <- ranr_lifetime_metres+travelled;
         battery_level <- max(0.0,battery_level - 100.0 * consumption_kwh_km * travelled / (1000.0 * battery_capacity_kwh));

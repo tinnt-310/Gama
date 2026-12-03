@@ -31,7 +31,7 @@ global {
    float begin_x <- location.x;
    float initial_gap <- world.lead.location.x-location.x-(world.lead.vehicle_length+vehicle_length)/2.0;
    map<string,unknown> input <- ["vehicle"::self,"seconds"::1.0,"physical_begin_seconds"::13.0];
-   bool moved <- ranr_kernel_drive_for(input);
+   bool moved <- ranr_drive_for(input);
    float gap <- world.lead.location.x-location.x-(world.lead.vehicle_length+vehicle_length)/2.0;
    save ["initial_gap"::initial_gap,"gap"::gap,"metres"::(location.x-begin_x),"speed"::speed,
     "acceleration"::acceleration,"lane"::lowest_lane,"last_change"::ranr_last_lane_change_physical_seconds,

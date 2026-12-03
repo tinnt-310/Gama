@@ -21,7 +21,7 @@ global {
                 "state"::(v.is_ev ? elecar(v).session_state : "conventional"),"inbound"::v.ranr_inbound];
         }
         do ranr_flush;
-        map<string,unknown> clock_state <- ranr_kernel_clock_state(ranr_city_vehicles[0]);
+        map<string,unknown> clock_state <- ranr_clock_state(ranr_city_vehicles[0]);
         save ["physical_minutes"::observed,"vehicles"::vehicles,"rng_usage"::clock_state["rng_usage"],
             "stations"::(ranr_stations collect ["sid"::each.ranr_sid,"snapshot"::each.ranr_local_snapshot,"robot_state"::each.robot_state])]
             to:ranr_output+"/checkpoint_"+int(observed)+".json" format:"json";

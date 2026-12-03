@@ -23,7 +23,7 @@ global {
    allowed_lanes <- [0,1]; time_since_lane_change <- 10.0;
    do compute_path graph:road_network source:intersection[0] target:intersection[1];
    map<string,unknown> input <- ["vehicle"::self,"seconds"::1.0,"physical_begin_seconds"::13.0];
-   bool moved <- ranr_kernel_drive_for(input);
+   bool moved <- ranr_drive_for(input);
    save ["x"::location.x,"lane"::lowest_lane,"registered"::(current_road!=nil),
     "last_change"::ranr_last_lane_change_physical_seconds,"last_clock"::ranr_lane_clock_observed_seconds,
     "elapsed"::time_since_lane_change,"changes"::ranr_physical_lane_changes,"world_step"::step]

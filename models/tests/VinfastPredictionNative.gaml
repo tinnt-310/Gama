@@ -12,8 +12,8 @@ global {
    if charging_system_mode="mobile_robot" {
     do ranr_initialize_robots;
     robot_config["robots"] <- 1; robot_config["parking"] <- 2;
-    robot_state <- ranr_kernel_robot(["action"::"initialize","config"::robot_config]);
-    robot_state <- ranr_kernel_robot(["state"::robot_state,"jobs"::[["id"::"existing","at"::0.0,"energy"::1.0,"max_kw"::24.0,"capacity"::18.64]],"until"::0.0]);
+    robot_state <- world.ranr_robot_engine(["action"::"initialize","config"::robot_config]);
+    robot_state <- world.ranr_robot_engine(["state"::robot_state,"jobs"::[["id"::"existing","at"::0.0,"energy"::1.0,"max_kw"::24.0,"capacity"::18.64]],"until"::0.0]);
    }
    do ranr_capture(0.0);
   }

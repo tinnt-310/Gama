@@ -24,7 +24,7 @@ global {
     v.ranr_physical_lane_changes+","+(v.final_target=nil)+","+v.ranr_motion_armed+"\n";
   }
   save buffer to:fixture_trajectory format:"text" rewrite:false;
-  map<string,unknown> clock_state <- ranr_kernel_clock_state(ranr_city_vehicles[0]);
+  map<string,unknown> clock_state <- ranr_clock_state(ranr_city_vehicles[0]);
   save string(physical)+","+clock_state["rng_usage"]+"\n" to:fixture_trajectory+".rng.csv" format:"text" rewrite:false;
   fixture_last_snapshot <- physical;
  }

@@ -53,7 +53,7 @@ global {
     map<int,list<path>> ranr_route_cache <- [];
     int ranr_event_cursor <- 0;
     int ranr_message_count <- 0;
-    int ranr_message_bytes <- 0;
+    float ranr_message_bytes <- 0.0;
     int ranr_received_count <- 0;
     int ranr_peak_queue <- 0;
     float ranr_queue_pressure <- 0.0;
@@ -303,13 +303,23 @@ global {
         string failure_run_id <- "run_id" in ranr_locked_settings.keys ? string(ranr_locked_settings["run_id"]) : ranr_run_id;
         if folder_exists(failure_output) {
             save ["run_id"::failure_run_id,"status"::"failed","reason"::reason,"at_min"::(time/60.0)] to:failure_output+"/failure.json" format:"json";
+            string manifest_path <- failure_output+"/manifest.json";
+            if file_exists(manifest_path) {
+                map<string,unknown> m <- ranr_record(json_file(manifest_path).contents);
+                m["status"] <- "failed";
+                m["failure_reason"] <- reason;
+                m["finished_at_ms"] <- machine_time;
+                m["simulation_completed"] <- false;
+                m["internal_checks_passed"] <- false;
+                m["dataset_verified"] <- false;
+                save m to:manifest_path format:"json";
+            }
         }
         do pause;
     }
     action ranr_initialize {
         float started <- machine_time;
         assert charge_efficiency=0.9;
-        if charging_system_mode="mobile_robot" { assert ranr_compiled_estimate; }
         assert charging_system_mode in ["fixed_station","mobile_robot"]; ranr_episode_mode <- charging_system_mode;
         ranr_master_seed <- mobility_seed; mobility_master_seed <- ranr_master_seed;
         // Native RNG is seeded once at startup; mobility never restores or reseeds it.
@@ -337,7 +347,7 @@ global {
             if charging_system_mode="mobile_robot" { ask station { do ranr_initialize_robots; } }
             ask station { do ranr_capture(time/60.0); ranr_local_rate <- ranr_prior_rate; }
             map<string,unknown> prior <- ranr_record(["sid"::sid,"issued"::0.0,"powers"::copy(station.ranr_local_snapshot["powers"]),"release_lo"::zero_vector(length(list<float>(station.ranr_local_snapshot["powers"]))),"release_hi"::zero_vector(length(list<float>(station.ranr_local_snapshot["powers"]))),"queue"::[],"source"::"prior","operational"::true,"connectors"::["generic-public"]]);
-            if charging_system_mode="mobile_robot" { prior["robot_state"] <- ranr_kernel_robot(["action"::"initialize","config"::station.robot_config,"at"::(time)]); }
+            if charging_system_mode="mobile_robot" { prior["robot_state"] <- ranr_robot_engine(["action"::"initialize","config"::station.robot_config,"at"::(time)]); }
             prior["source"] <- "prior"; prior["issued"] <- 0.0;
             prior["busy"] <- [];
             // Installed aggregate capacity is public metadata, independent of live peers/outages.

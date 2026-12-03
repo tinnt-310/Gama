@@ -13,21 +13,21 @@ global {
    create charging_station number:1 {
     name <- "cs_1"; ranr_sid <- 0; do ranr_initialize_robots;
     robot_config["initial_soc"] <- initial;
-    robot_state <- ranr_kernel_robot(["action"::"initialize","config"::robot_config]);
+    robot_state <- world.ranr_robot_engine(["action"::"initialize","config"::robot_config]);
    }
    charging_station station <- last(charging_station);
-   map<string,unknown> reference <- ranr_kernel_robot(["action"::"initialize","config"::station.robot_config]);
+   map<string,unknown> reference <- ranr_robot_engine(["action"::"initialize","config"::station.robot_config]);
    loop seconds over:[0.0,0.0,0.125,1.125,10.123456789,6000.0,7200.0,7200.125,7200.125000001] {
     // Both paths receive the identical represented seconds after the minute API conversion.
     float minute <- seconds/60.0;
-    reference <- ranr_kernel_robot(["state"::reference,"until"::(minute*60.0)]);
+    reference <- ranr_robot_engine(["state"::reference,"until"::(minute*60.0)]);
     ask station { do ranr_advance_service(minute); do process_queue; }
     reference["events"] <- [];
     assert to_json(reference)=to_json(station.robot_state);
     checks << ["initial_soc"::initial,"seconds"::seconds,"identical"::true];
    }
    station.ranr_operational <- false;
-   reference <- ranr_kernel_robot(["state"::reference,"until"::7300.125,"service_factor"::0.0,"grid_factor"::0.0]); reference["events"] <- [];
+   reference <- ranr_robot_engine(["state"::reference,"until"::7300.125,"service_factor"::0.0,"grid_factor"::0.0]); reference["events"] <- [];
    ask station { do ranr_advance_service(7300.125/60.0); do process_queue; }
    assert to_json(reference)=to_json(station.robot_state);
    checks << ["initial_soc"::initial,"outage_idle"::true,"identical"::true];
