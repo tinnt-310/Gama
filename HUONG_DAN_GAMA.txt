@@ -8,10 +8,14 @@ hoặc chạy MO_GAMA_RANR.sh trong project. Launcher nạp plugin native riêng
 không chỉnh /opt/GAMA. Nếu workspace đang dùng, đóng cửa sổ GAMA cũ; không
 chọn xóa/clean workspace gốc đang có dữ liệu. Nếu IDE chưa thấy file mới,
 Refresh project (F5), đóng và mở lại editor main.gaml.
-Nếu biểu tượng GAMA cũ báo thiếu ranr_kernel_*, cài lại shortcut theo người dùng:
+Plugin native có thể cài một lần cho GAMA mặc định (đóng GAMA trước):
+PYTHONPATH=src .venv/bin/python -m ranr.gama.stock_plugin
+Installer kiểm tra hash/identity và thêm JAR vào thư mục dropins chính thức.
+Không thay executable hay JAR có sẵn của GAMA. Sau khi cài và khởi động lại,
+mở trực tiếp /opt/gama-platform/Gama cũng nhận các operator ranr_kernel_*.
+Launcher GUI/headless riêng vẫn ràng buộc kernel đúng source của nó, không dùng
+nhầm bản stock. Để cập nhật các shortcut theo người dùng, chạy:
 ./MO_GAMA_RANR.sh --install-desktop-entries --prepare-only
-Lệnh giữ backup shortcut, không sửa /opt/GAMA; mở GAMA từ biểu tượng đã cập nhật.
-Các file/URI truyền qua shortcut vẫn được chuyển tiếp tới GAMA.
 
 BỐN EXPERIMENT
 1. Run me: mô phỏng thông thường; mặc định Shortest Path, không cần training.

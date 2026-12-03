@@ -24,6 +24,15 @@ def registration():
                 build_sha256=digest(folder / 'build.json'), artifacts=refs)
 
 
+
+def bind_private_bundle(info, kernel):
+    """A research launch always binds its own verified bundle, even after stock installation."""
+    # Isolated launches must not let p2 reconcile unrelated global dropins later.
+    excluded = {"evstation.ranrkernel", "org.eclipse.equinox.p2.reconciler.dropins"}
+    rows = [row for row in info.splitlines() if row.split(",", 1)[0] not in excluded]
+    return "\n".join(rows).rstrip() + "\nevstation.ranrkernel,1.0.0,file:" + str(kernel) + ",4,false\n"
+
+
 def build():
     """Compile the authoritative Java source in this checkout into its own bundle."""
     import subprocess
