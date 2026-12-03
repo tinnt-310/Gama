@@ -1,58 +1,74 @@
 {
   "kind": "canonical_gama_project_v1",
-  "status": "ENGINEERING_REPAIR_VERIFIED",
+  "status": "STOCK_AND_PRIVATE_LAUNCH_VERIFIED",
   "checkout": "/home/tinnt/Gama_Workspace/Nha Trang CSs planning",
-  "source_commit": "5809e4598f3d487edc769ecb1f6de10651db475d",
+  "source_commit": "57b25929289fa3380ae03f337e7f2c8d0454e503",
   "scientific_acceptance": false,
-  "verification_receipt": "/home/tinnt/Vinuni/research/ranr-gama-gui-integration-20261202/operator_repair/ENGINEERING_REPAIR.json",
+  "verification_receipt": "/home/tinnt/Vinuni/research/ranr-gama-stock-plugin-20261203/ENGINEERING_REPAIR.json",
   "dependencies": [
     {
-      "path": "/home/tinnt/Vinuni/research/ranr-gama-gui-integration-20261202/operator_repair/COMPILE_LATEST.json",
-      "sha256": "21db3006316b9a4afac2e9eefb3b2305b2f9a2262c281dcb69420b57b6b1d13f"
+      "path": "/home/tinnt/Vinuni/research/ranr-gama-stock-plugin-20261203/REGISTRATION.json",
+      "sha256": "dbaa1378dcd952b08c2e51ff52185f501f6571c764da29a74e8aa5b5fd2b3e03"
     },
     {
-      "path": "/home/tinnt/Vinuni/research/ranr-gama-gui-integration-20261202/operator_repair/COMPILE_LATEST.log",
-      "sha256": "94cdddc43218037d92fdb59660c2be208b9c5207e9ba9af35d7d181386b81a2d"
+      "path": "/home/tinnt/Vinuni/research/ranr-gama-stock-plugin-20261203/INSTALLATION.json",
+      "sha256": "cb263f78d0a5c3e92cd31fd5957e5d1dba76e04148fb2b352830be682aad8d84"
     },
     {
-      "path": "/home/tinnt/Vinuni/research/ranr-gama-gui-integration-20261202/operator_repair/PYTHON_TESTS.log",
-      "sha256": "7f51635489d57024e2a47c5f4c1ab8bc35b6de9538071ca26110285257c15a1a"
+      "path": "/home/tinnt/Vinuni/research/ranr-gama-stock-plugin-20261203/COMPILE_FINAL.json",
+      "sha256": "af4b1fdd07881a5a6cb25086cf4ca78697ac71b247a6644fc66674f1c891b93b"
     },
     {
-      "path": "/home/tinnt/Vinuni/research/ranr-gama-gui-integration-20261202/operator_repair/native_prediction_parity/RECEIPT.json",
-      "sha256": "5b1c0c43eee7d70d450495376032936d7fe2593eb0035970c277b0605f0c5392"
+      "path": "/home/tinnt/Vinuni/research/ranr-gama-stock-plugin-20261203/COMPILE_FINAL.log",
+      "sha256": "114457c0e4e712a5c793074bce858205d04306f5ad58664a7825e2b0fe6afed4"
     },
     {
-      "path": "/home/tinnt/Vinuni/research/ranr-gama-gui-integration-20261202/operator_repair/native_fixtures/RECEIPT.json",
-      "sha256": "04116dd85b65014312cc78e03e7be0c50bb7c54f5ee3856fe460e4ddd54dfe1e"
+      "path": "/home/tinnt/Vinuni/research/ranr-gama-stock-plugin-20261203/PYTHON_FINAL.log",
+      "sha256": "a92f0fc4fd2600df4506ae9eb907d6e3e8f1fa2f058ea221620de108f9efe763"
     },
     {
-      "path": "/home/tinnt/Vinuni/research/ranr-gama-gui-integration-20261202/operator_repair/dispatch_corrected/RECEIPT.json",
-      "sha256": "49cf8785eb7ab3cde859501b79d4762c9d7ead20c97b63c1db4d3c359e50a3ce"
+      "path": "/home/tinnt/Vinuni/research/ranr-gama-stock-plugin-20261203/native_final/RECEIPT.json",
+      "sha256": "31f4f518bf730e4a573ee12fdee7c11ffc695d8c096a036c20a2ab5ab2cf3885"
     },
     {
-      "path": "/home/tinnt/Vinuni/research/ranr-gama-gui-integration-20261202/operator_repair/SCOPED_COMPATIBILITY.json",
-      "sha256": "c77a6091b75115d57ce2b19d9c7a6a01e23107fb3cc34ad96d488c464094167f"
+      "path": "/home/tinnt/Vinuni/research/ranr-gama-stock-plugin-20261203/PRIVATE_BINDING_FINAL.json",
+      "sha256": "1cd2cbbb90c0d5bc98af9035fe37ac2336ceb0a23a1e932433d51fd268d251a5"
     },
     {
-      "path": "/home/tinnt/Vinuni/research/ranr-gama-gui-integration-20261202/operator_repair/GUI_VERIFICATION.json",
-      "sha256": "9251263d7adb3a8059a497f3502c4e816c6973619c1583881df112b267738106"
+      "path": "/home/tinnt/Vinuni/research/ranr-gama-stock-plugin-20261203/STOCK_GUI_VERIFICATION_FINAL.json",
+      "sha256": "00331c91b10c415db70df4f2963d796532274c0ce3260fe38c160d7c67b87d66"
     },
     {
-      "path": "/home/tinnt/Vinuni/research/ranr-gama-gui-integration-20261202/operator_repair/DESKTOP_LAUNCH_VERIFICATION.json",
-      "sha256": "fc7b9b52d6025e8907a044c279424ccbb1d5b71fad47f6945a20c6c003dd8183"
+      "path": "/home/tinnt/Vinuni/research/ranr-gama-stock-plugin-20261203/STOCK_LAUNCH_1.log",
+      "sha256": "eef0e1081018ee5e8caa2d11184e67d81c31e5337c848e778dbca520ff6661fa"
     },
     {
-      "path": "/home/tinnt/Vinuni/research/ranr-gama-gui-integration-20261202/operator_repair/GUI_MAIN_ZERO_ERRORS_WARNINGS.png",
-      "sha256": "1de74ed9e416bfb69d4aef64e793343ed2c1c22461a9ec1a597e97b40b3e89cc"
+      "path": "/home/tinnt/Vinuni/research/ranr-gama-stock-plugin-20261203/STOCK_LAUNCH_2.log",
+      "sha256": "fe0696c53ea2c5d9edc48f5bf002732176683e977606159282b4bf39b2e7ee81"
     },
     {
-      "path": "/home/tinnt/Vinuni/research/ranr-gama-gui-integration-20261202/operator_repair/GUI_RUN_ME_READY.png",
-      "sha256": "08b4acbcef8cc7ab945e73540d834fb8cb76edfa29d425d9890ae7f109b67654"
+      "path": "/home/tinnt/Vinuni/research/ranr-gama-stock-plugin-20261203/STOCK_SECOND_JVM.json",
+      "sha256": "d2fc7ec246c122ceb4979a4f471ca5a96180e006915c3110545ba7307bc8ee93"
     },
     {
-      "path": "/home/tinnt/Vinuni/research/ranr-gama-gui-integration-20261202/operator_repair/ENGINEERING_REPAIR.json",
-      "sha256": "b149cd3db29fb426467167224202348222191feaa895f1d76b1f54b611fcdeae"
+      "path": "/home/tinnt/Vinuni/research/ranr-gama-stock-plugin-20261203/STOCK_FIRST_ZERO_ERRORS.png",
+      "sha256": "a596011ee082a7270b278035f38d62e094ce81be7b3a557d9952cca2f9b1529f"
+    },
+    {
+      "path": "/home/tinnt/Vinuni/research/ranr-gama-stock-plugin-20261203/STOCK_SECOND_RUNTIME.png",
+      "sha256": "da62a798374c2cd1e6c42048bdc6515075d865b2380ccfa0ea1c69e94ace11b0"
+    },
+    {
+      "path": "/home/tinnt/Vinuni/research/ranr-gama-stock-plugin-20261203/STOCK_FINAL_READY.png",
+      "sha256": "3d94511288dd092e580ab811833399a84235030801f06134cb4b05bc2aa2b0b4"
+    },
+    {
+      "path": "/home/tinnt/Vinuni/research/ranr-gama-stock-plugin-20261203/INSTALLATION_METADATA_REVIEW.json",
+      "sha256": "405c0281421f95121f80e40b86175343a976baafb9fa9a508082c530945878b6"
+    },
+    {
+      "path": "/home/tinnt/Vinuni/research/ranr-gama-stock-plugin-20261203/ENGINEERING_REPAIR.json",
+      "sha256": "4fe5a26c760cb56a2c6b871265aa10dd2a259bb720a7beb95db64b041bd7d2ea"
     }
   ],
   "historical_sources": [
@@ -70,18 +86,18 @@
     }
   ],
   "verification_summary": {
-    "GAML compiler": "89 roots passed; reported errors and 11 warnings resolved",
-    "Python": "577 tests passed",
-    "Native regression": "12 fixtures passed; one fixture-design failure preserved and corrected with a separate passing receipt",
-    "RANR-AW parity": "Two charging modes: matched numerical/recommendation and physical files identical",
-    "Actual desktop GUI": "Standard Gama Platform icon loads native kernel; Validation has no Errors or Warnings; Run me initialized at cycle 0",
-    "Remaining platform issue": "GAMA Documentation background ConcurrentModificationException remains disclosed; separate from resolved compiler errors",
-    "Scientific acceptance": "Unresolved; no calibration/MODEL acceptance, official training or held-out"
+    "Direct stock GAMA": "Native extension installed through Eclipse dropins; two normal boots verified without private -configuration or -clean",
+    "Reported compiler errors": "1336 errors resolved; stock Validation has no Errors or Warnings",
+    "Python / GAML": "581 Python tests passed; 89 GAML roots compiled",
+    "Runtime": "Stock Run me advanced two cycles with4700resident vehicles; retained as a smoke, not a full episode",
+    "Native numerical and physical regression": "RANR-AW fixed and mobile matched prior output files exactly",
+    "Source isolation": "Private GUI/headless explicitly bind their registered kernel and exclude global dropins reconciliation",
+    "Scientific acceptance": "Unresolved; no official training or held-out"
   },
-  "at": 1796229865.5113518,
-  "execution_source_commit": "5809e4598f3d487edc769ecb1f6de10651db475d",
+  "at": 1796263993.6078372,
+  "execution_source_commit": "57b25929289fa3380ae03f337e7f2c8d0454e503",
   "source_branch": "feature/project-unified-20261202",
-  "registration_sha256": "d7e012d5741eb33bdaf85bb77c0a66a05479a0bfee2fa8ffb32863cbd7bd2bdf",
+  "registration_sha256": "14af9ba9f565d86e567c6ef142764955a12f6cd9fb8f93a3a9d8b04a41898330",
   "official_training": false,
   "held_out": false
 }
