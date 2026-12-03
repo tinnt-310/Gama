@@ -1,0 +1,2603 @@
+{
+  "schema": "gama-publication-content-v1",
+  "source_commit": "57b25929289fa3380ae03f337e7f2c8d0454e503",
+  "source_checkout": "/home/tinnt/Gama_Workspace/Nha Trang CSs planning",
+  "source_branch": "feature/project-unified-20261202",
+  "files": {
+    ".gitignore": {
+      "mode": "100644",
+      "blob": "85d100e17bee51fbd57185e85a07e58d6d7f1fbb",
+      "bytes": 164
+    },
+    ".project": {
+      "mode": "100644",
+      "blob": "8dfe82f86927f574c874bcbb66c913d103d2da04",
+      "bytes": 744
+    },
+    ".settings/org.eclipse.core.resources.prefs": {
+      "mode": "100644",
+      "blob": "4824b8026319a8fb303971008a7d59a816d58bd6",
+      "bytes": 57
+    },
+    "CANONICAL_SOURCE.json": {
+      "mode": "100644",
+      "blob": "a2a0f38a1ced767ad7a2564bd711f92273c83f80",
+      "bytes": 780
+    },
+    "HUONG_DAN_GAMA.txt": {
+      "mode": "100644",
+      "blob": "5dd9d5347e342d84eb09a1347fa421967eb73d59",
+      "bytes": 5937
+    },
+    "MO_GAMA_RANR.sh": {
+      "mode": "100755",
+      "blob": "194007091d77b90ddc78492de13c8837ec5c8c5e",
+      "bytes": 170
+    },
+    "README.md": {
+      "mode": "100644",
+      "blob": "25235e90a2bd42c934d7952364e26e4195d2d5b3",
+      "bytes": 1878
+    },
+    "README_GAMA.md": {
+      "mode": "100644",
+      "blob": "8426c8cb20488042c6ae77e96c8e60217c6a6bb9",
+      "bytes": 1585
+    },
+    "README_LENH.md": {
+      "mode": "100644",
+      "blob": "fc12e26383b13949f3ae116cf622792a689de2db",
+      "bytes": 4972
+    },
+    "README_PYTHON_REFERENCE.md": {
+      "mode": "100644",
+      "blob": "e7f6fac9672fcf2b0c8cab0a22f8450600c91902",
+      "bytes": 605
+    },
+    "configs/gama/S01_smoke.json": {
+      "mode": "100644",
+      "blob": "04ce4d738610bdef8382e8697f41b99bafa52543",
+      "bytes": 1338
+    },
+    "configs/gama/S02_smoke.json": {
+      "mode": "100644",
+      "blob": "6f8a0bd64bc818236991f32988cee6f73e75d754",
+      "bytes": 1337
+    },
+    "configs/gama/calibration.json": {
+      "mode": "100644",
+      "blob": "94781a5f739a6e413c6c53a5b44d9d879f8b1059",
+      "bytes": 1462
+    },
+    "configs/gama/environment.json": {
+      "mode": "100644",
+      "blob": "e9b4b837ffe25a49ea6140d43bf39f1e47c6e223",
+      "bytes": 2855
+    },
+    "configs/gama/mobile_robots.json": {
+      "mode": "100644",
+      "blob": "08bcc4bc697661a6d9e6bbbff0ffbe54baad0b87",
+      "bytes": 2620
+    },
+    "configs/gama/objective.json": {
+      "mode": "100644",
+      "blob": "8a0ec1b4cb97e9f8fa521addd8121520c16f1670",
+      "bytes": 1924
+    },
+    "configs/gama/preview.json": {
+      "mode": "100644",
+      "blob": "e466d226cdcaf1fd429bbb92751a31c33ca81ee8",
+      "bytes": 471
+    },
+    "configs/gama/research.json": {
+      "mode": "100644",
+      "blob": "f1fae5b23e0c3b90af4cb2659fe7cda74ebc16e5",
+      "bytes": 1287
+    },
+    "configs/gama/road_orientation.json": {
+      "mode": "100644",
+      "blob": "77942513ecac0a04db58d43e49759f1dcb2c3bc8",
+      "bytes": 842404
+    },
+    "configs/gama/smoke.json": {
+      "mode": "100644",
+      "blob": "6bdcd907fee8b540f764dcebb06b1f4e0c03eb0e",
+      "bytes": 1271
+    },
+    "configs/gama/vinfast_fleet.json": {
+      "mode": "100644",
+      "blob": "8f2483d99d353ae25a07eca1601605a7a874f11e",
+      "bytes": 1759
+    },
+    "docs/ALGORITHM_CURRENT.md": {
+      "mode": "100644",
+      "blob": "a8766f48b3b62b69aba2db52e7c27b12d99ebee6",
+      "bytes": 37575
+    },
+    "docs/ALGORITHM_IDEAL_ASSIGNMENT.md": {
+      "mode": "100644",
+      "blob": "ecfbab04062e35776285488313f7c4f0ba4de157",
+      "bytes": 43120
+    },
+    "docs/AUDIT_REPORT.md": {
+      "mode": "100644",
+      "blob": "eaa7f65b39b7b4c825c6433faa42812c8f8cbc1e",
+      "bytes": 9366
+    },
+    "docs/COORDINATION_VALIDATION.md": {
+      "mode": "100644",
+      "blob": "ce9717318378697e5cf1c83aa27ff1599722d565",
+      "bytes": 13223
+    },
+    "docs/GAMA_AUDIT_20261015_VI.md": {
+      "mode": "100644",
+      "blob": "7ea664399e445a58e9e550a07526e1e8261c0787",
+      "bytes": 9313
+    },
+    "docs/GAMA_ENERGY_CHARGING_VI.md": {
+      "mode": "100644",
+      "blob": "fa17608ac54f3e967630b5d8a53d3de07948c008",
+      "bytes": 8443
+    },
+    "docs/GAMA_EVALUATION_REFACTOR_VI.md": {
+      "mode": "100644",
+      "blob": "11371f98c1a5bede83847b456267f68bb16c9400",
+      "bytes": 21206
+    },
+    "docs/GAMA_RANR_ARCHITECTURE_VI.md": {
+      "mode": "100644",
+      "blob": "c9bbe9a7aa220b78e55fab25da517c27ae82b74b",
+      "bytes": 4441
+    },
+    "docs/GAMA_RANR_IMPLEMENTATION_REPORT_VI.md": {
+      "mode": "100644",
+      "blob": "ff53d55773c6f9a15e0f773a8a7e8656fd2f9734",
+      "bytes": 16037
+    },
+    "docs/GAMA_RANR_RUN_GUIDE_VI.md": {
+      "mode": "100644",
+      "blob": "8bf57ed5adc43fae33c570de6a838a8cbb9d6202",
+      "bytes": 8819
+    },
+    "docs/GAMA_RANR_SCIENTIFIC_CHANGES_VI.md": {
+      "mode": "100644",
+      "blob": "f0501db931ac4b93f9aa5aa9e58fdee7be2bea2e",
+      "bytes": 10674
+    },
+    "docs/GAMA_RANR_STATUS_VI.md": {
+      "mode": "100644",
+      "blob": "40117c9f1f74a3f3123f05f9b5171de25a75a275",
+      "bytes": 1701
+    },
+    "docs/GAMA_RUNTIME_FIXES_VI.md": {
+      "mode": "100644",
+      "blob": "1e2e7733627d6e732f6aec5f8f4fdbd6d9fe8a7b",
+      "bytes": 5321
+    },
+    "docs/GAMA_SETTINGS_REFERENCE_VI.md": {
+      "mode": "100644",
+      "blob": "0e91b07218fa1739c309d8c5417d71da4e0cab45",
+      "bytes": 8852
+    },
+    "docs/GAMA_SOC_ACTIVITY_ACCEPTANCE_VI.md": {
+      "mode": "100644",
+      "blob": "0556ffd3cef9176e44135221fd02ed1cc5c8b415",
+      "bytes": 10783
+    },
+    "docs/GAMA_SOC_ACTIVITY_REQUIREMENTS.md": {
+      "mode": "100644",
+      "blob": "2a2cbd900058e421ca67296c7121cce7ddd65f24",
+      "bytes": 22229
+    },
+    "docs/IMPLEMENTATION_PLAN.md": {
+      "mode": "100644",
+      "blob": "d753a42742d087783851701c20dd60c8e0c50f36",
+      "bytes": 3507
+    },
+    "docs/NUMERICS.md": {
+      "mode": "100644",
+      "blob": "0c7ebdea133091ab37a563ad958159eadf512600",
+      "bytes": 8553
+    },
+    "docs/PROGRESS.md": {
+      "mode": "100644",
+      "blob": "d77bd69543711099dc0f702144e47ea274fb2099",
+      "bytes": 17803
+    },
+    "docs/RANR_ARCHITECTURE_VI.md": {
+      "mode": "100644",
+      "blob": "cdc363dc22ffe5077bfc20edfba26683c596c05e",
+      "bytes": 4922
+    },
+    "docs/RANR_METHODS_VI.md": {
+      "mode": "100644",
+      "blob": "75f911372310b1e661450a596f765266dc3e066d",
+      "bytes": 9213
+    },
+    "docs/RANR_SCIENTIFIC_CHANGES_VI.md": {
+      "mode": "100644",
+      "blob": "19aa9e124183a05cded42ea0f88faba0435e5215",
+      "bytes": 6566
+    },
+    "docs/RANR_STATUS_VI.md": {
+      "mode": "100644",
+      "blob": "f11bf2091f9b5f013130979dd2efc3caf4db6a43",
+      "bytes": 3774
+    },
+    "docs/RECOMMENDATION_VALIDATION.md": {
+      "mode": "100644",
+      "blob": "a28ce4356334e0e96417e847248fed0f3915e4f1",
+      "bytes": 16494
+    },
+    "docs/REVIEW_CONTEXT.md": {
+      "mode": "100644",
+      "blob": "577cdc566d61692b3a22e2ad9c93c49d0d164163",
+      "bytes": 2442
+    },
+    "docs/REVIEW_FINDINGS.md": {
+      "mode": "100644",
+      "blob": "db21167c6b411cbd16ede60729a021aa9bfb2536",
+      "bytes": 8128
+    },
+    "docs/RUSH_AND_CLOCK_FIX.md": {
+      "mode": "100644",
+      "blob": "c207a97219eeddddc93a9ff34d69f280712e5ef3",
+      "bytes": 3183
+    },
+    "docs/SERVICE_INTERFACE.md": {
+      "mode": "100644",
+      "blob": "e9371954484bdf85898852842adaa14d052b4cdc",
+      "bytes": 8134
+    },
+    "docs/SYSTEM_ALGORITHM_FULL_VI.md": {
+      "mode": "100644",
+      "blob": "fd7269b94af4d8a5cd8f3b626ede24b3bbdc5172",
+      "bytes": 107192
+    },
+    "docs/SYSTEM_FLOWCHART_VI.md": {
+      "mode": "100644",
+      "blob": "80cc662139a1a5ced36ef0e10c83cda0162046c0",
+      "bytes": 46964
+    },
+    "docs/VALIDATION.md": {
+      "mode": "100644",
+      "blob": "de53bc8cdd8b90b695400d2498df2b0fa35b5647",
+      "bytes": 10297
+    },
+    "docs/flowcharts/01_overview.dot": {
+      "mode": "100644",
+      "blob": "b358b081416e8d21051d9afaee062d6ea3aff379",
+      "bytes": 5171
+    },
+    "docs/flowcharts/01_overview.mmd": {
+      "mode": "100644",
+      "blob": "3c1689c30a207639a811de7ffa8f15635ab5435a",
+      "bytes": 4143
+    },
+    "docs/flowcharts/01_overview.png": {
+      "mode": "100644",
+      "blob": "ce905b4ecf980f831f806e6998b9e95e99fbc3ed",
+      "bytes": 497521
+    },
+    "docs/flowcharts/01_overview.svg": {
+      "mode": "100644",
+      "blob": "9964de80f0ab6da6e1b9727df6e9230d854d2db6",
+      "bytes": 31628
+    },
+    "docs/flowcharts/02_epoch.dot": {
+      "mode": "100644",
+      "blob": "9fdf865ce964f2a198b27e8c3d52dac016010639",
+      "bytes": 3185
+    },
+    "docs/flowcharts/02_epoch.mmd": {
+      "mode": "100644",
+      "blob": "5f9bdb622ed6439f028876b3c4856b9050636ade",
+      "bytes": 2602
+    },
+    "docs/flowcharts/02_epoch.png": {
+      "mode": "100644",
+      "blob": "780e97af0a60be572f297e6fe3f4ec82e9125b9b",
+      "bytes": 198749
+    },
+    "docs/flowcharts/02_epoch.svg": {
+      "mode": "100644",
+      "blob": "aa44c7bb34b22fc6b747aa7212470c945d49ceff",
+      "bytes": 17628
+    },
+    "docs/flowcharts/03_candidates.dot": {
+      "mode": "100644",
+      "blob": "44e85e24379f5e7d43d5dec8db0fbf8f5042c6f7",
+      "bytes": 4443
+    },
+    "docs/flowcharts/03_candidates.mmd": {
+      "mode": "100644",
+      "blob": "6357a17e841c9031c97d7bfda31989f5da4db7b8",
+      "bytes": 3429
+    },
+    "docs/flowcharts/03_candidates.png": {
+      "mode": "100644",
+      "blob": "5a9d0600ce4223617f7dcde48cfec528e1b216cc",
+      "bytes": 469828
+    },
+    "docs/flowcharts/03_candidates.svg": {
+      "mode": "100644",
+      "blob": "5de862375afc41cbf635c9c45851708ed041a898",
+      "bytes": 27760
+    },
+    "docs/flowcharts/04_ranking.dot": {
+      "mode": "100644",
+      "blob": "2bc04a1a62677fcda60ebcc7b27ebb120b10b3f7",
+      "bytes": 3853
+    },
+    "docs/flowcharts/04_ranking.mmd": {
+      "mode": "100644",
+      "blob": "8fa0a10b830b7f28adfba11ae338d6eef7ed8155",
+      "bytes": 3183
+    },
+    "docs/flowcharts/04_ranking.png": {
+      "mode": "100644",
+      "blob": "b4c54469c76f3d75a1c16b7fc9bdc7bc22f40067",
+      "bytes": 287726
+    },
+    "docs/flowcharts/04_ranking.svg": {
+      "mode": "100644",
+      "blob": "f47eafaa9a54ee03eb36d2fb192710d7d8717dbb",
+      "bytes": 20676
+    },
+    "docs/flowcharts/05_waiting.dot": {
+      "mode": "100644",
+      "blob": "e156245ad581be225ed3292a36eabd04145f071e",
+      "bytes": 5400
+    },
+    "docs/flowcharts/05_waiting.mmd": {
+      "mode": "100644",
+      "blob": "314496d87454615deacb3bfade51295017f4ccc1",
+      "bytes": 4270
+    },
+    "docs/flowcharts/05_waiting.png": {
+      "mode": "100644",
+      "blob": "9f23f4cd79dd47e6b26c369706bebb3e96e680ac",
+      "bytes": 529357
+    },
+    "docs/flowcharts/05_waiting.svg": {
+      "mode": "100644",
+      "blob": "e58f488cad232136f616f3a20ab00c40cc52186e",
+      "bytes": 31529
+    },
+    "docs/flowcharts/06_learning.dot": {
+      "mode": "100644",
+      "blob": "988074664b59fc459cdcec0061d6297ca04caf52",
+      "bytes": 5148
+    },
+    "docs/flowcharts/06_learning.mmd": {
+      "mode": "100644",
+      "blob": "4f4784a70dbb15ef66e7601703354b0d77d1a385",
+      "bytes": 4013
+    },
+    "docs/flowcharts/06_learning.png": {
+      "mode": "100644",
+      "blob": "637cbfbfdfd058b862cb122623e37e6d7d20b0b9",
+      "bytes": 445616
+    },
+    "docs/flowcharts/06_learning.svg": {
+      "mode": "100644",
+      "blob": "69802c7c68e7c1ea452a9a18ce0925fe030b5620",
+      "bytes": 28943
+    },
+    "docs/flowcharts/07_choice_arrival.dot": {
+      "mode": "100644",
+      "blob": "78e9e6e368361f55bc7db911cc6fc1a69ff4e899",
+      "bytes": 5000
+    },
+    "docs/flowcharts/07_choice_arrival.mmd": {
+      "mode": "100644",
+      "blob": "6ea1d09a1d7188592b686dca4e260048073a2b3a",
+      "bytes": 4056
+    },
+    "docs/flowcharts/07_choice_arrival.png": {
+      "mode": "100644",
+      "blob": "f0ab20ee0349ca25fa17d15a441e6676c6a8de01",
+      "bytes": 496744
+    },
+    "docs/flowcharts/07_choice_arrival.svg": {
+      "mode": "100644",
+      "blob": "6d706975aaf788df9d9f64e9ec2d1df4f467dd8c",
+      "bytes": 28151
+    },
+    "docs/flowcharts/08_physical.dot": {
+      "mode": "100644",
+      "blob": "0d90a867f7c737c690147e539fcde54cf8dbf57c",
+      "bytes": 3833
+    },
+    "docs/flowcharts/08_physical.mmd": {
+      "mode": "100644",
+      "blob": "8cf5060d95896b06bf35ec513f6128b9cd0603b3",
+      "bytes": 3149
+    },
+    "docs/flowcharts/08_physical.png": {
+      "mode": "100644",
+      "blob": "995db2a1c134fef7ba55b3dd9aa2f5507bf539e8",
+      "bytes": 330964
+    },
+    "docs/flowcharts/08_physical.svg": {
+      "mode": "100644",
+      "blob": "37bfdd3303506f2c7af1adf9a849126c64e3ae1a",
+      "bytes": 20583
+    },
+    "docs/flowcharts/09_rush.dot": {
+      "mode": "100644",
+      "blob": "c903a351cfb4db6c171b111968ff6d39cf496db8",
+      "bytes": 3402
+    },
+    "docs/flowcharts/09_rush.mmd": {
+      "mode": "100644",
+      "blob": "4ad89ab7de9d9c95fc246d2aed55d9206fc7b7a5",
+      "bytes": 2825
+    },
+    "docs/flowcharts/09_rush.png": {
+      "mode": "100644",
+      "blob": "c9a04890cac7ac2ff16116f1eb460506f339a578",
+      "bytes": 338263
+    },
+    "docs/flowcharts/09_rush.svg": {
+      "mode": "100644",
+      "blob": "31077a7e0d3ad3f0576b1bcf798aa2426474dcd8",
+      "bytes": 17960
+    },
+    "docs/flowcharts/10_ideal.dot": {
+      "mode": "100644",
+      "blob": "4ad02031581260813646266aead9cddc90cb2eec",
+      "bytes": 5321
+    },
+    "docs/flowcharts/10_ideal.mmd": {
+      "mode": "100644",
+      "blob": "e8967d857f14fe6609d67df368e828bde3b87063",
+      "bytes": 4353
+    },
+    "docs/flowcharts/10_ideal.png": {
+      "mode": "100644",
+      "blob": "c3b02f618792987f3e9cc803133e1f369b47944a",
+      "bytes": 493199
+    },
+    "docs/flowcharts/10_ideal.svg": {
+      "mode": "100644",
+      "blob": "60bf970df88043dc3130bac365edc415ae5f1a81",
+      "bytes": 30120
+    },
+    "docs/flowcharts/EV_RECOMMENDATION_HORIZONTAL.pdf": {
+      "mode": "100644",
+      "blob": "0cba2cfd28167052510bdc83e26ad7edf41b0d82",
+      "bytes": 37169
+    },
+    "docs/flowcharts/EV_RECOMMENDATION_HORIZONTAL.png": {
+      "mode": "100644",
+      "blob": "de1b1e8b70d010bd87e831f2f83dc45e7b6a575a",
+      "bytes": 256432
+    },
+    "docs/flowcharts/EV_RECOMMENDATION_HORIZONTAL.svg": {
+      "mode": "100644",
+      "blob": "67b605ed7bcdba72fff13b05587ca019c8d58cf3",
+      "bytes": 13772
+    },
+    "docs/flowcharts/SYSTEM_FLOWCHART_VI.pdf": {
+      "mode": "100644",
+      "blob": "9cca8b7f5160c06ccdebba123e1ef00fc3821e45",
+      "bytes": 275135
+    },
+    "docs/flowcharts/build_flowcharts.py": {
+      "mode": "100644",
+      "blob": "eb79934312fc758f3a893bdcb1faf809114250f5",
+      "bytes": 44344
+    },
+    "docs/flowcharts/build_single_flowchart.py": {
+      "mode": "100644",
+      "blob": "ad5d326c6407689728a6305f4961bbc57e9488f8",
+      "bytes": 11059
+    },
+    "docs/flowcharts/manifest.json": {
+      "mode": "100644",
+      "blob": "b792768f4a1bfbc6846c5b5f6f9951646d95f716",
+      "bytes": 3962
+    },
+    "docs/history/GAMA_STATUS_BEFORE_RELEASE_20261017.md": {
+      "mode": "100644",
+      "blob": "3a37e417b90f4b2f4860712857a8b76fa276133e",
+      "bytes": 6086
+    },
+    "docs/manuscripts/METHODOLOGY_IMPLEMENTED_VI.md": {
+      "mode": "100644",
+      "blob": "4ad50f24678116040ea36c7df3f1beee4f29a3bf",
+      "bytes": 3183
+    },
+    "docs/manuscripts/RANR_AW_IEEE_Tieng_Viet.pdf": {
+      "mode": "100644",
+      "blob": "d8ce12e09fb8e4f552a736e72085a58b827b666a",
+      "bytes": 99517
+    },
+    "includes/Middle.cpg": {
+      "mode": "100644",
+      "blob": "3ad133c048f2189041151425a73485649e6c32c0",
+      "bytes": 5
+    },
+    "includes/Middle.dbf": {
+      "mode": "100644",
+      "blob": "e5370de8161abd7dfb0420f28492a4bef1151719",
+      "bytes": 1028252
+    },
+    "includes/Middle.prj": {
+      "mode": "100644",
+      "blob": "f45cbadf0074d8b7b2669559a93bc50bb95f82d4",
+      "bytes": 145
+    },
+    "includes/Middle.qix": {
+      "mode": "100644",
+      "blob": "3e98195dc13e99adefaeff716787abe6947d4595",
+      "bytes": 58180
+    },
+    "includes/Middle.shp": {
+      "mode": "100644",
+      "blob": "33c75b8cff5cea25ce7a03eb1d5afcbd114eea40",
+      "bytes": 207056
+    },
+    "includes/Middle.shx": {
+      "mode": "100644",
+      "blob": "a9123fddd081a9e85fc92da1dc104a1333f6ff7a",
+      "bytes": 10740
+    },
+    "includes/Part1.cpg": {
+      "mode": "100644",
+      "blob": "3ad133c048f2189041151425a73485649e6c32c0",
+      "bytes": 5
+    },
+    "includes/Part1.dbf": {
+      "mode": "100644",
+      "blob": "d4b719649d519cbd36815bcf8d889865fe2bf46d",
+      "bytes": 467054
+    },
+    "includes/Part1.prj": {
+      "mode": "100644",
+      "blob": "f45cbadf0074d8b7b2669559a93bc50bb95f82d4",
+      "bytes": 145
+    },
+    "includes/Part1.qix": {
+      "mode": "100644",
+      "blob": "3076f8e3ce94a6ff11734489bf3ee5aa8ee49d96",
+      "bytes": 17788
+    },
+    "includes/Part1.shp": {
+      "mode": "100644",
+      "blob": "03386eabaecfcc3a188ff202441be8d880f3d248",
+      "bytes": 105576
+    },
+    "includes/Part1.shx": {
+      "mode": "100644",
+      "blob": "cc69c9349ae3a75a0c722abd8c56acc181cef283",
+      "bytes": 4932
+    },
+    "includes/Part2.cpg": {
+      "mode": "100644",
+      "blob": "3ad133c048f2189041151425a73485649e6c32c0",
+      "bytes": 5
+    },
+    "includes/Part2.dbf": {
+      "mode": "100644",
+      "blob": "40f6d2eb1ce09a3bfd1d9f93777c143186acad13",
+      "bytes": 362699
+    },
+    "includes/Part2.prj": {
+      "mode": "100644",
+      "blob": "f45cbadf0074d8b7b2669559a93bc50bb95f82d4",
+      "bytes": 145
+    },
+    "includes/Part2.qix": {
+      "mode": "100644",
+      "blob": "181a80ed77110969846955b9b723b86aeae0a799",
+      "bytes": 11924
+    },
+    "includes/Part2.shp": {
+      "mode": "100644",
+      "blob": "02bb225dcd5107e1e5c73ac9617b5541b6a08fe6",
+      "bytes": 73728
+    },
+    "includes/Part2.shx": {
+      "mode": "100644",
+      "blob": "76c6c2ce7381ec4302c8ab3b9c8cfe329262882f",
+      "bytes": 3852
+    },
+    "includes/accumulate_properties.csv": {
+      "mode": "100644",
+      "blob": "4067ece490c447bf349d62b2cf48a2df64befe3a",
+      "bytes": 84
+    },
+    "includes/addi_building.cpg": {
+      "mode": "100644",
+      "blob": "ace73588cbe193549588d6b67aa31c04dbd5863c",
+      "bytes": 15
+    },
+    "includes/addi_building.dbf": {
+      "mode": "100644",
+      "blob": "c361fa302c5f69f564061e80a92da00fa09ed457",
+      "bytes": 637981
+    },
+    "includes/addi_building.prj": {
+      "mode": "100644",
+      "blob": "f45cbadf0074d8b7b2669559a93bc50bb95f82d4",
+      "bytes": 145
+    },
+    "includes/addi_building.qix": {
+      "mode": "100644",
+      "blob": "4c9b34194d0141d8f70f158d46e081140e0b5062",
+      "bytes": 20384
+    },
+    "includes/addi_building.qmd": {
+      "mode": "100644",
+      "blob": "edecb063c6a322b3ebe9dbea3147c6e1addcf846",
+      "bytes": 677
+    },
+    "includes/addi_building.shp": {
+      "mode": "100644",
+      "blob": "941d3a765768cded6eb5aff3866e633bd31b7157",
+      "bytes": 135668
+    },
+    "includes/addi_building.shx": {
+      "mode": "100644",
+      "blob": "bfafe8f898a2f1ec0a61b118b08d96b7a00a4809",
+      "bytes": 5020
+    },
+    "includes/addition_building.dbf": {
+      "mode": "100644",
+      "blob": "45b6898bf65068ee299f6913864717a61f74b58b",
+      "bytes": 3278
+    },
+    "includes/addition_building.qix": {
+      "mode": "100644",
+      "blob": "79cb638a80040c740b14a198df1fc0f000dd2e8b",
+      "bytes": 108
+    },
+    "includes/addition_building.shp": {
+      "mode": "100644",
+      "blob": "8adc825184b6f2493f118ec541bd74a8e6932e04",
+      "bytes": 1876
+    },
+    "includes/car.png": {
+      "mode": "100644",
+      "blob": "183dcbfe562054390799eee679f8e974e0bb0146",
+      "bytes": 606026
+    },
+    "includes/cleaned_road.dbf": {
+      "mode": "100644",
+      "blob": "810657979f46d49339f4743bb74c4a70094417be",
+      "bytes": 18774
+    },
+    "includes/cleaned_road.fix": {
+      "mode": "100644",
+      "blob": "7d31823de6b6fff12e8c5aff0a40f367935a569e",
+      "bytes": 112633
+    },
+    "includes/cleaned_road.prj": {
+      "mode": "100644",
+      "blob": "187c589b0db1ef1278ad1895dd3131351391d338",
+      "bytes": 371
+    },
+    "includes/cleaned_road.qix": {
+      "mode": "100644",
+      "blob": "e61c4ef79046525d69e8a0817877fd4e3eb76697",
+      "bytes": 113816
+    },
+    "includes/cleaned_road.shp": {
+      "mode": "100644",
+      "blob": "cccaf0908cef211858988becb29942ba1c98bd8f",
+      "bytes": 2142124
+    },
+    "includes/cleaned_road.shx": {
+      "mode": "100644",
+      "blob": "cbcaf62a7e580a5b964e1c687486badd5443b9da",
+      "bytes": 74932
+    },
+    "includes/cleaned_road_network.dbf": {
+      "mode": "100644",
+      "blob": "cd3bf065d4e3b23ed8f2404900bee2a9f2080eb3",
+      "bytes": 354
+    },
+    "includes/cleaned_road_network.fix": {
+      "mode": "100644",
+      "blob": "28d8621ad52b85d82ec0558c777abf8561983646",
+      "bytes": 1741
+    },
+    "includes/cleaned_road_network.prj": {
+      "mode": "100644",
+      "blob": "187c589b0db1ef1278ad1895dd3131351391d338",
+      "bytes": 371
+    },
+    "includes/cleaned_road_network.qix": {
+      "mode": "100644",
+      "blob": "b560eef946a4376534bc4efeff6d820b8b0d4efd",
+      "bytes": 5168
+    },
+    "includes/cleaned_road_network.shp": {
+      "mode": "100644",
+      "blob": "114ab4c67acd2c28cbf285e3ac7042418169158d",
+      "bytes": 23108
+    },
+    "includes/cleaned_road_network.shx": {
+      "mode": "100644",
+      "blob": "fb9ef14cbb24a4d4075cc51fab05f8045e1f9896",
+      "bytes": 1252
+    },
+    "includes/final.cpg": {
+      "mode": "100644",
+      "blob": "3ad133c048f2189041151425a73485649e6c32c0",
+      "bytes": 5
+    },
+    "includes/final.dbf": {
+      "mode": "100644",
+      "blob": "fe2aea3ef56fe1a42767c2933c49a279193a9d66",
+      "bytes": 650281
+    },
+    "includes/final.prj": {
+      "mode": "100644",
+      "blob": "f45cbadf0074d8b7b2669559a93bc50bb95f82d4",
+      "bytes": 145
+    },
+    "includes/final.qix": {
+      "mode": "100644",
+      "blob": "95141ff6f8f6429eecec2dace11513da83015327",
+      "bytes": 8592
+    },
+    "includes/final.shp": {
+      "mode": "100644",
+      "blob": "941d3a765768cded6eb5aff3866e633bd31b7157",
+      "bytes": 135668
+    },
+    "includes/final.shx": {
+      "mode": "100644",
+      "blob": "bfafe8f898a2f1ec0a61b118b08d96b7a00a4809",
+      "bytes": 5020
+    },
+    "includes/hi.cpg": {
+      "mode": "100644",
+      "blob": "3ad133c048f2189041151425a73485649e6c32c0",
+      "bytes": 5
+    },
+    "includes/hi.dbf": {
+      "mode": "100644",
+      "blob": "5c3badfc963248b005016b62513f6e5b1bc5f27b",
+      "bytes": 112110
+    },
+    "includes/hi.prj": {
+      "mode": "100644",
+      "blob": "f45cbadf0074d8b7b2669559a93bc50bb95f82d4",
+      "bytes": 145
+    },
+    "includes/hi.qix": {
+      "mode": "100644",
+      "blob": "4a738e7a889afffa7d4a627e3a780f61cc7333c1",
+      "bytes": 113528
+    },
+    "includes/hi.shp": {
+      "mode": "100644",
+      "blob": "75e5e3a8edb349bb49842360466fc81639055fe0",
+      "bytes": 1661748
+    },
+    "includes/hi.shx": {
+      "mode": "100644",
+      "blob": "ec4766be266578c876176c7dd28990be89a90cab",
+      "bytes": 74796
+    },
+    "includes/line - Copy.shp": {
+      "mode": "100644",
+      "blob": "0b7e144a1026edb1dabe0adb5a02e6e4b7e479b3",
+      "bytes": 1593516
+    },
+    "includes/line.cpg": {
+      "mode": "100644",
+      "blob": "3ad133c048f2189041151425a73485649e6c32c0",
+      "bytes": 5
+    },
+    "includes/line.dbf": {
+      "mode": "100644",
+      "blob": "cf67253f7d3fe7c2ac725ffd473e4d598e56a1e2",
+      "bytes": 2795017
+    },
+    "includes/line.prj": {
+      "mode": "100644",
+      "blob": "f45cbadf0074d8b7b2669559a93bc50bb95f82d4",
+      "bytes": 145
+    },
+    "includes/line.qix": {
+      "mode": "100644",
+      "blob": "fd579da081d12aa42729f1b5bc93b2a14098b842",
+      "bytes": 191028
+    },
+    "includes/line.shp": {
+      "mode": "100644",
+      "blob": "7376717e49501868a50034fe22d0e458cfc01012",
+      "bytes": 1021020
+    },
+    "includes/line.shx": {
+      "mode": "100644",
+      "blob": "a1f6bb27d3666b237425a9e7aaec4fed6057a208",
+      "bytes": 44028
+    },
+    "includes/line1 - Copy.shp": {
+      "mode": "100644",
+      "blob": "1f2cc986a9696daff902ed41d7a17b0d2b529f04",
+      "bytes": 4333028
+    },
+    "includes/line1.dbf": {
+      "mode": "100644",
+      "blob": "aa2d56219fc7aa573f6bea16c9b48777c35d20fd",
+      "bytes": 206130
+    },
+    "includes/line1.fix": {
+      "mode": "100644",
+      "blob": "dab40dfa437a42649341a30f25c7c54e12c694ad",
+      "bytes": 206221
+    },
+    "includes/line1.prj": {
+      "mode": "100644",
+      "blob": "d13cc3b36e8ace05c083a1c6032a897ce2c9b6b9",
+      "bytes": 225
+    },
+    "includes/line1.qix": {
+      "mode": "100644",
+      "blob": "b578403912149046d6fade2b3dcda8329850f6cf",
+      "bytes": 64
+    },
+    "includes/line1.shp": {
+      "mode": "100644",
+      "blob": "1f2cc986a9696daff902ed41d7a17b0d2b529f04",
+      "bytes": 4333028
+    },
+    "includes/line1.shx": {
+      "mode": "100644",
+      "blob": "e9dc813da783235ae9de7d69a23827080bfe8271",
+      "bytes": 137572
+    },
+    "includes/new_DA_num5_min2_max10_po1500_optimal_station_location.cpg": {
+      "mode": "100644",
+      "blob": "3ad133c048f2189041151425a73485649e6c32c0",
+      "bytes": 5
+    },
+    "includes/new_DA_num5_min2_max10_po1500_optimal_station_location.dbf": {
+      "mode": "100644",
+      "blob": "2f2d839c40273c7f5cc3416e05a87019993f2970",
+      "bytes": 11594
+    },
+    "includes/new_DA_num5_min2_max10_po1500_optimal_station_location.prj": {
+      "mode": "100644",
+      "blob": "f45cbadf0074d8b7b2669559a93bc50bb95f82d4",
+      "bytes": 145
+    },
+    "includes/new_DA_num5_min2_max10_po1500_optimal_station_location.qix": {
+      "mode": "100644",
+      "blob": "e0a3f96c12ffb28ba46d1f59024af04b95b0df67",
+      "bytes": 284
+    },
+    "includes/new_DA_num5_min2_max10_po1500_optimal_station_location.shp": {
+      "mode": "100644",
+      "blob": "df0e40e97f00cc9a68b43ddb1e17a987f7f7b641",
+      "bytes": 436
+    },
+    "includes/new_DA_num5_min2_max10_po1500_optimal_station_location.shx": {
+      "mode": "100644",
+      "blob": "e161f928c6ef562d84d57087404ba7a6f7d3b968",
+      "bytes": 196
+    },
+    "includes/new_building.cpg": {
+      "mode": "100644",
+      "blob": "3ad133c048f2189041151425a73485649e6c32c0",
+      "bytes": 5
+    },
+    "includes/new_building.dbf": {
+      "mode": "100644",
+      "blob": "7bc036891caec8866bd7dc18b696f9e2aedd100e",
+      "bytes": 5044760
+    },
+    "includes/new_building.prj": {
+      "mode": "100644",
+      "blob": "f45cbadf0074d8b7b2669559a93bc50bb95f82d4",
+      "bytes": 145
+    },
+    "includes/new_building.qix": {
+      "mode": "100644",
+      "blob": "2466440e75e097764bd82dff67d7947c760c5bea",
+      "bytes": 84332
+    },
+    "includes/new_building.shp": {
+      "mode": "100644",
+      "blob": "5b42a43552dcc7850ea74dadce0b0f050914e092",
+      "bytes": 574388
+    },
+    "includes/new_building.shx": {
+      "mode": "100644",
+      "blob": "11f8cb5f1f6cb7884ea175c9cd351c5eec334d39",
+      "bytes": 52308
+    },
+    "includes/new_temporary_cs.cpg": {
+      "mode": "100644",
+      "blob": "ace73588cbe193549588d6b67aa31c04dbd5863c",
+      "bytes": 15
+    },
+    "includes/new_temporary_cs.dbf": {
+      "mode": "100644",
+      "blob": "fb7787a6b27b67ae9010b863ce9418ade6681165",
+      "bytes": 1803
+    },
+    "includes/new_temporary_cs.prj": {
+      "mode": "100644",
+      "blob": "f45cbadf0074d8b7b2669559a93bc50bb95f82d4",
+      "bytes": 145
+    },
+    "includes/new_temporary_cs.shp": {
+      "mode": "100644",
+      "blob": "317612ab87c61eedce6a37552155ef85d5986c0e",
+      "bytes": 548
+    },
+    "includes/new_temporary_cs.shx": {
+      "mode": "100644",
+      "blob": "d09d25ff9fc2b157b3aa8a95bc7e80babe84f383",
+      "bytes": 156
+    },
+    "includes/nha_trang_cs.geojson": {
+      "mode": "100644",
+      "blob": "ae9df5c23ff311025c5143dd0ffe2b1bc41338ec",
+      "bytes": 10128
+    },
+    "includes/official_vorenoi.cpg": {
+      "mode": "100644",
+      "blob": "3ad133c048f2189041151425a73485649e6c32c0",
+      "bytes": 5
+    },
+    "includes/official_vorenoi.dbf": {
+      "mode": "100644",
+      "blob": "290cc5af044e1603a190902f5fc2c3f5341ff88f",
+      "bytes": 22738
+    },
+    "includes/official_vorenoi.prj": {
+      "mode": "100644",
+      "blob": "f45cbadf0074d8b7b2669559a93bc50bb95f82d4",
+      "bytes": 145
+    },
+    "includes/official_vorenoi.shp": {
+      "mode": "100644",
+      "blob": "0cb78c2735f8b00d02aff8cb5dfab20cf9698474",
+      "bytes": 772
+    },
+    "includes/official_vorenoi.shx": {
+      "mode": "100644",
+      "blob": "e5a025ec61a7a4eb76743c762026ea02644fc80a",
+      "bytes": 292
+    },
+    "includes/output_shapefile.cpg": {
+      "mode": "100644",
+      "blob": "3ad133c048f2189041151425a73485649e6c32c0",
+      "bytes": 5
+    },
+    "includes/output_shapefile.dbf": {
+      "mode": "100644",
+      "blob": "b3b3bebd1044fb371a8b347f5d65a31bcf1a8a6b",
+      "bytes": 4866
+    },
+    "includes/output_shapefile.prj": {
+      "mode": "100644",
+      "blob": "f45cbadf0074d8b7b2669559a93bc50bb95f82d4",
+      "bytes": 145
+    },
+    "includes/output_shapefile.qix": {
+      "mode": "100644",
+      "blob": "79933ec6ce135ec4d6957212ec62b2b4331e0bdf",
+      "bytes": 584
+    },
+    "includes/output_shapefile.shp": {
+      "mode": "100644",
+      "blob": "b679b659ccf897b09dba3ef06de5cc49d10239d7",
+      "bytes": 996
+    },
+    "includes/output_shapefile.shx": {
+      "mode": "100644",
+      "blob": "77d793e3caba4a16c11fd612656673f8b43637e5",
+      "bytes": 356
+    },
+    "includes/population_based_ports_stations.cpg": {
+      "mode": "100644",
+      "blob": "3ad133c048f2189041151425a73485649e6c32c0",
+      "bytes": 5
+    },
+    "includes/population_based_ports_stations.dbf": {
+      "mode": "100644",
+      "blob": "757067aaadd72cdac83f813004d801a77b2d991e",
+      "bytes": 2410
+    },
+    "includes/population_based_ports_stations.prj": {
+      "mode": "100644",
+      "blob": "f45cbadf0074d8b7b2669559a93bc50bb95f82d4",
+      "bytes": 145
+    },
+    "includes/population_based_ports_stations.shp": {
+      "mode": "100644",
+      "blob": "1836fe956bba712cecda6c5e916d3894af7ee0ce",
+      "bytes": 2004
+    },
+    "includes/population_based_ports_stations.shx": {
+      "mode": "100644",
+      "blob": "385331b18ef3d9ff347d57fa59dc2c9f1b1129c3",
+      "bytes": 644
+    },
+    "includes/ranhgioicactinh.cpg": {
+      "mode": "100644",
+      "blob": "3ad133c048f2189041151425a73485649e6c32c0",
+      "bytes": 5
+    },
+    "includes/ranhgioicactinh.dbf": {
+      "mode": "100644",
+      "blob": "b4cfa6aae51e3fddbdca6dd912c42835f8c2db56",
+      "bytes": 48633
+    },
+    "includes/ranhgioicactinh.prj": {
+      "mode": "100644",
+      "blob": "f45cbadf0074d8b7b2669559a93bc50bb95f82d4",
+      "bytes": 145
+    },
+    "includes/ranhgioicactinh.qix": {
+      "mode": "100644",
+      "blob": "2d6c9ca2ab708cb9e030bb4182a1a1d0fdb37422",
+      "bytes": 620
+    },
+    "includes/ranhgioicactinh.shp": {
+      "mode": "100644",
+      "blob": "e15fbbbb3e9b5617397ba10da28c89df52749967",
+      "bytes": 25308
+    },
+    "includes/ranhgioicactinh.shx": {
+      "mode": "100644",
+      "blob": "45ff48a4598e4ec71bc7d042b9b6f5a45447d182",
+      "bytes": 252
+    },
+    "includes/roads.cpg": {
+      "mode": "100644",
+      "blob": "3ad133c048f2189041151425a73485649e6c32c0",
+      "bytes": 5
+    },
+    "includes/roads.dbf": {
+      "mode": "100644",
+      "blob": "87e03d2aea9431457918a73ab41054ca3703b03d",
+      "bytes": 72402
+    },
+    "includes/roads.prj": {
+      "mode": "100644",
+      "blob": "97ff2c8363e03aeabe4650a158274d6228f29413",
+      "bytes": 421
+    },
+    "includes/roads.qix": {
+      "mode": "100644",
+      "blob": "afe19f6816b2e6bdd69906331377b514425733c6",
+      "bytes": 7868
+    },
+    "includes/roads.shp": {
+      "mode": "100644",
+      "blob": "41cbe551ed1801bf7d2af449a9f54b226c14eb8f",
+      "bytes": 62304
+    },
+    "includes/roads.shx": {
+      "mode": "100644",
+      "blob": "236bce0ed730b6c010fc82f7ad0fef5d7293b222",
+      "bytes": 5244
+    },
+    "includes/temporary_cs.cpg": {
+      "mode": "100644",
+      "blob": "3ad133c048f2189041151425a73485649e6c32c0",
+      "bytes": 5
+    },
+    "includes/temporary_cs.dbf": {
+      "mode": "100644",
+      "blob": "b9f9cdbc8fe36b43f08168fef5cc4366aac41877",
+      "bytes": 2773
+    },
+    "includes/temporary_cs.geojson": {
+      "mode": "100644",
+      "blob": "e7c9763eb37bc5f58eddd628e64a1bc1d8e638e8",
+      "bytes": 4193
+    },
+    "includes/temporary_cs.prj": {
+      "mode": "100644",
+      "blob": "f45cbadf0074d8b7b2669559a93bc50bb95f82d4",
+      "bytes": 145
+    },
+    "includes/temporary_cs.qix": {
+      "mode": "100644",
+      "blob": "1d75689f564b8faa5e7a81f850a07fe0aa897e06",
+      "bytes": 236
+    },
+    "includes/temporary_cs.shp": {
+      "mode": "100644",
+      "blob": "8d470cf088dffc4904a7e5ee6fd4b966dc2f8b12",
+      "bytes": 804
+    },
+    "includes/temporary_cs.shx": {
+      "mode": "100644",
+      "blob": "003ba2c2805fe298e557134f985978439f886e96",
+      "bytes": 188
+    },
+    "includes/test_building.cpg": {
+      "mode": "100644",
+      "blob": "ace73588cbe193549588d6b67aa31c04dbd5863c",
+      "bytes": 15
+    },
+    "includes/test_building.dbf": {
+      "mode": "100644",
+      "blob": "6379e160da05efe868cc92c70325bf2be616c603",
+      "bytes": 15046353
+    },
+    "includes/test_building.prj": {
+      "mode": "100644",
+      "blob": "f45cbadf0074d8b7b2669559a93bc50bb95f82d4",
+      "bytes": 145
+    },
+    "includes/test_building.qix": {
+      "mode": "100644",
+      "blob": "f0f508e63593e48a7f922b02107448aa9761a275",
+      "bytes": 30348
+    },
+    "includes/test_building.shp": {
+      "mode": "100644",
+      "blob": "54ed7c7a2542732f483dc6409224434a8fa4df8f",
+      "bytes": 208572
+    },
+    "includes/test_building.shx": {
+      "mode": "100644",
+      "blob": "9c88857d4abda04e9cf485568f5cd655a46b1e00",
+      "bytes": 19052
+    },
+    "includes/test_building1.cpg": {
+      "mode": "100644",
+      "blob": "ace73588cbe193549588d6b67aa31c04dbd5863c",
+      "bytes": 15
+    },
+    "includes/test_building1.dbf": {
+      "mode": "100644",
+      "blob": "bce7970410fa4d3b7c6acd56edd6aa1be887151b",
+      "bytes": 7722
+    },
+    "includes/test_building1.prj": {
+      "mode": "100644",
+      "blob": "f45cbadf0074d8b7b2669559a93bc50bb95f82d4",
+      "bytes": 145
+    },
+    "includes/test_building1.qix": {
+      "mode": "100644",
+      "blob": "f509856f113f97dc2ab01bb03c8f7c5ba48e1d7c",
+      "bytes": 28452
+    },
+    "includes/test_building1.shp": {
+      "mode": "100644",
+      "blob": "dc8b7f470b957fe68104d6d3ee586010d08bea6c",
+      "bytes": 61348
+    },
+    "includes/test_building1.shx": {
+      "mode": "100644",
+      "blob": "48b4cac9ac5cdfa32fc9cbd134cecb200e67281a",
+      "bytes": 5668
+    },
+    "includes/test_cs.cpg": {
+      "mode": "100644",
+      "blob": "ace73588cbe193549588d6b67aa31c04dbd5863c",
+      "bytes": 15
+    },
+    "includes/test_cs.dbf": {
+      "mode": "100644",
+      "blob": "6701505ad2a3823af4796f8948f55df1cba192e7",
+      "bytes": 1779
+    },
+    "includes/test_cs.prj": {
+      "mode": "100644",
+      "blob": "f45cbadf0074d8b7b2669559a93bc50bb95f82d4",
+      "bytes": 145
+    },
+    "includes/test_cs.qix": {
+      "mode": "100644",
+      "blob": "f93da398e479cc9aaa83ab986040c73948f24953",
+      "bytes": 104
+    },
+    "includes/test_cs.shp": {
+      "mode": "100644",
+      "blob": "6c8a3865468a8f53ef3d446034d9a4de093dd014",
+      "bytes": 804
+    },
+    "includes/test_cs.shx": {
+      "mode": "100644",
+      "blob": "fe831f3c0bbeaf13627a62aa42b261d8e3603c8b",
+      "bytes": 188
+    },
+    "includes/test_cs1.cpg": {
+      "mode": "100644",
+      "blob": "ace73588cbe193549588d6b67aa31c04dbd5863c",
+      "bytes": 15
+    },
+    "includes/test_cs1.dbf": {
+      "mode": "100644",
+      "blob": "1f82472d6c443539b529dc5abaac6e46f1d64128",
+      "bytes": 727
+    },
+    "includes/test_cs1.prj": {
+      "mode": "100644",
+      "blob": "f45cbadf0074d8b7b2669559a93bc50bb95f82d4",
+      "bytes": 145
+    },
+    "includes/test_cs1.qix": {
+      "mode": "100644",
+      "blob": "456653869c9a00e278b89fef89fcaf7b0cd87efc",
+      "bytes": 72
+    },
+    "includes/test_cs1.shp": {
+      "mode": "100644",
+      "blob": "389ad5b4f50101512eb86d6538bc471c18218f8a",
+      "bytes": 292
+    },
+    "includes/test_cs1.shx": {
+      "mode": "100644",
+      "blob": "2c4d48b7b6326bdba4e32df9cc5cb25de839ac83",
+      "bytes": 124
+    },
+    "includes/test_road.cpg": {
+      "mode": "100644",
+      "blob": "ace73588cbe193549588d6b67aa31c04dbd5863c",
+      "bytes": 15
+    },
+    "includes/test_road.dbf": {
+      "mode": "100644",
+      "blob": "4a0a1ac6dbb1f81e53e4f011198108082d233562",
+      "bytes": 905372
+    },
+    "includes/test_road.prj": {
+      "mode": "100644",
+      "blob": "f45cbadf0074d8b7b2669559a93bc50bb95f82d4",
+      "bytes": 145
+    },
+    "includes/test_road.shp": {
+      "mode": "100644",
+      "blob": "a46dffde3b2ba744cc1937cf8559b8edcad84a50",
+      "bytes": 53468
+    },
+    "includes/test_road.shx": {
+      "mode": "100644",
+      "blob": "fc02378967721560ceff445d3495677ad32b2768",
+      "bytes": 3252
+    },
+    "includes/test_road1.cpg": {
+      "mode": "100644",
+      "blob": "ace73588cbe193549588d6b67aa31c04dbd5863c",
+      "bytes": 15
+    },
+    "includes/test_road1.dbf": {
+      "mode": "100644",
+      "blob": "723c1933a710b1f2cc6f5dbb31a609034f923ce9",
+      "bytes": 1746
+    },
+    "includes/test_road1.prj": {
+      "mode": "100644",
+      "blob": "f45cbadf0074d8b7b2669559a93bc50bb95f82d4",
+      "bytes": 145
+    },
+    "includes/test_road1.qix": {
+      "mode": "100644",
+      "blob": "23259f33f6ee6294023eba242d197056ae4b8dff",
+      "bytes": 4976
+    },
+    "includes/test_road1.shp": {
+      "mode": "100644",
+      "blob": "4473512231da22dd2889198149ff65687438856b",
+      "bytes": 17764
+    },
+    "includes/test_road1.shx": {
+      "mode": "100644",
+      "blob": "d6cf9e6c9b7c7d26bdd04b6cd14faf463cf6870a",
+      "bytes": 1220
+    },
+    "includes/vinfast.png": {
+      "mode": "100644",
+      "blob": "b3f342d2ed7248443f8965f0d05bf1c2482839a7",
+      "bytes": 407220
+    },
+    "includes/xanhsm.png": {
+      "mode": "100644",
+      "blob": "093e90f31f3f53e46ed8fcafbed61b2bed68d7f0",
+      "bytes": 635142
+    },
+    "models/ChargingService.gaml": {
+      "mode": "100644",
+      "blob": "e75ae45e15bbffba873850da30dc7975b6e5b8fe",
+      "bytes": 52965
+    },
+    "models/Mobility.gaml": {
+      "mode": "100644",
+      "blob": "85c91fb63e608668c4d9ac19b14ee8aefe732a27",
+      "bytes": 17634
+    },
+    "models/main.gaml": {
+      "mode": "100644",
+      "blob": "bf1f7effd9dbb0b2c52d4b204c8e44aea0d1a7f1",
+      "bytes": 37646
+    },
+    "models/outputs": {
+      "mode": "120000",
+      "blob": "c03763fae602aed7b8948aa61bd4ca66176f1ae2",
+      "bytes": 17
+    },
+    "models/ranr/Evaluation.gaml": {
+      "mode": "100644",
+      "blob": "36da0fea18a2d5f143902fb808b029de9c0250b4",
+      "bytes": 6961
+    },
+    "models/ranr/Fleet.gaml": {
+      "mode": "100644",
+      "blob": "6f271dc1431d00879865853c21ee29c4bee95636",
+      "bytes": 51403
+    },
+    "models/ranr/Math.gaml": {
+      "mode": "100644",
+      "blob": "7fc5a3a7635adeb3f861a04fbecf66264a0b7d7e",
+      "bytes": 38633
+    },
+    "models/ranr/Policy.gaml": {
+      "mode": "100644",
+      "blob": "ebdeb9b5f4eedccbedec22b028b5aa99873f55f8",
+      "bytes": 14087
+    },
+    "models/ranr/Prediction.gaml": {
+      "mode": "100644",
+      "blob": "dcc8d52cde1ba98d35452fc3c38c97c19e6d1a9d",
+      "bytes": 17374
+    },
+    "models/ranr/Runtime.gaml": {
+      "mode": "100644",
+      "blob": "45d1f9efdd69ae310b13b1a09af398a26e7b95b7",
+      "bytes": 80145
+    },
+    "models/tests/CollectAgentCacheNative.gaml": {
+      "mode": "100644",
+      "blob": "3321dd49bfedaa1b81bd2bf95455505c26622b6e",
+      "bytes": 1493
+    },
+    "models/tests/CollectBenchmark.gaml": {
+      "mode": "100644",
+      "blob": "350a689a13d6a24affd8e6785b212bed04b77f8a",
+      "bytes": 3229
+    },
+    "models/tests/CollectPolicyNative.gaml": {
+      "mode": "100644",
+      "blob": "e2d252ef40a3ddcc7c4584e96ee30ad3427cbb84",
+      "bytes": 1291
+    },
+    "models/tests/CollectReachabilityNative.gaml": {
+      "mode": "100644",
+      "blob": "cbd42456db0edfb277a0fb0773a8fde64c5c2ddd",
+      "bytes": 2097
+    },
+    "models/tests/FrontendParityProbe.gaml": {
+      "mode": "100644",
+      "blob": "8a32442dce233a79c85b39019e93a76c9d6d2629",
+      "bytes": 2177
+    },
+    "models/tests/RanrActivityChronologyTests.gaml": {
+      "mode": "100644",
+      "blob": "27a5114aed857bb63feee21dfced53fe8fa3d416",
+      "bytes": 2061
+    },
+    "models/tests/RanrActivityTests.gaml": {
+      "mode": "100644",
+      "blob": "012749ea413be216b91323abc5215131788ddc88",
+      "bytes": 2827
+    },
+    "models/tests/RanrAttemptEnergyTests.gaml": {
+      "mode": "100644",
+      "blob": "861a9c8dea863f11523b1bd83aa496334ab59aba",
+      "bytes": 6216
+    },
+    "models/tests/RanrBehaviorTests.gaml": {
+      "mode": "100644",
+      "blob": "8ed60bc5874b86dee4e424cd256fbe77c1e316ff",
+      "bytes": 1378
+    },
+    "models/tests/RanrBusyStateTests.gaml": {
+      "mode": "100644",
+      "blob": "004f1abc189e87bc18a2f4d542187a7a1c21511b",
+      "bytes": 2535
+    },
+    "models/tests/RanrChronologyZeroTests.gaml": {
+      "mode": "100644",
+      "blob": "fde69c00b4491fa0b147a45c52db00ec359d9514",
+      "bytes": 9119
+    },
+    "models/tests/RanrConfigurationTests.gaml": {
+      "mode": "100644",
+      "blob": "948cbd9e67119838f417324a8e7e57bf35de8795",
+      "bytes": 1324
+    },
+    "models/tests/RanrCoupledMovingLeaderProbe.gaml": {
+      "mode": "100644",
+      "blob": "084bfd12632f276f984c83d3a6d69517110c8aa9",
+      "bytes": 3846
+    },
+    "models/tests/RanrDecisionTests.gaml": {
+      "mode": "100644",
+      "blob": "546656ebb5917b3b1153ca83d7f66188f1ef50a5",
+      "bytes": 2548
+    },
+    "models/tests/RanrDiagnosticDtoTests.gaml": {
+      "mode": "100644",
+      "blob": "de26b17bf5c0501107e5c27d18169f716889a413",
+      "bytes": 924
+    },
+    "models/tests/RanrDispatchBatchingWitness.gaml": {
+      "mode": "100644",
+      "blob": "2d795bf1cc7bdfd113b071ffcbd596d812ec3788",
+      "bytes": 4694
+    },
+    "models/tests/RanrDrivingTimeTests.gaml": {
+      "mode": "100644",
+      "blob": "7372291ef04ea49c84cb2b586f790090427b58bf",
+      "bytes": 1684
+    },
+    "models/tests/RanrEnergyTests.gaml": {
+      "mode": "100644",
+      "blob": "3f0c5e3e915a75d3f11cca450b03c7fb09261177",
+      "bytes": 13517
+    },
+    "models/tests/RanrEpisodeTests.gaml": {
+      "mode": "100644",
+      "blob": "d9014221e04d9377912d2bfdf8b2a021b425c9ec",
+      "bytes": 1536
+    },
+    "models/tests/RanrFirstDecisionWitness.gaml": {
+      "mode": "100644",
+      "blob": "235cce77c2a785345714aeb6663f5bb22e6eda6c",
+      "bytes": 3031
+    },
+    "models/tests/RanrFleetTests.gaml": {
+      "mode": "100644",
+      "blob": "6d81d1c6d5255def626c9db51ae93a02b860ecc9",
+      "bytes": 2260
+    },
+    "models/tests/RanrFollowingTimeTests.gaml": {
+      "mode": "100644",
+      "blob": "525f64f9d363c64d41f0240cb9c7996dc384451f",
+      "bytes": 2778
+    },
+    "models/tests/RanrForecastClockWitness.gaml": {
+      "mode": "100644",
+      "blob": "7dbf2ffe9391b97236a100dd31d7965e54cd5dd4",
+      "bytes": 2758
+    },
+    "models/tests/RanrFullPairedP01.gaml": {
+      "mode": "100644",
+      "blob": "7dbc4dc2dec9a7a5cb3eee578c9916ea37e8e60b",
+      "bytes": 595
+    },
+    "models/tests/RanrIncrementalExternalityFull.gaml": {
+      "mode": "100644",
+      "blob": "b38d70a4b9347368a14463be0f4825f6c4a53135",
+      "bytes": 440
+    },
+    "models/tests/RanrLaneContactTests.gaml": {
+      "mode": "100644",
+      "blob": "06a5329e2692e19fa3ec2e007cbd17773544dde2",
+      "bytes": 3048
+    },
+    "models/tests/RanrLifecycleTests.gaml": {
+      "mode": "100644",
+      "blob": "fc90c4b132e409c5f33c7e147c2394a36fea5627",
+      "bytes": 2481
+    },
+    "models/tests/RanrLookupTests.gaml": {
+      "mode": "100644",
+      "blob": "4a2753c939499756941b004c0accdadd4ef78b49",
+      "bytes": 1329
+    },
+    "models/tests/RanrMicrobenchmark.gaml": {
+      "mode": "100644",
+      "blob": "d134911cf61c0181811b9ee454042274b9a43b37",
+      "bytes": 1789
+    },
+    "models/tests/RanrMobilClockElapsedTests.gaml": {
+      "mode": "100644",
+      "blob": "30a642819b3e5589abf20f5d494b99b22191aed8",
+      "bytes": 3526
+    },
+    "models/tests/RanrMobilClockResetTests.gaml": {
+      "mode": "100644",
+      "blob": "518a1174ac9c72c3996e8ea1ed6d210c9e19eb4a",
+      "bytes": 4102
+    },
+    "models/tests/RanrMobilShortIntervalTests.gaml": {
+      "mode": "100644",
+      "blob": "848a86a9f083fb3950a9af1e2d9104ffc12dd681",
+      "bytes": 3188
+    },
+    "models/tests/RanrMobilityTests.gaml": {
+      "mode": "100644",
+      "blob": "86dd2c1345eb4d9687659dd435a67598b93c2f57",
+      "bytes": 3005
+    },
+    "models/tests/RanrNetworkTests.gaml": {
+      "mode": "100644",
+      "blob": "b23b7371f5827dca3bbbca550dbd4ac73cd25304",
+      "bytes": 1784
+    },
+    "models/tests/RanrObjectiveTests.gaml": {
+      "mode": "100644",
+      "blob": "ad7a60fa64ddad80107c9a3dde79f018e15175b9",
+      "bytes": 4375
+    },
+    "models/tests/RanrParameterTests.gaml": {
+      "mode": "100644",
+      "blob": "a72f74a701a0ddb5d7af7c79f2e4c4e77da2697f",
+      "bytes": 445
+    },
+    "models/tests/RanrPhaseTraceProbe.gaml": {
+      "mode": "100644",
+      "blob": "eee0c87a80aca1b0e0ff9b438a0e7a0f41b29fc2",
+      "bytes": 1990
+    },
+    "models/tests/RanrPhysicalClockActivityTests.gaml": {
+      "mode": "100644",
+      "blob": "285fceca9ed3781317c789e6879740f1ab86cac7",
+      "bytes": 2235
+    },
+    "models/tests/RanrPhysicalClockFollowingTests.gaml": {
+      "mode": "100644",
+      "blob": "803c365eb45339b7b74824ac8d73a7eb8b4b2d91",
+      "bytes": 3218
+    },
+    "models/tests/RanrPhysicalClockFullFleetProbe.gaml": {
+      "mode": "100644",
+      "blob": "d2d49c5ff190bc314b7a25b31fd48a6d8faf7684",
+      "bytes": 4747
+    },
+    "models/tests/RanrPhysicalClockIntersectionTests.gaml": {
+      "mode": "100644",
+      "blob": "f3b99ab40b2b902eff4cf3bcfd06179b9562e963",
+      "bytes": 1804
+    },
+    "models/tests/RanrPhysicalClockMultilaneTests.gaml": {
+      "mode": "100644",
+      "blob": "ec14b157b1b0e908fb046f400f89e6dc929a3f0b",
+      "bytes": 3810
+    },
+    "models/tests/RanrPhysicalClockNewActivityTests.gaml": {
+      "mode": "100644",
+      "blob": "a0bea38d7bbc2e43584d3d8884e551986972951b",
+      "bytes": 2506
+    },
+    "models/tests/RanrPhysicalClockServiceTests.gaml": {
+      "mode": "100644",
+      "blob": "5329ffb8530d007f8e952f2b30e8af3c579e5699",
+      "bytes": 2409
+    },
+    "models/tests/RanrPhysicalClockStationaryTests.gaml": {
+      "mode": "100644",
+      "blob": "78092c0632e5430c15ca529128f34a47f6341cc2",
+      "bytes": 3029
+    },
+    "models/tests/RanrPhysicalClockStrandingTests.gaml": {
+      "mode": "100644",
+      "blob": "4b0fa466cd4882c26aebb4fc00736e2f364b2414",
+      "bytes": 1664
+    },
+    "models/tests/RanrPhysicalPressureCapacityTests.gaml": {
+      "mode": "100644",
+      "blob": "e51bf3d08de6d511c37310086c931942753cd17c",
+      "bytes": 4238
+    },
+    "models/tests/RanrPhysicalTests.gaml": {
+      "mode": "100644",
+      "blob": "f6f94bb3014f794ded8d83c2288fc9dfcfda31a6",
+      "bytes": 1708
+    },
+    "models/tests/RanrPortCapacityTests.gaml": {
+      "mode": "100644",
+      "blob": "b6d0e4040dff9433f43ab3b2bb23961e7d7b2fbf",
+      "bytes": 2512
+    },
+    "models/tests/RanrPortOutageTests.gaml": {
+      "mode": "100644",
+      "blob": "8e101ff0f6db713ce797cfd176239c944337d565",
+      "bytes": 2144
+    },
+    "models/tests/RanrPredictionBenchmark.gaml": {
+      "mode": "100644",
+      "blob": "a297886560f5aef2c2990048f136f318b8fb0840",
+      "bytes": 6251
+    },
+    "models/tests/RanrPressureCalibrationBinding.gaml": {
+      "mode": "100644",
+      "blob": "89bcb610b9982d0201b31f0e6b356990ff6f3580",
+      "bytes": 793
+    },
+    "models/tests/RanrPressureObservationWitness.gaml": {
+      "mode": "100644",
+      "blob": "cda9e21930136eda6bb0d44523feb898e23577e1",
+      "bytes": 4583
+    },
+    "models/tests/RanrPressurePeakWitness.gaml": {
+      "mode": "100644",
+      "blob": "91e4966c5134b5b0121e182f67bea2a27333d0d2",
+      "bytes": 5330
+    },
+    "models/tests/RanrPressurePredictionControl.gaml": {
+      "mode": "100644",
+      "blob": "3946d8800b412b2a525c21dd0b17b830f0bc3e56",
+      "bytes": 488
+    },
+    "models/tests/RanrProtocolTests.gaml": {
+      "mode": "100644",
+      "blob": "d088f55bcb339c9390c829716db93d072f26310d",
+      "bytes": 3495
+    },
+    "models/tests/RanrRecoveryDriverDraws.gaml": {
+      "mode": "100644",
+      "blob": "44972274d291fc1a337227faf8691f5aa380e247",
+      "bytes": 1359
+    },
+    "models/tests/RanrRecoveryEnergyEvents.gaml": {
+      "mode": "100644",
+      "blob": "14787ceb5ae77aba447c0acfc93608f3ed527a54",
+      "bytes": 7497
+    },
+    "models/tests/RanrRecoverySpawnEvents.gaml": {
+      "mode": "100644",
+      "blob": "8cf431da80b38af7fabefc58260e299302c4d6bf",
+      "bytes": 2417
+    },
+    "models/tests/RanrRejectedLaneChoiceTests.gaml": {
+      "mode": "100644",
+      "blob": "6b3c40091d2d44fb4a58aefb15ab98770195590b",
+      "bytes": 2205
+    },
+    "models/tests/RanrRoadEntryTests.gaml": {
+      "mode": "100644",
+      "blob": "b7d735cadaa69b3be7b4f026fd648c6e7042eeb7",
+      "bytes": 1650
+    },
+    "models/tests/RanrScenarioCacheTests.gaml": {
+      "mode": "100644",
+      "blob": "ce9af5acd3a72adb1c96ea2a24ea12be1647e534",
+      "bytes": 1935
+    },
+    "models/tests/RanrScientificTests.gaml": {
+      "mode": "100644",
+      "blob": "6c3f327210bd605d6e4db6e2f573c3b12af7d05d",
+      "bytes": 2697
+    },
+    "models/tests/RanrSocCutoffObserver.gaml": {
+      "mode": "100644",
+      "blob": "f42720c169c7ae50ca93530418d4677b0a29ac70",
+      "bytes": 1503
+    },
+    "models/tests/RanrStartupFailureTests.gaml": {
+      "mode": "100644",
+      "blob": "638595bcbe00914b99a101d735bc6b2b34d882f9",
+      "bytes": 1118
+    },
+    "models/tests/RanrTemporalBindingTests.gaml": {
+      "mode": "100644",
+      "blob": "2a7d7db9a7561f89069916960117e748469e440d",
+      "bytes": 3599
+    },
+    "models/tests/VinfastFleetNative.gaml": {
+      "mode": "100644",
+      "blob": "cd5f0bd2b8c37dbaca4a090aba6b067c0742c07a",
+      "bytes": 1729
+    },
+    "models/tests/VinfastIdleParity.gaml": {
+      "mode": "100644",
+      "blob": "74a10370b66433e9ec18b68b47ea92df6690b2c3",
+      "bytes": 1910
+    },
+    "models/tests/VinfastObservedReplay.gaml": {
+      "mode": "100644",
+      "blob": "90f0977446df39e974314b71785138715e5d188d",
+      "bytes": 2972
+    },
+    "models/tests/VinfastPredictionNative.gaml": {
+      "mode": "100644",
+      "blob": "324a8eaabb207c7f1d9b4a64eb7cd1be44313c67",
+      "bytes": 2296
+    },
+    "models/tests/VinfastRechargeNative.gaml": {
+      "mode": "100644",
+      "blob": "cf8b45f039408fa39835130c161176edb63dcb22",
+      "bytes": 1770
+    },
+    "models/tests/VinfastServiceNative.gaml": {
+      "mode": "100644",
+      "blob": "0be904b43aa09d760a06e3f6c3dd0af843dfbce2",
+      "bytes": 3231
+    },
+    "pyproject.toml": {
+      "mode": "100644",
+      "blob": "1fcfab5fc195ac343154f7a748d5f54f307acbff",
+      "bytes": 502
+    },
+    "scripts/__init__.py": {
+      "mode": "100644",
+      "blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "bytes": 0
+    },
+    "scripts/audit_fixed_step_evidence.py": {
+      "mode": "100644",
+      "blob": "9fd1e8a35aa09ccfacffaf36638bddab9a84fc96",
+      "bytes": 7292
+    },
+    "scripts/audit_vinfast_collection_pilot.py": {
+      "mode": "100644",
+      "blob": "d6adc73092ebe593c355b00ae8213f9df1fab4fd",
+      "bytes": 5732
+    },
+    "scripts/build_road_orientation_manifest.py": {
+      "mode": "100644",
+      "blob": "691e17e92be121d5c62e9f9cd63bf5459af67200",
+      "bytes": 2101
+    },
+    "scripts/capture_registered_fleet_horizon.py": {
+      "mode": "100644",
+      "blob": "25480de6ac4a6ebaf266b814affb9ef54c397504",
+      "bytes": 5265
+    },
+    "scripts/check_gama.py": {
+      "mode": "100644",
+      "blob": "9ff933bc51f47ca3c508ea307846aa4760279e53",
+      "bytes": 401
+    },
+    "scripts/compare_vinfast_infrastructure.py": {
+      "mode": "100644",
+      "blob": "4bd618476e813b4e731fa3b4289d9a51f177aebe",
+      "bytes": 5014
+    },
+    "scripts/gama.py": {
+      "mode": "100644",
+      "blob": "967f303189603293ece599ef1dbc35e7a0099e6e",
+      "bytes": 395
+    },
+    "scripts/gama_gui.py": {
+      "mode": "100644",
+      "blob": "08c1cadb6aeb086d98c1912382a94aadb0b8b9fb",
+      "bytes": 5934
+    },
+    "scripts/gui_calibration.py": {
+      "mode": "100644",
+      "blob": "302d4685f058fd74bdefd0854935a31a2d30fae1",
+      "bytes": 499
+    },
+    "scripts/java/CheckModel.java": {
+      "mode": "100644",
+      "blob": "61a70551611f28e5e79cf1af1371cb0b3aea9e2e",
+      "bytes": 2004
+    },
+    "scripts/java/GAMA_TRAFFIC_LICENSE.txt": {
+      "mode": "100644",
+      "blob": "9cecc1d4669ee8af2ca727a5d8cde10cd8b2d7cc",
+      "bytes": 35141
+    },
+    "scripts/java/GAMA_TRAFFIC_SOURCE.md": {
+      "mode": "100644",
+      "blob": "9e72aa28c739d378e708338a1bbd87f199976b0d",
+      "bytes": 1613
+    },
+    "scripts/java/NativeMobil.java": {
+      "mode": "100644",
+      "blob": "0f5ed48863ab97f142235bb5bcd6c4f6122bb460",
+      "bytes": 14664
+    },
+    "scripts/java/NativeRoadDriving.java": {
+      "mode": "100644",
+      "blob": "ff07f821a022d70596599de74fce1edf55a50fe6",
+      "bytes": 9208
+    },
+    "scripts/java/RanrGamlAdditions.java": {
+      "mode": "100644",
+      "blob": "78d447f8267d8f1da804992ec5fe22d559cadbaa",
+      "bytes": 2501
+    },
+    "scripts/java/RanrKernel.java": {
+      "mode": "100644",
+      "blob": "81e0d5554e990f73d41afb59138b0a8ad47da9dc",
+      "bytes": 61333
+    },
+    "scripts/java/VinfastHarness.java": {
+      "mode": "100644",
+      "blob": "b89982326fef282f19f7d104b214f9426813e2b6",
+      "bytes": 3012
+    },
+    "scripts/java/VinfastInfrastructure.java": {
+      "mode": "100644",
+      "blob": "5f2615cec5ff16c217e95e533a0a736beaa0d6b6",
+      "bytes": 23442
+    },
+    "scripts/native_temporal_binding.py": {
+      "mode": "100644",
+      "blob": "f55eefd7840d185402cd80482173ec55462b236b",
+      "bytes": 7925
+    },
+    "scripts/ranr_checked.py": {
+      "mode": "100644",
+      "blob": "cc8cd0f8bb4dd8f12a81b093acb53fe0d72ce2b0",
+      "bytes": 426
+    },
+    "scripts/recovery_pipeline/accel_parent_verify.py": {
+      "mode": "100644",
+      "blob": "83de0ca7413d3a410826f04a7d333aa83c582f66",
+      "bytes": 631
+    },
+    "scripts/recovery_pipeline/adopt_completed.py": {
+      "mode": "100644",
+      "blob": "20b42b0cf17d5e851f6c13931cc64147dee9498c",
+      "bytes": 9571
+    },
+    "scripts/recovery_pipeline/certify.py": {
+      "mode": "100644",
+      "blob": "b5aef80fc40d8169935966fde1333d56c079ccc3",
+      "bytes": 5489
+    },
+    "scripts/recovery_pipeline/controller.py": {
+      "mode": "100644",
+      "blob": "d33e654d308c76e30e9121f65c291549af5496ce",
+      "bytes": 47165
+    },
+    "scripts/recovery_pipeline/kernel_parent_verify.py": {
+      "mode": "100644",
+      "blob": "8e88d295bfe4c257a6fcd755a36b59a6e6d592cf",
+      "bytes": 604
+    },
+    "scripts/recovery_pipeline/kernel_preflight.py": {
+      "mode": "100644",
+      "blob": "364c0c0963ef2cf5ca9f70ccf4aaa844d04ac2c2",
+      "bytes": 18698
+    },
+    "scripts/recovery_pipeline/mc_adoption.py": {
+      "mode": "100644",
+      "blob": "d653a7bc61d0d39c3de359f4a075918ba399ac98",
+      "bytes": 2773
+    },
+    "scripts/recovery_pipeline/mc_certify.py": {
+      "mode": "100644",
+      "blob": "6e580a072962aa599fc05d8e68a4cee7b084216e",
+      "bytes": 4613
+    },
+    "scripts/recovery_pipeline/mc_parent_verify.py": {
+      "mode": "100644",
+      "blob": "1f97110e3bdb1bc696978cbaa6e05ba1af87230b",
+      "bytes": 678
+    },
+    "scripts/recovery_pipeline/mc_supervisor.py": {
+      "mode": "100644",
+      "blob": "6d2033ba79a7ac48dcae4f57d62cc6c071e1348d",
+      "bytes": 3588
+    },
+    "scripts/recovery_pipeline/native_rng_reference.py": {
+      "mode": "100644",
+      "blob": "0fcd993752f7b24fdd402514077f3168a1fa4938",
+      "bytes": 6059
+    },
+    "scripts/recovery_pipeline/native_smoke_runner.py": {
+      "mode": "100644",
+      "blob": "987997023c63ccc617dd65d405047a502f1a2f2e",
+      "bytes": 11911
+    },
+    "scripts/recovery_pipeline/parent_verify.py": {
+      "mode": "100644",
+      "blob": "fe3e7ee9593718448c6ae1ba8f249d33f5ec79e7",
+      "bytes": 947
+    },
+    "scripts/recovery_pipeline/performance_boundary.py": {
+      "mode": "100644",
+      "blob": "8bfb53d7cf27e02fc7c3d7e7198303875de9de05",
+      "bytes": 2610
+    },
+    "scripts/recovery_pipeline/physical_counterfactual.py": {
+      "mode": "100644",
+      "blob": "92599af24fb76a6d2125ea0d44a451fff720b46e",
+      "bytes": 8541
+    },
+    "scripts/recovery_pipeline/predictive_stage.py": {
+      "mode": "100644",
+      "blob": "502bc0510b59fa66a335e219a209597acda080ea",
+      "bytes": 5812
+    },
+    "scripts/recovery_pipeline/reboot_recovery.py": {
+      "mode": "100644",
+      "blob": "5be36963f1c01bcb470a98d9b282841c9defa9c3",
+      "bytes": 3718
+    },
+    "scripts/recovery_pipeline/run_tests.py": {
+      "mode": "100644",
+      "blob": "0aeb11ebac3dbfaaf94c7dbc4235718c57538881",
+      "bytes": 5626
+    },
+    "scripts/recovery_pipeline/runtime_capture.py": {
+      "mode": "100644",
+      "blob": "85ac9290286b615eff172c4fa24efc1a86549e36",
+      "bytes": 4496
+    },
+    "scripts/recovery_pipeline/strict_fitness_boundary.py": {
+      "mode": "100644",
+      "blob": "d2f6629e0ae03c2ef265099258e943af556d79b3",
+      "bytes": 4212
+    },
+    "scripts/recovery_pipeline/strict_optimizer_entry.py": {
+      "mode": "100644",
+      "blob": "a8e85b4812c129d9dd218f628d97cabf6d1a02e4",
+      "bytes": 3452
+    },
+    "scripts/recovery_pipeline/supervisor.py": {
+      "mode": "100644",
+      "blob": "4140c5458fa485157d97da42739f2dca923a8270",
+      "bytes": 628
+    },
+    "scripts/run_session.py": {
+      "mode": "100644",
+      "blob": "0abdf1443440d69104c41d2331197aabd34cdd39",
+      "bytes": 923
+    },
+    "scripts/scoped_evidence_compatibility.py": {
+      "mode": "100644",
+      "blob": "8720f250f88b8613057a75ff74afdcebffabf958",
+      "bytes": 1450
+    },
+    "scripts/standing_research.py": {
+      "mode": "100644",
+      "blob": "e8ee2bf5f636f408b309438655ae47b0136646dd",
+      "bytes": 12156
+    },
+    "scripts/test_standing_research.py": {
+      "mode": "100644",
+      "blob": "59d3edebd1fee2a7c0a7859aaecd57a72275f65f",
+      "bytes": 867
+    },
+    "scripts/verify_vinfast_collection_pilot.py": {
+      "mode": "100644",
+      "blob": "5082cdc3b98f573cbd1df3c5d28cb3ea9c6420e2",
+      "bytes": 5176
+    },
+    "scripts/verify_vinfast_infrastructure.py": {
+      "mode": "100644",
+      "blob": "caf57bb49e3d9627e280708c6740463a5228eacb",
+      "bytes": 4456
+    },
+    "scripts/verify_vinfast_matrix.py": {
+      "mode": "100644",
+      "blob": "3a4d38b71383c987b8b14425d19273d4328f36b8",
+      "bytes": 4606
+    },
+    "scripts/verify_vinfast_method_matrix.py": {
+      "mode": "100644",
+      "blob": "5a906765d328123f5b4d93da7b968a0d95df1c82",
+      "bytes": 5068
+    },
+    "scripts/verify_vinfast_observed_h.py": {
+      "mode": "100644",
+      "blob": "068283ce1aa3d51e866f96c70fb3d916055f1ee5",
+      "bytes": 5399
+    },
+    "scripts/verify_vinfast_paired_h.py": {
+      "mode": "100644",
+      "blob": "b28732e10eb0749dacb4efc23692ca9c2d2927de",
+      "bytes": 2615
+    },
+    "src/ranr/__init__.py": {
+      "mode": "100644",
+      "blob": "16b55a289849c473b0282a88f4c303e2dd4f8a9d",
+      "bytes": 87
+    },
+    "src/ranr/__main__.py": {
+      "mode": "100644",
+      "blob": "9ae637f13cd528a1823ec240ed01b3bdaaa19967",
+      "bytes": 61
+    },
+    "src/ranr/cli.py": {
+      "mode": "100644",
+      "blob": "437ad59e2e8f5525d4ab8868790b9554c305e0c2",
+      "bytes": 62
+    },
+    "src/ranr/gama/__init__.py": {
+      "mode": "100644",
+      "blob": "21efdc4db936e53acc8525c8cf0571dde51e1ffb",
+      "bytes": 483
+    },
+    "src/ranr/gama/__main__.py": {
+      "mode": "100644",
+      "blob": "9ae637f13cd528a1823ec240ed01b3bdaaa19967",
+      "bytes": 61
+    },
+    "src/ranr/gama/acceleration_transition.py": {
+      "mode": "100644",
+      "blob": "9036a431626eef819efbeda2df86d780ffafb9b8",
+      "bytes": 7968
+    },
+    "src/ranr/gama/acceptance.py": {
+      "mode": "100644",
+      "blob": "ae2a3e49db3507d096b5438f8086317fd7350619",
+      "bytes": 24660
+    },
+    "src/ranr/gama/adoption.py": {
+      "mode": "100644",
+      "blob": "90185434e2e047ce22735f638c8c0e6c4c22184b",
+      "bytes": 108681
+    },
+    "src/ranr/gama/analysis.py": {
+      "mode": "100644",
+      "blob": "a5e167ec9b44d213c8f09cb4d5a2e98e69d1c94f",
+      "bytes": 3410
+    },
+    "src/ranr/gama/benchmarking.py": {
+      "mode": "100644",
+      "blob": "8b59b9b95908d5729aba15b6d04cd674ddc702af",
+      "bytes": 21723
+    },
+    "src/ranr/gama/calibration_import.py": {
+      "mode": "100644",
+      "blob": "a476295c0157f6c9857c2336c331807bbeb13c22",
+      "bytes": 17483
+    },
+    "src/ranr/gama/checkpoint_receipt_snapshot.py": {
+      "mode": "100644",
+      "blob": "51363c8f152bba707366c4c1f8b39220939d1943",
+      "bytes": 671
+    },
+    "src/ranr/gama/cli.py": {
+      "mode": "100644",
+      "blob": "720ad0b82062130e231d7504a9b3d083566f8291",
+      "bytes": 10633
+    },
+    "src/ranr/gama/collect_audit.py": {
+      "mode": "100644",
+      "blob": "ca2788888db82a1f004433fda1fc908bcf6b9a3f",
+      "bytes": 10467
+    },
+    "src/ranr/gama/concurrency.py": {
+      "mode": "100644",
+      "blob": "b1950aea1515d3fdcebfafffc0754e533c1293a9",
+      "bytes": 2564
+    },
+    "src/ranr/gama/contracts.py": {
+      "mode": "100644",
+      "blob": "097a69b523ca8166522c80033d091383320351a8",
+      "bytes": 49543
+    },
+    "src/ranr/gama/controller.py": {
+      "mode": "100644",
+      "blob": "dded5c42b3feabffcfe6c73c289d149acefe4ddc",
+      "bytes": 93282
+    },
+    "src/ranr/gama/counterfactual.py": {
+      "mode": "100644",
+      "blob": "b54a6da5e47e05d25c7d75efbac82efddffe5a96",
+      "bytes": 8763
+    },
+    "src/ranr/gama/design.py": {
+      "mode": "100644",
+      "blob": "88875f5afa7aea842494ddce428e325bfc0c9163",
+      "bytes": 13397
+    },
+    "src/ranr/gama/development.py": {
+      "mode": "100644",
+      "blob": "4556b7f3bb1e63edd33d678f04b97d6657c16b53",
+      "bytes": 9215
+    },
+    "src/ranr/gama/evaluation.py": {
+      "mode": "100644",
+      "blob": "326369861d96bccc659d4a454afe0c6a34100a13",
+      "bytes": 4204
+    },
+    "src/ranr/gama/evidence.py": {
+      "mode": "100644",
+      "blob": "89ce818b079f0e035275c0f45f81bf17b9d441a8",
+      "bytes": 14358
+    },
+    "src/ranr/gama/execution.py": {
+      "mode": "100644",
+      "blob": "41af0c0f83fd31d80adb28c67b30262f7228a8d1",
+      "bytes": 1477
+    },
+    "src/ranr/gama/fixed_step.py": {
+      "mode": "100644",
+      "blob": "e083ccd0c82c3c4660322ad07c06b427a14a10c8",
+      "bytes": 9755
+    },
+    "src/ranr/gama/gui_collection.py": {
+      "mode": "100644",
+      "blob": "0e1fd0bc70daae47a03abb4bf846f9425b33f6e9",
+      "bytes": 11716
+    },
+    "src/ranr/gama/headless.py": {
+      "mode": "100644",
+      "blob": "d63eb4305026deaf62ff1f46eef443c110ac6e13",
+      "bytes": 44236
+    },
+    "src/ranr/gama/infrastructure.py": {
+      "mode": "100644",
+      "blob": "8468ea0219dc751029d223a39afef009e6c0ce99",
+      "bytes": 6827
+    },
+    "src/ranr/gama/kernel_transition.py": {
+      "mode": "100644",
+      "blob": "b041ccd3cfb81636825b86b0013a728b8caaa909",
+      "bytes": 12150
+    },
+    "src/ranr/gama/launcher.py": {
+      "mode": "100644",
+      "blob": "4cb40c773ff8b6bd6d5a76439a15e81011547053",
+      "bytes": 5132
+    },
+    "src/ranr/gama/long_collection.py": {
+      "mode": "100644",
+      "blob": "6bf3f5b4e8e4f9789cd392ea645fe1d3de132978",
+      "bytes": 16875
+    },
+    "src/ranr/gama/matched_binding.py": {
+      "mode": "100644",
+      "blob": "bb3ad1cbf50521e77f9c965e5de3a16fecd9a74c",
+      "bytes": 21815
+    },
+    "src/ranr/gama/mc_probes.py": {
+      "mode": "100644",
+      "blob": "a9b70a15d12e30a4547779f9e3791a0cf6e0de3b",
+      "bytes": 17987
+    },
+    "src/ranr/gama/mc_transition.py": {
+      "mode": "100644",
+      "blob": "3ed28490d2978ed5745dcc21eb14a6ac432211ab",
+      "bytes": 8286
+    },
+    "src/ranr/gama/monitoring.py": {
+      "mode": "100644",
+      "blob": "bd59c45514bb2c0d80aa7ee96d12a741fbf4d113",
+      "bytes": 7927
+    },
+    "src/ranr/gama/native_dispatch.py": {
+      "mode": "100644",
+      "blob": "c93d812de8529e87ed354f1c156e7b926ae8e322",
+      "bytes": 6337
+    },
+    "src/ranr/gama/native_kernel.py": {
+      "mode": "100644",
+      "blob": "ca3f63652db95c33f959e91db6f00505c204c74a",
+      "bytes": 4176
+    },
+    "src/ranr/gama/native_rng.py": {
+      "mode": "100644",
+      "blob": "0be7b449bd375351d0d07fe11c7ef1e1345cc025",
+      "bytes": 5855
+    },
+    "src/ranr/gama/optimizer_smoke.py": {
+      "mode": "100644",
+      "blob": "523b7aa6cad839eb55af5971522cdbf66d25ee41",
+      "bytes": 11723
+    },
+    "src/ranr/gama/parallel_campaign.py": {
+      "mode": "100644",
+      "blob": "e46c2a06b440ade7c3646feaeee098afb6247ffc",
+      "bytes": 2833
+    },
+    "src/ranr/gama/pipeline.py": {
+      "mode": "100644",
+      "blob": "7aa18db1d123ecfb477d7538dae2569114b9dc9b",
+      "bytes": 24610
+    },
+    "src/ranr/gama/predictive.py": {
+      "mode": "100644",
+      "blob": "655e7eac861770ad09057afe001e1e751f3579b6",
+      "bytes": 7149
+    },
+    "src/ranr/gama/predictive_validation.py": {
+      "mode": "100644",
+      "blob": "e3dbd0037e6c9d3ae2774a61fed310769b102558",
+      "bytes": 11318
+    },
+    "src/ranr/gama/recovery_transition.py": {
+      "mode": "100644",
+      "blob": "4803a9ade2a330e0853a57ee647eef1e20f8cbf4",
+      "bytes": 12696
+    },
+    "src/ranr/gama/rehearsal.py": {
+      "mode": "100644",
+      "blob": "f7792e5e79f1ebf8856224716505d791d7054a81",
+      "bytes": 23663
+    },
+    "src/ranr/gama/release.py": {
+      "mode": "100644",
+      "blob": "a19b92da8589bda9e680887df36bc52da8c40321",
+      "bytes": 18568
+    },
+    "src/ranr/gama/replay.py": {
+      "mode": "100644",
+      "blob": "07eecbf605bbc188c0efa99a91675db7bf791c4d",
+      "bytes": 7303
+    },
+    "src/ranr/gama/research_accuracy.py": {
+      "mode": "100644",
+      "blob": "fb345db34ad917fb6bfb9a617a53e7af3f23afed",
+      "bytes": 4592
+    },
+    "src/ranr/gama/scoped_evidence.py": {
+      "mode": "100644",
+      "blob": "b2cf16632493b8c4edf88bf2e3a94cd6acce22e9",
+      "bytes": 22822
+    },
+    "src/ranr/gama/session.py": {
+      "mode": "100644",
+      "blob": "322e879849d0c8f1c1e7206cf126abe2a6eed576",
+      "bytes": 12370
+    },
+    "src/ranr/gama/standing_authority.py": {
+      "mode": "100644",
+      "blob": "cad50c732c0279956a945e1017ef8ae323d12c5e",
+      "bytes": 1040
+    },
+    "src/ranr/gama/stock_plugin.py": {
+      "mode": "100644",
+      "blob": "1dc8a8dc33e3777cbe396dcf2bad556a3b685996",
+      "bytes": 3002
+    },
+    "src/ranr/gama/testing.py": {
+      "mode": "100644",
+      "blob": "abe9799cca15593b3a1898a6d2c259d6b0030047",
+      "bytes": 3855
+    },
+    "src/ranr/gama/training.py": {
+      "mode": "100644",
+      "blob": "3067069881c72b45a56d4652f02ac31aea7aaa7a",
+      "bytes": 18948
+    },
+    "src/ranr/gama/training_time.py": {
+      "mode": "100644",
+      "blob": "9e2bd6fb28d9a527fabd4141ef24a300896801aa",
+      "bytes": 4269
+    },
+    "src/ranr/gama/transition.py": {
+      "mode": "100644",
+      "blob": "2c4d9dfb157fefe2a55dc278534a68ba806b40ab",
+      "bytes": 9246
+    },
+    "src/ranr/gama/validation.py": {
+      "mode": "100644",
+      "blob": "dbb675a732d726e6cb8abe7c11c9e1e2d54ebae5",
+      "bytes": 21166
+    },
+    "src/ranr/paths.py": {
+      "mode": "100644",
+      "blob": "21a8e9657d9dc11ea899086cbf712a163f04ec43",
+      "bytes": 1237
+    },
+    "tests/__init__.py": {
+      "mode": "100644",
+      "blob": "e69de29bb2d1d6434b8b29ae775ad8c2e48c5391",
+      "bytes": 0
+    },
+    "tests/fixtures/chronology_outage_sorted.json": {
+      "mode": "100644",
+      "blob": "b48750ed85be4547f4339dfbfd09a773013cbefb",
+      "bytes": 147
+    },
+    "tests/fixtures/chronology_outage_unsorted.json": {
+      "mode": "100644",
+      "blob": "91f3ff311220d7d279ae57c34d2eae85537a5852",
+      "bytes": 147
+    },
+    "tests/fixtures/chronology_tied_restore.json": {
+      "mode": "100644",
+      "blob": "e2e8d7b3ad314f666660744e37b3081bc36b49cd",
+      "bytes": 147
+    },
+    "tests/fixtures/chronology_tied_shutdown.json": {
+      "mode": "100644",
+      "blob": "3c49e89b4ca9fd0dda570a1e12207fb0a068b2c3",
+      "bytes": 147
+    },
+    "tests/fixtures/gama_parameters.json": {
+      "mode": "100644",
+      "blob": "fda98d42b5e6721da287a9d8d49e20d627f1fb7b",
+      "bytes": 740
+    },
+    "tests/fixtures/gama_station_events.json": {
+      "mode": "100644",
+      "blob": "c1c04cf2e26b40dda5f7d2c4f1ac5545f632c997",
+      "bytes": 248
+    },
+    "tests/gama_ledger_fixture.py": {
+      "mode": "100644",
+      "blob": "c09d818bacef84022bfe0a7f9eeec912a1c1fc52",
+      "bytes": 2850
+    },
+    "tests/gama_queue_pressure.gaml": {
+      "mode": "100644",
+      "blob": "cae1aa9101ab04cce5fdb3b973e71fed62f33368",
+      "bytes": 3453
+    },
+    "tests/native_reviews/README.md": {
+      "mode": "100644",
+      "blob": "76c84b41b1b82b9fa88c99b6f4714ee342becc8b",
+      "bytes": 1920
+    },
+    "tests/native_reviews/RanrAdaptiveFeatureReview.gaml": {
+      "mode": "100644",
+      "blob": "ce9b7aa66872201d4ace2d76b24b20f46d74bbbc",
+      "bytes": 3533
+    },
+    "tests/native_reviews/RanrCalibrationBinding.gaml": {
+      "mode": "100644",
+      "blob": "2dd3b8a859213edd2994995f906c373e6b65e884",
+      "bytes": 583
+    },
+    "tests/native_reviews/RanrCalibrationDomain.gaml": {
+      "mode": "100644",
+      "blob": "73a76b0ee64f97656772c1be7af5ca2d3e017b2d",
+      "bytes": 2454
+    },
+    "tests/native_reviews/RanrPairedPhysicalReplay.gaml": {
+      "mode": "100644",
+      "blob": "2053dc01bfe38efe8c6ece0bad4b4d333ac13b5c",
+      "bytes": 3966
+    },
+    "tests/native_reviews/RanrPhysicalPredictionReview.gaml": {
+      "mode": "100644",
+      "blob": "bcd4cf51d32901d0a351f246a9153f6ffe36afee",
+      "bytes": 4749
+    },
+    "tests/native_reviews/VinfastPairedReplay.gaml": {
+      "mode": "100644",
+      "blob": "016aedf9310f8456ead441bd387b35ff29f65511",
+      "bytes": 3163
+    },
+    "tests/native_reviews/incremental_des/ACCEPTANCE.md": {
+      "mode": "100644",
+      "blob": "819b49acad4ba59dec9ead448cba647f354d903b",
+      "bytes": 2022
+    },
+    "tests/native_reviews/incremental_des/generate_verifier.py": {
+      "mode": "100644",
+      "blob": "f52df5b55562f7377221589bb22813c7d6d0e4cf",
+      "bytes": 1478
+    },
+    "tests/native_reviews/incremental_des/run_when_idle.py": {
+      "mode": "100644",
+      "blob": "fcb31a342794ec1cd15da8925a0842453ecac552",
+      "bytes": 7743
+    },
+    "tests/native_reviews/incremental_des/verifier_body.java.txt": {
+      "mode": "100644",
+      "blob": "a9802decb1c942ede031e47a10bf4995aa9070cd",
+      "bytes": 11811
+    },
+    "tests/recovery_integration/test_acceleration.py": {
+      "mode": "100644",
+      "blob": "3df1253cae474d13deb594ea1239a987ec7fea73",
+      "bytes": 2798
+    },
+    "tests/recovery_integration/test_integration.py": {
+      "mode": "100644",
+      "blob": "1d453430f15a98a79d88b74a20fd09c525145196",
+      "bytes": 11832
+    },
+    "tests/recovery_integration/test_mc_supervisor.py": {
+      "mode": "100644",
+      "blob": "1774515302a537934683fabdb9b2046f856b6b3c",
+      "bytes": 1659
+    },
+    "tests/recovery_integration/test_mc_v2.py": {
+      "mode": "100644",
+      "blob": "fd64387210cff6acdf69a806be11f1f17d9c0465",
+      "bytes": 4397
+    },
+    "tests/recovery_integration/test_optimizer.py": {
+      "mode": "100644",
+      "blob": "cb2ed0a172297a05131bd9572e4b585016a75310",
+      "bytes": 14866
+    },
+    "tests/recovery_integration/test_physical_timeout.py": {
+      "mode": "100644",
+      "blob": "36a0079064d0e66813f758c28ed8d8f1317c4afc",
+      "bytes": 6808
+    },
+    "tests/recovery_integration/test_statistics.py": {
+      "mode": "100644",
+      "blob": "008dd2a95d464ba36b6f4407637b6b1fa09c09ac",
+      "bytes": 12176
+    },
+    "tests/recovery_timestep/RngClockRegression.gaml": {
+      "mode": "100644",
+      "blob": "5db19169411dc542beec81b0022b64b1efde4cdd",
+      "bytes": 833
+    },
+    "tests/recovery_timestep/test_terminal_progress.py": {
+      "mode": "100644",
+      "blob": "ee571a551ca13fef77b39ac31a894386a44569fa",
+      "bytes": 1721
+    },
+    "tests/test_calibration_import.py": {
+      "mode": "100644",
+      "blob": "c482a81a995dec031cc37d39d78c75ddbd5c4419",
+      "bytes": 8267
+    },
+    "tests/test_collect_oracles.py": {
+      "mode": "100644",
+      "blob": "95d18d93929077877d8102dfd6d1f51011e17c1f",
+      "bytes": 5930
+    },
+    "tests/test_collection_execution_profiles.py": {
+      "mode": "100644",
+      "blob": "2c577826827b085485b8f0ea33af03476c0d23c1",
+      "bytes": 1714
+    },
+    "tests/test_collection_pilot_profiles.py": {
+      "mode": "100644",
+      "blob": "c6647c3491abb55065dbdae6049987f9660cac6c",
+      "bytes": 928
+    },
+    "tests/test_collection_policy.py": {
+      "mode": "100644",
+      "blob": "610137177a11107522981287127583511c9e0c36",
+      "bytes": 1485
+    },
+    "tests/test_fixed_step_acceptance.py": {
+      "mode": "100644",
+      "blob": "2c3df09993aee92c1d933fc8669191bae0a73921",
+      "bytes": 9347
+    },
+    "tests/test_gama_audit_regressions.py": {
+      "mode": "100644",
+      "blob": "780a7806c56393108298f0d6a81560b16c63e99f",
+      "bytes": 8107
+    },
+    "tests/test_gama_backend.py": {
+      "mode": "100644",
+      "blob": "9ca4684a2f1b9c78f0f7fa12894badb3aed2fbde",
+      "bytes": 14869
+    },
+    "tests/test_gama_canonical_control.py": {
+      "mode": "100644",
+      "blob": "0572d53fedd71cc2b028db443f9997d4c1db11ec",
+      "bytes": 15476
+    },
+    "tests/test_gama_chronology_inputs.py": {
+      "mode": "100644",
+      "blob": "c868a70b3d00a5c009bcd1bf0ba22d2813a83250",
+      "bytes": 1839
+    },
+    "tests/test_gama_contracts.py": {
+      "mode": "100644",
+      "blob": "e9c1f1f613e0fb3e818316b91d96543665c3f36c",
+      "bytes": 7965
+    },
+    "tests/test_gama_csv_snapshots.py": {
+      "mode": "100644",
+      "blob": "e773166acaaa0ef2e7f9fe9625d0b8944a4ca45d",
+      "bytes": 1069
+    },
+    "tests/test_gama_driving_adoption.py": {
+      "mode": "100644",
+      "blob": "420dfa5bfafd218ba6c5a7ed38b6f719be642b4f",
+      "bytes": 9243
+    },
+    "tests/test_gama_energy_accounting.py": {
+      "mode": "100644",
+      "blob": "493f3a89d704794290ffd985ed3ebcb1e0b1e37b",
+      "bytes": 5008
+    },
+    "tests/test_gama_evaluation.py": {
+      "mode": "100644",
+      "blob": "5225428b95727a91ab8f533d82b505270005226f",
+      "bytes": 7377
+    },
+    "tests/test_gama_gui_launcher.py": {
+      "mode": "100644",
+      "blob": "d43df64361de5ae7a5883f8677ae7480fec5f295",
+      "bytes": 5507
+    },
+    "tests/test_gama_long_collection.py": {
+      "mode": "100644",
+      "blob": "59918e225e37d0e954946fbbfdee484b75183e52",
+      "bytes": 8872
+    },
+    "tests/test_gama_optimizer_resume.py": {
+      "mode": "100644",
+      "blob": "38f3452b0d03689c5dbeaa954d1209154db5c76a",
+      "bytes": 15244
+    },
+    "tests/test_gama_physical_records.py": {
+      "mode": "100644",
+      "blob": "5b2a5e989b619313bb45062ba44bff411a8b5b54",
+      "bytes": 4762
+    },
+    "tests/test_gama_pipeline_orchestration.py": {
+      "mode": "100644",
+      "blob": "e9820af8dc444782ec8e745ae54eb1fa29b7d818",
+      "bytes": 4129
+    },
+    "tests/test_gama_predictive_statistics.py": {
+      "mode": "100644",
+      "blob": "aaa43e2b8967d5cfe197e9686c5cb16cf0a65f62",
+      "bytes": 12266
+    },
+    "tests/test_gama_release.py": {
+      "mode": "100644",
+      "blob": "752a58792376b51b0ff1dc6ba048fce7bc3389f7",
+      "bytes": 18794
+    },
+    "tests/test_gama_requested_energy.py": {
+      "mode": "100644",
+      "blob": "d9af3f19a47a8b9167c626d2cbe18b8679c78cea",
+      "bytes": 5604
+    },
+    "tests/test_gama_stock_plugin.py": {
+      "mode": "100644",
+      "blob": "91b2d4a9f01d3f84edd52d41acd1cb04328aa7c0",
+      "bytes": 2575
+    },
+    "tests/test_gama_timeout.py": {
+      "mode": "100644",
+      "blob": "c8888dfdf1c07ca8d6e8c1a66c524a7c03e7b56e",
+      "bytes": 4828
+    },
+    "tests/test_gama_unified.py": {
+      "mode": "100644",
+      "blob": "cbdb6d2a96eb1ae613e848c4a900623709f0f340",
+      "bytes": 17980
+    },
+    "tests/test_matched_binding.py": {
+      "mode": "100644",
+      "blob": "7baa9768f69b74ae97d95fb7c00a73998857180d",
+      "bytes": 12928
+    },
+    "tests/test_mc_probe_binding.py": {
+      "mode": "100644",
+      "blob": "03537a47e2b37175847f124e0e513aa20eedb356",
+      "bytes": 10380
+    },
+    "tests/test_optional_native_timeout.py": {
+      "mode": "100644",
+      "blob": "153fef2d4ed0c78613e481153a8b73793b8d43a8",
+      "bytes": 3569
+    },
+    "tests/test_parallel_native_dispatch.py": {
+      "mode": "100644",
+      "blob": "9c358f21b4cd0442191428690e09647ca5f3df48",
+      "bytes": 9761
+    },
+    "tests/test_predictive_protocol_paths.py": {
+      "mode": "100644",
+      "blob": "376438c70731d2420f60694782727529e68b2879",
+      "bytes": 9051
+    },
+    "tests/test_research_accuracy.py": {
+      "mode": "100644",
+      "blob": "877429f38edaf7bdb94aaeeeeae3304aafc5fb35",
+      "bytes": 12231
+    },
+    "tests/test_scoped_evidence.py": {
+      "mode": "100644",
+      "blob": "5ca9cdec3b140464e309e90332cf44b383cf4740",
+      "bytes": 13009
+    },
+    "tests/test_unified_sessions.py": {
+      "mode": "100644",
+      "blob": "566c51014343192f7464fa42c9f242799e33d754",
+      "bytes": 6632
+    },
+    "tests/test_vinfast_mobile.py": {
+      "mode": "100644",
+      "blob": "adff02224a8f7d52e03881c353b49274133245c9",
+      "bytes": 9681
+    }
+  },
+  "publisher_sha256": "ba7e1d3aee1924624b75e961b7995a2c086d936095bb1127b421482296aab82c",
+  "registration_sha256": "c394f2e306135c154067a20fe2add320433be2fd4002dfa095985fa8604b2611",
+  "generated_paths": [
+    "GAMA_STATUS.md",
+    "docs/PUSHGAMA.md",
+    "docs/work_status/snapshot.json",
+    "docs/work_status/source_manifest.json"
+  ],
+  "readme_policy": "Only the RANR_CURRENT_STATUS block may differ from source",
+  "scientific_acceptance": false
+}

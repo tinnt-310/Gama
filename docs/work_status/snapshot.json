@@ -43,7 +43,7 @@
       "sha256": "eef0e1081018ee5e8caa2d11184e67d81c31e5337c848e778dbca520ff6661fa"
     },
     {
-      "path": "/home/tinnt/Vinuni/research/ranr-gama-stock-plugin-20261203/STOCK_LAUNCH_2.log",
+      "path": "/home/tinnt/Vinuni/research/ranr-pushgama-audit-20261203/STOCK_LAUNCH_2.registered-prefix.txt",
       "sha256": "fe0696c53ea2c5d9edc48f5bf002732176683e977606159282b4bf39b2e7ee81"
     },
     {
@@ -69,6 +69,10 @@
     {
       "path": "/home/tinnt/Vinuni/research/ranr-gama-stock-plugin-20261203/ENGINEERING_REPAIR.json",
       "sha256": "4fe5a26c760cb56a2c6b871265aa10dd2a259bb720a7beb95db64b041bd7d2ea"
+    },
+    {
+      "path": "/home/tinnt/Vinuni/research/ranr-pushgama-audit-20261203/EVIDENCE_RECOVERY.json",
+      "sha256": "520f98f5a986f6002f77e1786719fa6a47c7c5a55d24d8b68570d0af9519bf12"
     }
   ],
   "historical_sources": [
@@ -95,9 +99,10 @@
     "Scientific acceptance": "Unresolved; no official training or held-out"
   },
   "at": 1796263993.6078372,
+  "publication_evidence_recovery": "/home/tinnt/Vinuni/research/ranr-pushgama-audit-20261203/EVIDENCE_RECOVERY.json",
   "execution_source_commit": "57b25929289fa3380ae03f337e7f2c8d0454e503",
   "source_branch": "feature/project-unified-20261202",
-  "registration_sha256": "14af9ba9f565d86e567c6ef142764955a12f6cd9fb8f93a3a9d8b04a41898330",
+  "registration_sha256": "c394f2e306135c154067a20fe2add320433be2fd4002dfa095985fa8604b2611",
   "official_training": false,
   "held_out": false
 }
