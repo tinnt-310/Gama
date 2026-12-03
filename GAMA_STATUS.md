@@ -1,19 +1,9 @@
-# GAMA — unified configurable project
+# GAMA — complete working project snapshot
 
-Implementation source: `57b25929289fa3380ae03f337e7f2c8d0454e503` on `feature/project-unified-20261202`.
+Project: `/home/tinnt/Gama_Workspace/Nha Trang CSs planning`. Base commit: `57b25929289fa3380ae03f337e7f2c8d0454e503`.
 
-Open `models/main.gaml` through `MO_GAMA_RANR.sh`. GUI and headless use the same model. Run me, Quick Preview, Collect training data and Scientific Evaluation are separate session presets.
+Published 546 project files, including modified and newly created source files. The source checkout, its staging area and running jobs are not changed.
 
-| Verification | Observed result |
-|---|---|
-| Direct stock GAMA | Native extension installed through Eclipse dropins; two normal boots verified without private -configuration or -clean |
-| Reported compiler errors | 1336 errors resolved; stock Validation has no Errors or Warnings |
-| Python / GAML | 581 Python tests passed; 89 GAML roots compiled |
-| Runtime | Stock Run me advanced two cycles with4700resident vehicles; retained as a smoke, not a full episode |
-| Native numerical and physical regression | RANR-AW fixed and mobile matched prior output files exactly |
-| Source isolation | Private GUI/headless explicitly bind their registered kernel and exclude global dropins reconciliation |
-| Scientific acceptance | Unresolved; no official training or held-out |
+Dataset/output/cache/environment/private metadata are excluded. This publication grants no calibration, predictive-validity, MODEL or training acceptance.
 
-Calibration acceptance, predictive validity and MODEL acceptance remain unresolved. No official training or held-out evaluation is claimed by this integration. Historical frozen experiments retain their own source identities and receipts.
-
-[Usage guide](HUONG_DAN_GAMA.txt) · [Machine-readable snapshot](docs/work_status/snapshot.json).
+[Publication guide](docs/PUSHGAMA.md) · [File manifest](docs/work_status/source_manifest.json).

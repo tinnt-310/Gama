@@ -1,64 +1,72 @@
-# Hai lệnh đồng bộ GitHub
+# Đồng bộ toàn bộ project GAMA lên GitHub
 
 Chạy từ thư mục bất kỳ:
 
 ```bash
 pushgama
-pushvinuni
 ```
 
-`/home/tinnt/.local/bin/pushgama` liên kết tới `/home/tinnt/Vinuni/pushgama`.
-Tên tương thích `/home/tinnt/Vinuni/push-gama.sh` cũng gọi `pushgama` và đẩy vào
-`Gama:main`; dùng `pushvinuni` khi muốn đồng bộ repository Vinuni.
-Lệnh đọc `GAMA_CANONICAL_PROJECT.json` và đối chiếu với
-`outputs/gama_ranr/github_sync/canonical_source.json` trong workspace Vinuni.
-Source hiện hành là `/home/tinnt/Gama_Workspace/Nha Trang CSs planning`,
-branch `feature/project-unified-20261202`; model chính là `models/main.gaml`.
-Thiếu đăng ký hoặc hai đường dẫn không khớp sẽ báo lỗi; không quay về source cũ.
+`pushgama` mặc định lấy **toàn bộ thư mục làm việc GAMA hiện tại**: file đã
+tracked, file đã sửa, file mới chưa commit, đổi tên và xóa file. Không cần cập nhật
+scientific registration hoặc tự commit source trước khi gọi.
 
-Lệnh dùng checkout tạm để merge source vào `tinnt-310/Gama:main`, cập nhật
-`GAMA_STATUS.md`, `docs/work_status/snapshot.json`, manifest nội dung source và
-bản hướng dẫn này ở `docs/PUSHGAMA.md`. Main, branch source và các ref archive
-đã đăng ký được push thường trong cùng một giao dịch atomic. Không force push.
-Checkout và tiến trình worker không bị thay đổi, không restart job.
+Project mặc định được lấy từ `/home/tinnt/Vinuni/GAMA_CANONICAL_PROJECT.json`,
+hiện là `/home/tinnt/Gama_Workspace/Nha Trang CSs planning`. Thư mục terminal
+đang đứng không tự thay đổi lựa chọn này. Vì vậy chạy lệnh từ checkout nghiên cứu
+cũ vẫn xuất bản project GAMA đang được duy trì. Lệnh luôn in đường dẫn source.
 
-Sau push, lệnh đọc lại các ref và fetch main từ GitHub, đối chiếu toàn bộ blob,
-quyền file và manifest với bản chuẩn bị và source. Các file source phải khớp;
-README chỉ được thêm khối liên kết trạng thái. File runtime khác do remote merge
-đưa vào sẽ chặn xuất bản để kiểm tra, kể cả Git báo merge không xung đột.
-SHA main có thể khác SHA source do commit xuất bản tài liệu; receipt ghi cả
-`source_commit`, `local_publication_commit` và `published_main_commit`.
+Nếu muốn chọn một project GAMA khác một cách tường minh:
 
-Lệnh chỉ đồng bộ source đã commit và đăng ký đúng SHA. Nó không tự commit mọi
-thay đổi trong project đang chạy. Khi sửa source, cần kiểm tra, commit và cập nhật
-đăng ký cùng bằng chứng phù hợp trước khi chạy lại; nếu chưa làm, lệnh báo lỗi và
-không báo đồng bộ thành công. Publication không cấp scientific acceptance.
-Đăng ký bằng chứng phải trỏ tới bản chụp bất biến, không tới log GUI còn ghi tiếp.
-Nếu log đã append, chỉ phục hồi bản gốc khi bytes phục hồi khớp SHA đã đăng ký;
-giữ log và receipt lịch sử, ghi riêng biên bản phục hồi, không đổi hash để bỏ lỗi.
+```bash
+pushgama --source "/duong/dan/project GAMA"
+```
 
-Dataset, output, cache, môi trường Python, trace và file quá lớn bị từ chối nếu
-đã lỡ được tracked, kể cả nằm trong commit chưa push rồi bị xóa ở commit sau;
-`.gitignore` đơn thuần không đủ. Các GIS input trong `includes/`
-và cấu hình cần thiết của model được giữ. Symlink `models/outputs` chỉ lưu đường
-dẫn tương đối, không tải dữ liệu ở đích. Không xóa dữ liệu local hay viết lại lịch sử.
+Project được chọn phải có `models/main.gaml`. Chọn checkout lịch sử sẽ lấy đúng
+nội dung lịch sử của checkout đó; mặc định dùng project hiện hành phía trên.
 
-`pushvinuni` lưu và push các script/báo cáo RANR được chọn lên branch hiện tại của
-Vinuni; giữ nguyên những thay đổi ROS và staging không thuộc phạm vi đó.
+Kiểm tra trước, chưa push:
 
-Cả hai dùng phiên đăng nhập GitHub CLI đã lưu. Không chứa token trong script và
-không hỏi đăng nhập trong lúc chạy. Nếu quyền đã lưu hết hạn, lệnh báo lỗi rõ ràng;
-không thể bỏ cơ chế xác thực của GitHub.
+```bash
+pushgama --check
+```
 
-`pushgama --check` chuẩn bị merge và dry-run push trong thư mục tạm. Nó không push,
-không commit ở source và không cập nhật báo cáo production. Xung đột Git, main được
-bảo vệ hoặc source chưa đăng ký/dirty khiến lệnh dừng; không force-push. Lệnh chỉ
-chạy khi bạn gọi, chưa cài lịch tự push định kỳ.
+Lệnh chụp source vào checkout tạm, tạo commit mới và push thường lên
+<https://github.com/tinnt-310/Gama/tree/main>. Những file đã xóa ở local cũng được
+xóa khỏi bản xuất bản. Lịch sử main được giữ, không force push. Nếu main thay đổi
+đồng thời hoặc quyền GitHub không cho phép, lệnh báo lỗi; không ghi đè lịch sử.
 
-Receipt sau push thành công nằm ở
-`outputs/gama_ranr/github_sync/last_gama_push.json`, gồm SHA trước/sau, danh sách
-thay đổi và số file đã xác minh. Có thay đổi sẽ báo `SYNC COMPLETE`; nếu nội dung
-đã đồng bộ thì báo `ALREADY SYNCHRONIZED`, không tạo commit rỗng. Kiểm tra đúng
-nhánh tại <https://github.com/tinnt-310/Gama/tree/main>, hoặc mở URL chứa SHA được
-in sau lệnh để tránh xem nhầm nhánh/cached page. Trạng thái GitHub là snapshot
-tại lần push, không thay monitor live hoặc scientific acceptance trên HPC.
+Source đang mở trong GAMA, HEAD, staging và job đang chạy không bị thay đổi.
+Commit mới nằm trong checkout xuất bản riêng, nên `git log` tại project đang chạy
+vẫn có thể hiện base commit cũ; xem SHA xuất bản được in cuối lệnh hoặc receipt.
+
+File mới tuân theo `.gitignore`. Ngoài ra luôn loại dataset, output, cache, môi
+trường Python, trace/log, metadata riêng tư (`.aws`, `.ssh`, `.codex`, `.agents`),
+file từ 100 MiB, `*.egg-info`, build/dist và các thư mục kết quả monitor/replay.
+Các loại này vẫn bị loại nếu lỡ tracked. GIS input trong `includes/`, cấu hình,
+mã Python/GAML, test, hướng dẫn và mã mới trong `operations/` được giữ.
+Symlink ra ngoài project bị từ chối; symlink `models/outputs` chỉ lưu đường dẫn,
+không tải dữ liệu ở đích. Không xóa dữ liệu local, không tải môi trường máy lên.
+
+Sau push, lệnh đọc ref main, fetch từ GitHub rồi đối chiếu toàn bộ file, quyền
+file và manifest với bản chụp. Nếu source thay đổi giữa chừng, lệnh báo lỗi và
+cần chạy lại để lấy bản ổn định mới nhất. Không chỉ dựa vào `Everything up-to-date`.
+
+Bốn file quản lý xuất bản được sinh tự động: `GAMA_STATUS.md`,
+`docs/PUSHGAMA.md`, `docs/work_status/snapshot.json`,
+`docs/work_status/source_manifest.json`. Các file project còn lại được đồng bộ
+đúng nội dung snapshot, kể cả README. Không tự chuyển source mới thành scientific
+PASS, calibration/MODEL acceptance hay official training acceptance.
+
+Receipt: `/home/tinnt/Vinuni/outputs/gama_ranr/github_sync/last_gama_push.json`.
+Có thay đổi sẽ báo `SYNC COMPLETE`; đã giống nhau sẽ báo `ALREADY SYNCHRONIZED`
+và không tạo commit rỗng. Receipt ghi source folder, base commit, SHA local xuất
+bản, SHA main, danh sách thay đổi và số file đã xác minh.
+
+`/home/tinnt/.local/bin/pushgama` liên kết tới `/home/tinnt/Vinuni/pushgama`;
+`/home/tinnt/Vinuni/push-gama.sh` cũng gọi cùng lệnh này. Chế độ cũ chỉ xuất bản
+source đã commit và đăng ký vẫn có thể gọi rõ bằng `pushgama --registered`.
+Không kết hợp `--registered` với `--source`.
+
+Lệnh `pushvinuni` riêng dùng để lưu các script/báo cáo RANR được chọn lên
+repository Vinuni, giữ thay đổi ROS ngoài phạm vi. Cả hai sử dụng đăng nhập
+GitHub CLI đã lưu, không ghi token trong script và không tự chạy định kỳ.
