@@ -42,7 +42,8 @@ def test_invalid_source_hash_cannot_install(tmp_path):
 
 def test_private_launch_replaces_only_stock_kernel_registration():
     other='other.bundle,1.0,plugins/a.jar,4,false'
-    info=other+'\nevstation.ranrkernel,1.0.0,file:/stock.jar,4,false\n'
+    info=other+'\norg.eclipse.equinox.p2.reconciler.dropins,1.0,plugins/reconciler.jar,5,true\nevstation.ranrkernel,1.0.0,file:/stock.jar,4,false\n'
     bound=bind_private_bundle(info,'/research/kernel.jar')
     assert bound.count('evstation.ranrkernel,')==1 and '/stock.jar' not in bound
     assert other in bound and 'file:/research/kernel.jar' in bound
+    assert 'org.eclipse.equinox.p2.reconciler.dropins,' not in bound
