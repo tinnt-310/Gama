@@ -31,7 +31,7 @@ global {
         list<int> station_design <- [];
         loop sid from:probe_station_begin to:probe_station_end { station_design << sid; }
         list<int> probe_design <- [];
-        loop probe_index from:probe_begin to:probe_end { probe_design << probe_index; }
+        loop index from:probe_begin to:probe_end { probe_design << index; }
         string rows <- "method,station,probe,mean,p95,externality,queue_calls\n";
         loop method over: ["RANR-AW","No-P2P","No-Prediction"] {
             ranr_method <- method;

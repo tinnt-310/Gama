@@ -1,8 +1,8 @@
 model ranr_chunk_native_aggregation
-import "../../models/ranr/Policy.gaml"
+import "/home/tinnt/Gama_Workspace/Nha Trang CSs planning/models/ranr/Policy.gaml"
 global {
     geometry shape <- rectangle(100,100);
-    string ranr_project_prefix <- "../../";
+    string ranr_project_prefix <- "/home/tinnt/Gama_Workspace/Nha Trang CSs planning/";
     string aggregate_input <- "";
     string aggregate_output <- "";
     init {

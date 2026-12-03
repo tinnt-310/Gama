@@ -1,0 +1,18 @@
+{
+  "source_unchanged": true,
+  "results": [
+    {
+      "mode": "fixed_station",
+      "passed": true,
+      "H_min": 2.27777778,
+      "expected_H_min": 2.2777777777777777
+    },
+    {
+      "mode": "mobile_robot",
+      "passed": true,
+      "H_min": 3.3777777700000007,
+      "expected_H_min": 3.3777777777777764
+    }
+  ],
+  "scientific_acceptance": false
+}

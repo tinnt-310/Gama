@@ -1,0 +1,31 @@
+{
+  "kind": "optional_wall_deadline_verification",
+  "observed_at": "2026-12-01T20:47:39.203252+07:00",
+  "execution_commit": "13a7513285f23fd4839e9ca123c15e7f539cabae",
+  "active_python_tests_passed": 403,
+  "test_log": {
+    "path": "/home/tinnt/Vinuni/research/ranr-vinfast-fullpilot-recovery/ACTIVE_PYTHON_TESTS.log",
+    "sha256": "fb8563f740a070cb26d2b8ef495a55155431db40d2dfed0f49a882a9ed4d9c2c"
+  },
+  "timeout_phase_tests_passed": 17,
+  "timeout_phase_log": {
+    "path": "/home/tinnt/Vinuni/research/ranr-vinfast-fullpilot-recovery/TIMEOUT_PHASE_TESTS.log",
+    "sha256": "fd7437788317a65349dd45638b6c12ee94e33a151ed6fa39d0995986098d68df"
+  },
+  "semantics": "None explicitly removes internal native/XML wall deadline; supplied wall budgets, resource controls and finite configured timeouts remain effective. Default21600seconds unchanged.",
+  "negative_evidence": {
+    "unexecuted_compile_None_typeerror": {
+      "path": "/home/tinnt/Vinuni/research/ranr-vinfast-fullpilot/UNEXECUTED_REJECTION.json",
+      "sha256": "1eb92566dd8f5f1cdb90777256efb8f776fcb4de796848eaa6b17dc75f6c2c3d"
+    },
+    "two_minute_incomplete_drain": {
+      "path": "/home/tinnt/Vinuni/research/ranr-vinfast-fullpilot-recovery/RAW_PREFIX_REVIEW.json",
+      "sha256": "67e5ec953a3278bbe633dd4eef88d5c8a050289f936ecb12e2d9a5ce0f310a76"
+    }
+  },
+  "actual_native_none_timeout": "Both361min full resident fleet episodes complete with strict physical/fitness validity; original analyzer failures separately recovered without reruns.",
+  "calibration_acceptance": false,
+  "predictive_validity": false,
+  "MODEL": false,
+  "official_training": false
+}

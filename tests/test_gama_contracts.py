@@ -88,7 +88,6 @@ class ExecutionContracts(unittest.TestCase):
         from ranr.gama.contracts import validate_configuration
         c=asdict(RunConfig(development=True,case="combined"))
         actual=dict(c,initial_private_cars=c["background_cars"],initial_private_evs=c["private_evs"],initial_electric_taxis=c["electric_taxis"],scenarios=c["samples"],compliance=.2,delay_minutes=5.,packet_loss=.1)
-        actual["recommendation_method"] = RunConfig(**c).effective_recommendation_method
         self.assertTrue(validate_configuration(actual,c))
         actual["temperature"]=.5
         with self.assertRaisesRegex(ValueError,"temperature"):validate_configuration(actual,c)

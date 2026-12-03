@@ -148,8 +148,6 @@ def select_collections(root: Path = GUI_ROOT, runs=None, compatibility=None):
                     reason = "not_calibration"
             except (ValueError, TypeError) as error:
                 reason = "incompatible_config: " + str(error)
-        if record.get('schema_version')=='ranr-session-v1' and not record.get('protocol_eligible'):
-            reason = 'experimental_collection_not_registered_train_protocol'
         if reason:
             skipped.append({"run": str(folder), "reason": reason})
             if explicit: raise ValueError(f"Explicit Collect rejected: {folder}: {reason}")

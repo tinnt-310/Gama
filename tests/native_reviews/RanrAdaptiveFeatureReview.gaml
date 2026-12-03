@@ -14,8 +14,7 @@ global {
         create ranr_station_agent { ranr_sid <- 0; }
         list<list<float>> states <- [];
         loop mode from:0 to:4 {
-            ranr_station_agent[0].ranr_local_requests <- [];
-            if mode=2 { ranr_station_agent[0].ranr_local_requests <- [99.0,99.1,99.2,99.3,99.4,99.5,99.6,99.7]; }
+            ranr_station_agent[0].ranr_local_requests <- mode=2 ? [99.0,99.1,99.2,99.3,99.4,99.5,99.6,99.7] : [];
             ranr_station_agent[0].ranr_request_cache <- [];
             ranr_station_agent[0].ranr_local_exposure <- [];
             ranr_scenario_cache <- [];

@@ -43,11 +43,6 @@ global {
             ranr_terminal_events << ["request_id"::ev.request_id,"key"::ev.ranr_demand_key,"at"::event_at,
             "status"::(event_type="service_completed" ? "completed" : event_type),"energy"::ev.delivered_energy,"waiting"::ev.waiting_time,"travel"::ev.ranr_travel_min,"charging"::ev.ranr_charge_elapsed];
         }
-        if terminal and event_type="service_completed" {
-            ranr_dashboard_completed <- ranr_dashboard_completed+1;
-            ranr_dashboard_wait_sum <- ranr_dashboard_wait_sum+ev.waiting_time;
-            ranr_dashboard_service_sum <- ranr_dashboard_service_sum+ev.ranr_charge_elapsed;
-        }
         session_events << ["request_id"::ev.request_id,"token"::ev.ranr_token,"leg"::ev.ranr_leg,"event"::event_type,"time_min"::event_at,"energy_kwh"::ev.delivered_energy,"waiting_min"::ev.waiting_time,"travel_m"::ev.total_distance,
             "station_sid"::(ev.current_station=nil ? -1 : ev.current_station.ranr_sid),"port_id"::ev.ranr_port_id,"vehicle_id"::ev.mobility_id,"capacity"::ev.battery_capacity_kwh,"soc"::ev.battery_level,"target_soc"::ev.soc_session_target,"intent_id"::recorded_intent,"port_kw"::float(ev.charge_port_rate),"ev_limit_kw"::ev.ranr_max_kw];
     }
@@ -70,15 +65,15 @@ species charging_station parent:ranr_station_agent {
         list<map<string,unknown>> robots <- robot_state["robots"];
         if empty(robot_visuals) {
             loop i from:0 to:length(robots)-1 {
-                create mobile_robot_visual with:[location::location,owner_station::self,robot_id::i] { myself.robot_visuals << self; }
+                create mobile_robot_visual with:[owner_station::self,robot_id::i] { myself.robot_visuals << self; }
             }
             loop i from:0 to:int(robot_config["parking"])-1 {
                 int cols <- int(robot_config["layout_columns"]);
                 point local <- {float(robot_config["bay_origin_x_m"])+(i mod cols)*float(robot_config["bay_spacing_m"]),float(robot_config["bay_origin_y_m"])+floor(i/cols)*float(robot_config["bay_spacing_m"])};
-                create robot_parking_visual with:[location::location+local,owner_station::self,bay_id::i,local_position::local] { myself.parking_visuals << self; }
+                create robot_parking_visual with:[owner_station::self,bay_id::i,local_position::local] { myself.parking_visuals << self; }
             }
             loop i from:0 to:int(robot_config["docks"])-1 {
-                create robot_dock_visual with:[location::location,owner_station::self,dock_id::i,local_position::{i*float(robot_config["dock_spacing_m"]),0}];
+                create robot_dock_visual with:[owner_station::self,dock_id::i,local_position::{i*float(robot_config["dock_spacing_m"]),0}];
             }
         }
         loop visual over:robot_visuals {
@@ -99,21 +94,13 @@ species charging_station parent:ranr_station_agent {
         map<string,unknown> profile <- profiles[string(assigned["profile"])];
         loop key over:profile.keys { robot_config[key] <- profile[key]; }
         robot_config["grid_limit_kw"] <- assigned["grid_limit_kw"];
-        robot_config["capacity_kwh"] <- ranr_robot_capacity_kwh;
-        robot_config["ev_power_kw"] <- ranr_robot_ev_power_kw;
-        robot_config["dock_power_kw"] <- ranr_robot_dock_power_kw;
-        robot_config["speed_mps"] <- ranr_robot_speed_mps;
-        robot_config["initial_soc"] <- ranr_robot_initial_soc;
-        robot_config["reserve_soc"] <- ranr_robot_reserve_soc;
-        robot_config["recharge_target_soc"] <- ranr_robot_recharge_target_soc;
-
         robot_config["metric_from_seconds"] <- ranr_warmup*60.0; robot_config["metric_until_seconds"] <- (ranr_warmup+ranr_measure)*60.0;
         robot_state <- ranr_kernel_robot(["action"::"initialize","config"::robot_config,"at"::0.0]);
         do ranr_robot_visualize;
     }
     int ranr_robot_event_sequence <- 0;
     action ranr_record_robot_events {
-        if !ranr_trace and !ranr_calibrating { return nil; }
+        if !ranr_calibrating { return nil; }
         list<map<string,unknown>> transitions <- robot_state["events"];
         loop transition over:transitions {
             map<string,unknown> data <- world.ranr_record(transition);
@@ -321,7 +308,7 @@ species charging_station parent:ranr_station_agent {
             do occupy_port(rate);
             charging_vehicles << ev;
             vehicle_charged <- vehicle_charged + 1;
-            ev.charge_port_rate <- float(rate);
+            ev.charge_port_rate <- rate;
             ev.charge_rate <- min(rate*ranr_capacity_factor,ev.ranr_max_kw);
             ev.is_charging <- true;
             ev.session_state <- "charging";
@@ -852,8 +839,8 @@ species mobile_robot_visual {
     float soc <- 1.0;
     aspect overview {
         point p <- owner_station.robot_diagram_point(local_position.x,local_position.y);
-        draw circle(world.shape.width*0.0015) at:p color:(operating_state="CHARGING_EV" ? #green : (operating_state="RECHARGING" ? #orange : (operating_state="MOVING_TO_EV" ? #blue : (operating_state="MOVING_TO_DOCK" ? #purple : (operating_state="WAITING_FOR_DOCK" ? #red : #gray)))));
-        if ranr_show_labels { draw string(robot_id)+":"+string(int(soc*100.0))+"%" at:p color:#black size:8; }
+        draw circle(world.shape.width*0.0015) at:p color:(operating_state="CHARGING_EV" ? #green : (operating_state="RECHARGING" ? #orange : #blue));
+        draw string(robot_id)+":"+string(int(soc*100.0))+"%" at:p color:#black size:8;
     }
 }
 species robot_parking_visual {

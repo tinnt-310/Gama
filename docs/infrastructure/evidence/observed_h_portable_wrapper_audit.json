@@ -1,0 +1,10 @@
+{
+  "kind": "PORTABLE_VERIFIER_ENGINEERING_AUDIT",
+  "fixture_bytes_identical_to_native_producer": true,
+  "execution_and_analysis_body_identical": true,
+  "portable_script_sha256": "a61817da1228eb43d0ad8b5c1ca00a1f0c4fe751699eb56505139f30af136cc3",
+  "original_producer_commit": "efd335d18d27b4148e0e37d309f03669b7434665",
+  "native_episodes_rerun": false,
+  "scope": "CLI packaging and exact fixture/function-body comparison; copied receipts retain their genuine original source identity.",
+  "scientific_acceptance": false
+}

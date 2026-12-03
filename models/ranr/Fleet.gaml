@@ -57,8 +57,37 @@ global {
     string ranr_activity_buffer <- "";
     string ranr_intent_buffer <- "";
 
-    action ranr_prepare_collection { ranr_calibrating <- true; }
-    action ranr_build_gui_calibration { ranr_collection_status <- ranr_gui_bridge(ranr_managed_session ? "session_build" : "build"); write ranr_collection_status; }
+    action ranr_prepare_collection {
+        assert ranr_collection_seed in [800001,800002,800003];
+        map<string,unknown> config <- json_file(ranr_project_prefix+"configs/gama/calibration.json").contents;
+        seed <- float(ranr_collection_seed);
+        ranr_method <- "RANR-AW"; ranr_case <- "normal";
+        ranr_development <- true; ranr_calibrating <- true; ranr_trace <- true;
+        ranr_collection_policy <- "collection_policy" in config.keys ? string(config["collection_policy"]) : "legacy_randomized";
+        ranr_road_direction_policy <- "road_direction_policy" in config.keys ? string(config["road_direction_policy"]) : "osm_oneway";
+        ranr_gui_preview <- false; ranr_parameter_file <- ""; ranr_calibration_file <- "";
+        cars <- int(config["background_cars"]); privates <- int(config["private_evs"]); taxis <- int(config["electric_taxis"]);
+        ranr_warmup <- float(config["warmup_minutes"]); ranr_measure <- float(config["measure_minutes"]); ranr_deadline <- float(config["deadline_minutes"]);
+        step <- float(config["step_seconds"]); initial_hour <- float(config["initial_hour"]); schedule_start_hour <- initial_hour;
+        ranr_coupled_physics <- bool(config["coupled_physics"]);
+        ranr_physical_substep <- float(config["physical_substep_seconds"]);
+        ranr_prediction_physical_clock <- bool(config["prediction_physical_clock"]);
+        charge_efficiency <- float(ranr_environment["charge_efficiency"]);
+        ranr_samples <- int(config["samples"]);
+        have_rush <- bool(config["rush_enabled"]); rush_extra_percent <- float(config["rush_extra_percent"]);
+        ranr_ev_speed <- float(config["ev_speed_kmh"]); ranr_car_speed <- float(config["car_speed_kmh"]);
+        ranr_true_compliance <- float(config["compliance"]); ranr_true_defer <- float(config["defer_probability"]);
+        ranr_temperature <- float(config["temperature"]); ranr_broadcast_period <- float(config["p2p_interval"]); ranr_min_send <- float(config["min_send_seconds"])/60.0;
+        ranr_delay <- float(config["delay_minutes"]); ranr_loss <- float(config["packet_loss"]); ranr_duplicate_probability <- float(config["duplicate_probability"]);
+        ranr_partition_begin <- float(config["partition_begin"]); ranr_partition_end <- float(config["partition_end"]);
+        ranr_behavior_case <- string(config["behavior_case"]); ranr_stabilization <- string(config["stabilization"]);
+        ranr_true_decline <- float(config["decline_probability"]); ranr_abandon_after <- float(config["abandon_after_minutes"]);
+        ranr_station_events_file <- string(config["station_events"]);
+        ranr_run_id <- "collect_"+string(ranr_collection_seed)+"_"+string(machine_time);
+        file folder <- new_folder(ranr_project_prefix+"outputs/gama_ranr/gui_calibration/"+charging_system_mode+"/runs/"+ranr_run_id); ranr_output <- folder.path;
+        ranr_collection_status <- ranr_gui_bridge("prepare");
+    }
+    action ranr_build_gui_calibration { ranr_collection_status <- ranr_gui_bridge("build"); write ranr_collection_status; }
     action ranr_fleet_initialized {}
     action ranr_validate_gateways {
         // Explicit development study boundary: station-centred core and outer directional
@@ -116,18 +145,12 @@ global {
         int bin <- ranr_categorical(probabilities,ranr_uniform(714,stable_id,0));
         float threshold <- intervals[bin][0]+(intervals[bin][1]-intervals[bin][0])*ranr_uniform(715,stable_id,0);
         float preferred <- ranr_personal_draw(list<float>(ranr_environment[kind="taxi" ? "taxi_target_soc_values" : "private_target_soc_values"]),list<float>(ranr_environment[kind="taxi" ? "taxi_target_probabilities" : "private_target_probabilities"]),stable_id,716);
-        if ranr_charging_trigger_soc>=0.0 { threshold <- ranr_charging_trigger_soc; }
-        if ranr_charging_target_soc>=0.0 { preferred <- ranr_charging_target_soc; }
         assert ranr_safety_soc<threshold and threshold<preferred and preferred<=100.0;
         return ["id"::stable_id,"kind"::kind,"initial_soc"::soc,"max_kw"::max_kw,"battery_capacity_kwh"::technical["battery_capacity_kwh"],"consumption_kwh_km"::technical["consumption_kwh_km"],"vehicle_model"::technical["vehicle_model"],"charging_efficiency"::0.9,"soc_request_threshold"::threshold,"soc_preferred_target"::preferred];
     }
     action ranr_configure_vehicle(vehicle v,int stable_id,string kind,bool inbound) {
         ranr_fleet_generation <- ranr_fleet_generation+1;
         v.mobility_id <- stable_id; v.ranr_vehicle_kind <- kind; v.ranr_inbound <- inbound;
-        // Preserve the selected Uniform(4 m,5 m) distribution with a stable
-        // vehicle identity. Default agent initialization uses the global stream,
-        // whose position differs after GUI Reload and visual-agent creation.
-        if kind="car" { car(v).vehicle_length <- 4.0+ranr_uniform(717,stable_id,0); }
         v.is_work_car <- !inbound and kind!="taxi" and ranr_uniform(711,stable_id,0)>=0.3;
         v.is_entertainment_car <- !inbound and kind!="taxi" and !v.is_work_car;
         v.day_start <- 5.0+2.0*ranr_uniform(710,stable_id,0);
@@ -267,7 +290,7 @@ global {
         save "at,vehicle_id,kind,inbound,state,session,soc,total_metres,total_charged_kwh,intent_id,threshold,target,activity,passenger,x,y\n" to:ranr_output+"/vehicles.csv" format:"text";
         save "at,vehicle_id,event,activity,sequence,x,y,soc\n" to:ranr_output+"/activity_events.csv" format:"text";
         save "at,intent_id,vehicle_id,event,reason,attempt\n" to:ranr_output+"/intent_events.csv" format:"text";
-        save (ranr_city_vehicles collect ["id"::each.mobility_id,"kind"::each.ranr_vehicle_kind,"vehicle_length_m"::each.vehicle_length,"initial_speed_mps"::each.speed,"soc"::(each.is_ev ? elecar(each).battery_level : -1.0),"x"::each.location.x,"y"::each.location.y,
+        save (ranr_city_vehicles collect ["id"::each.mobility_id,"kind"::each.ranr_vehicle_kind,"soc"::(each.is_ev ? elecar(each).battery_level : -1.0),"x"::each.location.x,"y"::each.location.y,
             "battery_capacity_kwh"::(each.is_ev ? elecar(each).battery_capacity_kwh : 0.0),"vehicle_model"::(each.is_ev ? elecar(each).vehicle_model : "conventional"),"soc_request_threshold"::(each.is_ev ? elecar(each).soc_request_threshold : -1.0),"soc_preferred_target"::(each.is_ev ? elecar(each).soc_preferred_target : -1.0)]) to:ranr_output+"/initial_fleet.json" format:"json";
         ranr_fleet_ready <- true;
         do ranr_fleet_initialized;

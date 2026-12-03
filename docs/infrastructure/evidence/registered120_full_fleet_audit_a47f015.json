@@ -1,0 +1,58 @@
+{
+  "kind": "registered120_full_fleet_physical_audit",
+  "passed": true,
+  "results": [
+    {
+      "mode": "fixed_station",
+      "snapshot_sha256": "6226f00f3457606c2e8c2fa44dc17947e138aaf580a92565261e144cb8ebd1e5",
+      "max_energy_residual_kwh": 5.647401352115722e-09,
+      "models": {
+        "VF 3": 619,
+        "VF 6": 121,
+        "VF 5": 180,
+        "VF 8": 80,
+        "Limo Green": 404,
+        "Herio Green": 229,
+        "Minio Green": 67
+      },
+      "moving_by_category": {
+        "car": 2969,
+        "private": 977,
+        "taxi": 671
+      },
+      "drive_calls": 558187
+    },
+    {
+      "mode": "mobile_robot",
+      "snapshot_sha256": "6226f00f3457606c2e8c2fa44dc17947e138aaf580a92565261e144cb8ebd1e5",
+      "max_energy_residual_kwh": 5.647401352115722e-09,
+      "models": {
+        "VF 3": 619,
+        "VF 6": 121,
+        "VF 5": 180,
+        "VF 8": 80,
+        "Limo Green": 404,
+        "Herio Green": 229,
+        "Minio Green": 67
+      },
+      "moving_by_category": {
+        "car": 2969,
+        "private": 977,
+        "taxi": 671
+      },
+      "drive_calls": 558187
+    }
+  ],
+  "trajectory_prefix": {
+    "sha256": "63f30f696a19243fd25e7ded033410f5e266d510ff2aca5b3fce77a5a19aecf1",
+    "rows": 568700
+  },
+  "rng_prefix": {
+    "sha256": "b84c2ca360c92a763a3260ed04e4a0c3371b45e8bbb8866acfb3e80faeab7d57",
+    "rows": 121
+  },
+  "parent_receipt_sha256": "a5ad39d1740dc886f449cb3dca23b482465095e8417ef303b25eacc4f1691cec",
+  "source_unchanged": true,
+  "scientific_acceptance": false,
+  "protocol_deviation": "Parent finalStep=4 continues after GUI pause. Exact original 120 s snapshots and prefixes were captured; surplus parent execution is retained and excluded from this audit."
+}

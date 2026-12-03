@@ -80,8 +80,6 @@ class GuiCollection(unittest.TestCase):
             initial_private_evs=config["private_evs"],
             initial_electric_taxis=config["electric_taxis"],
         )
-        actual.update(decision_clock="world_tick",p2p_clock="world_tick_epoch",event_clock="physical_boundary" if config["coupled_physics"] else "world_tick")
-        actual["recommendation_method"] = RunConfig(**config).effective_recommendation_method
         write_json(self.folder / "configuration.json", actual)
         write_json(
             self.folder / "completion.json",

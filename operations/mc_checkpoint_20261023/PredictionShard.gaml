@@ -1,10 +1,10 @@
 model ranr_prediction_benchmark_sharded
-import "../../models/ranr/Policy.gaml"
+import "/home/tinnt/Gama_Workspace/Nha Trang CSs planning/models/ranr/Policy.gaml"
 global {
     geometry shape <- rectangle(100,100);
     string probe_output <- "../../outputs/gama_ranr/probes.csv";
     bool ranr_reuse_scenarios <- false;
-    string ranr_project_prefix <- "../../";
+    string ranr_project_prefix <- "/home/tinnt/Gama_Workspace/Nha Trang CSs planning/";
     string selected_method <- "";
     int selected_station <- -1;
     int selected_probe <- -1;

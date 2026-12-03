@@ -1,13 +1,12 @@
 """Bounded native work, ordered aggregation, and one output owner per run."""
 from concurrent.futures import ThreadPoolExecutor, wait, FIRST_COMPLETED
 from contextlib import contextmanager
+import fcntl
 from pathlib import Path
 
 
 @contextmanager
 def output_lock(folder):
-    import fcntl
-
     folder=Path(folder)
     folder.parent.mkdir(parents=True,exist_ok=True)
     with (folder.parent/('.'+folder.name+'.lock')).open('a') as stream:

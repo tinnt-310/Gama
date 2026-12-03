@@ -1,10 +1,43 @@
 {
-  "schema": "gama-working-folder-publication-v1",
-  "publication_scope": "whole_working_folder",
-  "source_checkout": "/home/tinnt/Gama_Workspace/Nha Trang CSs planning",
-  "source_base_commit": "57b25929289fa3380ae03f337e7f2c8d0454e503",
-  "source_content_tree": "e7bf270b6600f7298ad0a4c72bed813e494908c8",
-  "source_files": 552,
-  "scientific_acceptance": false,
-  "note": "Includes modified and untracked project files; publication is not scientific acceptance."
+  "execution_source_commit": "5da9a47de3433ef49464b34d13896cf6b8a635ea",
+  "source_branch": "fix/rng-statistics-20261027",
+  "registration_sha256": "a9a4f8e6efa4693695e1428a78ae2840241adab9bf07a5d2b75435604af31c31",
+  "calibration_sha256": "c7056b7177116b4a21203f6fb401d893187c85efeb64df31a2aabc121d82d878",
+  "controller_state": {
+    "stage": "fail_stop",
+    "updated_at": 1793302935.6935327,
+    "pid": 3049795,
+    "status": "failed",
+    "training_ready": false,
+    "official_training": "BLOCKED",
+    "completed": {},
+    "reason": "Predecessor failure requires diagnosis; no blind retry: accuracy failed; see /home/tinnt/Vinuni/outputs/gama_ranr/work_end_to_end/heap8_revalidation_20261027/accuracy.log",
+    "automatic_retry": false
+  },
+  "predecessor_state": {
+    "stage": "fail_stop",
+    "updated_at": 1793302928.3482854,
+    "pid": 2275974,
+    "status": "failed",
+    "training_ready": false,
+    "official_training": "BLOCKED",
+    "completed": {
+      "runtime_preflight": {
+        "finished_at": 1793089639.1278317,
+        "evidence": [
+          {
+            "path": "/home/tinnt/Vinuni/outputs/gama_ranr/work_end_to_end/heap8_revalidation_20261027/runtime_preflight/acceptance.json",
+            "sha256": "91f0a71be04975a6325e6dee23fb45d4abda6c62af78bfaac414633788e0831c"
+          }
+        ]
+      }
+    },
+    "reason": "accuracy failed; see /home/tinnt/Vinuni/outputs/gama_ranr/work_end_to_end/heap8_revalidation_20261027/accuracy.log",
+    "active_child_pid": 2292657,
+    "active_stage_wall_seconds": 213259.06564830005,
+    "automatic_retry": false
+  },
+  "official_consumed_seconds": 0,
+  "held_out_720": false,
+  "note": "Publication merges and documentation commits do not change the frozen HPC execution source."
 }

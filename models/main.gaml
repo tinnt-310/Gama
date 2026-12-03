@@ -77,14 +77,21 @@ global {
     init {
         float gis_started <- machine_time;
         if ranr_enabled {
-            if ranr_recommendation_method in ["RANR-AW","No-P2P","No-Prediction","Fixed-Weights"] { ranr_method <- ranr_recommendation_method; }
-            if ranr_calibrating and ranr_effective_method in ["Shortest Path","Original/Legacy"] { ranr_collection_policy <- ranr_effective_method="Shortest Path" ? "shortest_path" : "legacy_randomized"; }
-            if ranr_managed_session {
-                do ranr_prepare_session;
-                if !("SESSION REGISTERED" in ranr_session_status) { do ranr_abort(ranr_session_status); return nil; }
-            }
-            // Same native RNG initialization for every frontend; rendering never reseeds it.
+            if ranr_collect_gui { do ranr_prepare_collection; if !("COLLECTION REGISTERED" in ranr_collection_status) { do ranr_abort(ranr_collection_status); return nil; } }
+            // Seed the native generator once before creating agents.
             mobility_master_seed <- float(seed); rng <- "mersenne"; seed <- mobility_master_seed;
+            // GUI starts with a visible, explicitly labelled preview if no
+            // trained model exists. Headless disables this option explicitly.
+            if ranr_gui_preview and (ranr_run_id="gui" or "gui_" in ranr_run_id) {
+                ranr_render <- true;
+                string published <- "../outputs/gama_ranr/models/"+charging_system_mode+"/"+ranr_method+"/parameters.json";
+                if ranr_parameter_file="" and !file_exists(published) {
+                    ranr_development <- true; ranr_gui_preview_active <- true;
+                    // Preserve the original private-car and EV fleet and GUI settings.
+                    // Preview never alters fleet, demand, samples or clock time.
+                    write "RANR GUI PREVIEW: untrained development weights; not a research evaluation";
+                }
+            }
             do ranr_load_candidate;
             if !ranr_candidate_loaded { do ranr_abort(ranr_error); return nil; }
             if ranr_run_id="gui" { ranr_run_id <- "gui_"+string(machine_time)+"_"+string(int(seed)); ranr_output <- ranr_output+"/"+ranr_run_id; }
@@ -383,110 +390,71 @@ global {
 }
 
 experiment "Run me" type: gui{
-    parameter "Managed session metadata (restart required)" category:"Data Collection" var:ranr_managed_session <- true read_only:true;
-    parameter "Simulation seed (restart required)" category:"Simulation" var:seed <- 42.0 min:0.0;
-    parameter "World timestep seconds (restart required)" category:"Simulation" var:step among:[1.0,5.0,10.0,30.0,60.0];
-    parameter "Coupled physical clock (restart required)" category:"Simulation" var:ranr_coupled_physics <- true;
-    parameter "Physical substep seconds (restart required)" category:"Simulation" var:ranr_physical_substep min:0.01 max:1.0 slider:false;
-    parameter "Prediction physical clock (restart required)" category:"Simulation" var:ranr_prediction_physical_clock <- true;
-    parameter "Warm-up minutes (restart required)" category:"Simulation" var:ranr_warmup min:0.0;
-    parameter "Measurement minutes (restart required)" category:"Simulation" var:ranr_measure min:0.01;
-    parameter "Drain minutes (restart required)" category:"Simulation" var:ranr_deadline min:0.01;
-    parameter "Start hour (restart required)" category:"Simulation" var:initial_hour min:0.0 max:23.99 slider:false;
-    parameter "Conventional vehicles (restart required)" category:"Population" var:cars min:0 max:10000 slider:false;
-    parameter "Private electric vehicles (restart required)" category:"Population" var:privates min:0 max:10000 slider:false;
-    parameter "Electric taxis (restart required)" category:"Population" var:taxis min:0 max:10000 slider:false;
-    parameter "Rush activity (restart required)" category:"Population" var:have_rush;
-    parameter "Rush extra percent (restart required)" category:"Population" var:rush_extra_percent min:0.0 max:30.0 slider:false;
-    parameter "Charging System (restart required)" category:"Energy" var:charging_system_mode among:["fixed_station","mobile_robot"];
-    parameter "Charging trigger SOC % (-1 uses driver distribution; restart required)" category:"Energy" var:ranr_charging_trigger_soc min:-1.0 max:99.0 slider:false;
-    parameter "Target SOC % (-1 uses driver distribution; restart required)" category:"Energy" var:ranr_charging_target_soc min:-1.0 max:100.0 slider:false;
-    parameter "Station type registry JSON absolute path (empty = selected design; restart required)" category:"Robot" var:ranr_robot_registry_file read_only:(charging_system_mode!="mobile_robot");
-    parameter "Robot battery kWh (restart required)" category:"Robot" var:ranr_robot_capacity_kwh min:1.0 read_only:(charging_system_mode!="mobile_robot");
-    parameter "Robot EV output kW (restart required)" category:"Robot" var:ranr_robot_ev_power_kw min:0.1 read_only:(charging_system_mode!="mobile_robot");
-    parameter "Dock input kW (restart required)" category:"Robot" var:ranr_robot_dock_power_kw min:0.1 read_only:(charging_system_mode!="mobile_robot");
-    parameter "Robot speed m/s (restart required)" category:"Robot" var:ranr_robot_speed_mps min:0.01 read_only:(charging_system_mode!="mobile_robot");
-    parameter "Initial robot SOC fraction (restart required)" category:"Robot" var:ranr_robot_initial_soc min:0.01 max:1.0 read_only:(charging_system_mode!="mobile_robot") slider:false;
-    parameter "Reserve robot SOC fraction (restart required)" category:"Robot" var:ranr_robot_reserve_soc min:0.0 max:0.99 read_only:(charging_system_mode!="mobile_robot") slider:false;
-    parameter "Recharge target SOC fraction (restart required)" category:"Robot" var:ranr_robot_recharge_target_soc min:0.01 max:1.0 read_only:(charging_system_mode!="mobile_robot") slider:false;
-    parameter "Recommendation Method (restart required)" category:"Recommendation" var:ranr_recommendation_method <- "Shortest Path" among:["Original/Legacy","Shortest Path","RANR-AW","No-P2P","No-Prediction","Fixed-Weights"];
-    parameter "Research method binding (restart required)" category:"Recommendation" var:ranr_method among:["RANR-AW","No-P2P","No-Prediction","Fixed-Weights"] read_only:true;
-    parameter "Development weights explicitly allowed (restart required)" category:"Recommendation" var:ranr_development;
-    parameter "Trained parameters file (restart required)" category:"Recommendation" var:ranr_parameter_file;
-    parameter "Train calibration file (restart required)" category:"Recommendation" var:ranr_calibration_file;
-    parameter "Scenario (restart required)" category:"Recommendation" var:ranr_case among:["normal","high","burst","low_compliance","delayed","combined"];
-    parameter "Monte Carlo samples (restart required)" category:"Recommendation" var:ranr_samples min:1;
-    parameter "Driver compliance (restart required)" category:"Recommendation" var:ranr_true_compliance min:0.0 max:1.0 slider:false;
-    parameter "Driver deferral probability (restart required)" category:"Recommendation" var:ranr_true_defer min:0.0 max:1.0 slider:false;
-    parameter "Driver refusal probability (restart required)" category:"Recommendation" var:ranr_true_decline min:0.0 max:1.0 slider:false;
-    parameter "Driver behaviour (restart required)" category:"Recommendation" var:ranr_behavior_case among:["high","moderate","low","contextual","misspecified"];
-    parameter "Queue abandonment minutes (-1 disabled; restart required)" category:"Recommendation" var:ranr_abandon_after;
-    parameter "Recommendation temperature (restart required)" category:"Recommendation" var:ranr_temperature;
-    parameter "P2P heartbeat minutes (restart required)" category:"Communication" var:ranr_broadcast_period;
-    parameter "Minimum P2P send interval minutes (restart required)" category:"Communication" var:ranr_min_send;
-    parameter "Mean P2P delay minutes (restart required)" category:"Communication" var:ranr_delay;
-    parameter "Packet loss probability (restart required)" category:"Communication" var:ranr_loss;
-    parameter "Duplicate packet probability (restart required)" category:"Communication" var:ranr_duplicate_probability;
-    parameter "Partition begin minutes (-1 disabled; restart required)" category:"Communication" var:ranr_partition_begin;
-    parameter "Partition end minutes (-1 disabled; restart required)" category:"Communication" var:ranr_partition_end;
-    parameter "Road direction policy (restart required)" category:"Research" var:ranr_road_direction_policy among:["osm_oneway","legacy_bidirectional"];
-    parameter "Population query cache (experimental; restart required)" category:"Research" var:ranr_agent_query_cache;
-    parameter "Station outage JSON file (restart required)" category:"Research" var:ranr_station_events_file;
-    parameter "Forecast stabilization (restart required)" category:"Research" var:ranr_stabilization among:["off","smoothing","smoothing_hysteresis"];
-    parameter "EV speed km/h (restart required)" category:"Research" var:ranr_ev_speed;
-    parameter "Conventional vehicle speed km/h (restart required)" category:"Research" var:ranr_car_speed;
-    parameter "Record full event trace (restart required)" category:"Data Collection" var:ranr_trace;
-    parameter "Record calibration data (restart required)" category:"Data Collection" var:ranr_calibrating;
-    parameter "Legacy collection policy binding (restart required)" category:"Data Collection" var:ranr_collection_policy among:["legacy_randomized","shortest_path"] read_only:true;
-    parameter "Snapshot interval minutes (restart required)" category:"Data Collection" var:ranr_snapshot_interval_minutes min:(step/60.0) step:(step/60.0);
-    parameter "Output root (restart required)" category:"Data Collection" var:ranr_output_root;
-    parameter "Data split (restart required)" category:"Data Collection" var:ranr_data_split among:["development","train"];
-    // These bindings remain for the common headless API, whose output is already registered.
-    parameter "Headless run ID (restart required)" category:"Advanced bindings" var:ranr_run_id read_only:true;
-    parameter "Headless output directory (restart required)" category:"Advanced bindings" var:ranr_output read_only:true;
-    parameter "Objective specification hash (restart required)" category:"Advanced bindings" var:ranr_objective_config_hash;
-    parameter "Render displays" category:"Visualization" var:ranr_render;
-    parameter "Display roads" category:"Visualization" var:ranr_show_roads;
-    parameter "Display conventional vehicles" category:"Visualization" var:ranr_show_vehicles;
-    parameter "Display private EVs" category:"Visualization" var:ranr_show_evs;
-    parameter "Display taxis" category:"Visualization" var:ranr_show_taxis;
-    parameter "Display charging stations" category:"Visualization" var:ranr_show_stations;
-    parameter "Display robots" category:"Visualization" var:ranr_show_robots;
-    parameter "Display parking" category:"Visualization" var:ranr_show_parking;
-    parameter "Display docks" category:"Visualization" var:ranr_show_docks;
-    parameter "Display labels" category:"Visualization" var:ranr_show_labels;
-    parameter "Vehicle icon size px" category:"Visualization" var:vehicle_icon_size_px min:16.0 max:80.0 slider:false;
+    parameter "Collect recommendation policy" category:"Collection" var:ranr_collection_policy among:["legacy_randomized","shortest_path"];
+    parameter "Road direction policy (restart required)" category:"Research design" var:ranr_road_direction_policy among:["osm_oneway","legacy_bidirectional"];
+    parameter "Population query cache (experimental)" category:"Research design" var:ranr_agent_query_cache;
+    parameter "Experimental coupled physics (not canonical)" category:"Research clock" var:ranr_coupled_physics;
+    parameter "Maximum physical substep seconds" category:"Research clock" var:ranr_physical_substep;
+    parameter "Continuous time prediction (P01; restart required)" category:"Research clock" var:ranr_prediction_physical_clock;
+    parameter "Auto GUI preview when no trained model (restart required)" category:"RANR" var:ranr_gui_preview <- true;
+    parameter "Method (restart required)" category:"RANR" var:ranr_method among:["RANR-AW","No-P2P","No-Prediction","Fixed-Weights"];
+    parameter "Scenario (restart required)" category:"RANR" var:ranr_case among:["normal","high","burst","low_compliance","delayed","combined"];
+    parameter "GAMA trained parameter file" category:"RANR" var:ranr_parameter_file;
+    parameter "Train calibration file" category:"RANR" var:ranr_calibration_file;
+    parameter "Development mode (untrained)" category:"RANR" var:ranr_development;
+    parameter "Objective specification hash (restart required)" category:"RANR" var:ranr_objective_config_hash;
+    parameter "Run ID" category:"RANR" var:ranr_run_id;
+    parameter "Output directory" category:"RANR" var:ranr_output;
+    parameter "Warmup minutes" category:"RANR" var:ranr_warmup;
+    parameter "Measurement minutes" category:"RANR" var:ranr_measure;
+    parameter "Deadline minutes" category:"RANR" var:ranr_deadline;
+    parameter "EV nominal speed (km/h)" category:"RANR" var:ranr_ev_speed;
+    parameter "Background nominal speed (km/h)" category:"RANR" var:ranr_car_speed;
+    parameter "Monte Carlo samples" category:"RANR" var:ranr_samples;
+    parameter "True compliance (environment only)" category:"RANR" var:ranr_true_compliance;
+    parameter "Outside/deferred probability" category:"RANR" var:ranr_true_defer;
+    parameter "Mean P2P delay (minutes)" category:"RANR" var:ranr_delay;
+    parameter "Packet loss" category:"RANR" var:ranr_loss;
+    parameter "Render displays" category:"RANR" var:ranr_render;
+    parameter "Record full trace" category:"RANR" var:ranr_trace;
+    parameter "Calibration collection" category:"RANR" var:ranr_calibrating;
+
+    parameter "Recommendation temperature (restart required)" category:"Research design" var:ranr_temperature;
+    parameter "P2P heartbeat minutes (restart required)" category:"Research design" var:ranr_broadcast_period;
+    parameter "Minimum P2P interval minutes (restart required)" category:"Research design" var:ranr_min_send;
+    parameter "Duplicate packet probability (restart required)" category:"Research design" var:ranr_duplicate_probability;
+    parameter "Partition begin minutes (-1 disabled) (restart required)" category:"Research design" var:ranr_partition_begin;
+    parameter "Partition end minutes (-1 disabled) (restart required)" category:"Research design" var:ranr_partition_end;
+    parameter "Driver behavior (restart required)" category:"Research design" var:ranr_behavior_case among:["high","moderate","low","contextual","misspecified"];
+    parameter "Forecast stabilization (restart required)" category:"Research design" var:ranr_stabilization among:["off","smoothing","smoothing_hysteresis"];
+    parameter "Station event JSON file (restart required)" category:"Research design" var:ranr_station_events_file;
+    parameter "Decline probability (restart required)" category:"Research design" var:ranr_true_decline min:0.0 max:1.0;
+    parameter "Queue abandonment minutes (-1 disabled)" category:"Research design" var:ranr_abandon_after;
     float seed <- 42.0;
     float maximum_cycle_duration <- 0.0;
+    parameter "Start hour (restart required)" category: "Time" var: initial_hour min: 0.0 max: 23.0;
+    parameter "Seconds per cycle (60 = 1 min / 600 = 10 min; restart required)" category: "Time" var: step among: [1.0,5.0,10.0,30.0,60.0,600.0,3600.0];
+    parameter "Vehicle icon size (px)" category: "Display" var: vehicle_icon_size_px min: 16.0 max: 80.0 slider: true;
+
+    parameter "Cars (restart required)" category:"Fleet" var:cars min:0 max:5000;
+    parameter "Private EVs (restart required)" category:"Fleet" var:privates min:0 max:5000;
+    parameter "Electric taxis (restart required)" category:"Fleet" var:taxis min:0 max:5000;
+
+    parameter "Charging System (restart required)" category:"Energy" var:charging_system_mode among:["fixed_station","mobile_robot"];
+    // VinFast reference profiles use the common fixed efficiency 0.90.
+    parameter "Rush Activity" category: "Bool" var: have_rush;
+    parameter "Extra vehicles per type during rush (%)" category: "Bool" var: rush_extra_percent min: 0.0 max: 30.0;
 
     output synchronized: ranr_render   {
         layout 1 consoles: false controls: true navigator: false editors: false toolbars: false;
         monitor "Charging infrastructure" value:charging_system_mode;
-        monitor "Session status" value:ranr_session_status;
-        monitor "Simulation cycles" value:cycle;
-        monitor "Total configured duration minutes" value:ranr_warmup+ranr_measure+ranr_deadline;
-        monitor "EV charging efficiency" value:charge_efficiency;
-        monitor "Robot registry" value:ranr_robot_registry["identity"];
-        monitor "Available robots" value:ranr_dashboard_idle;
-        monitor "Busy robots" value:ranr_dashboard_busy;
-        monitor "Recharging robots" value:ranr_dashboard_recharging;
-        monitor "Dock occupancy" value:ranr_dashboard_docks;
-        monitor "Robot state colours" value:"idle gray; to EV blue; charging green; to dock purple; dock wait red; recharge orange";
-        monitor "Driver followed offers" value:ranr_driver_followed;
-        monitor "Driver alternative choices" value:ranr_driver_alternative;
-        monitor "Driver refused requests" value:ranr_driver_refused;
-        monitor "Driver deferred requests" value:ranr_driver_deferred;
-        monitor "Mean waiting minutes (completed sessions)" value:ranr_dashboard_wait;
-        monitor "Mean charging minutes (completed sessions)" value:ranr_dashboard_service;
-        monitor "Delivered energy kWh" value:ranr_dashboard_delivered;
-
-        monitor "Mobile robots" value:ranr_dashboard_robots;
-        monitor "EV parking occupied" value:ranr_dashboard_parking;
+        monitor "Mobile robots" value:length(mobile_robot_visual);
+        monitor "EV parking occupied" value:length(robot_parking_visual where each.occupied);
         display "Mobile station layouts (synthetic)" virtual:false type:2d refresh:(ranr_render and charging_system_mode="mobile_robot") {
-            species robot_parking_visual aspect:overview visible:ranr_show_parking;
-            species robot_dock_visual aspect:overview visible:ranr_show_docks;
-            species mobile_robot_visual aspect:overview visible:ranr_show_robots;
-            graphics "station names" visible:ranr_show_labels {
+            species robot_parking_visual aspect:overview;
+            species robot_dock_visual aspect:overview;
+            species mobile_robot_visual aspect:overview;
+            graphics "station names" {
                 loop station over:ranr_stations {
                     draw station.name at:station.robot_diagram_point(0.0,110.0) color:#black;
                 }
@@ -496,7 +464,7 @@ experiment "Run me" type: gui{
         monitor "Inbound vehicles" value:length(mobility_population where each.ranr_inbound);
         monitor "Activity" value: activity_status refresh: ranr_render;
         monitor "RANR error" value: ranr_error refresh: ranr_render;
-        monitor "Recommendation method" value: ranr_effective_method refresh: ranr_render;
+        monitor "RANR method" value: ranr_method refresh: ranr_render;
         monitor "RANR completed outcomes" value: length(ranr_outcomes) refresh: ranr_render;
         monitor "RANR P2P messages" value: ranr_message_count refresh: ranr_render;
         monitor "RANR parameter status" value: ranr_gui_preview_active ? "GUI PREVIEW / UNTRAINED" : (ranr_development ? "DEVELOPMENT / untrained" : ranr_parameter_file) refresh: ranr_render;
@@ -525,7 +493,7 @@ experiment "Run me" type: gui{
         monitor "Completed sessions" value: completed_session_count refresh: ranr_render;
         monitor "Grid energy (kWh)" value: grid_energy_kwh refresh: ranr_render;
         display Computer virtual: false type: 2d toolbar: true background: #white refresh: ranr_render {
-            species road visible:ranr_show_roads {
+            species road {
                 draw self.shape color: color_road width: 1;
             }
 
@@ -533,15 +501,15 @@ experiment "Run me" type: gui{
                 draw self.shape color: color_outer_building border: color_outer_building;
             }
 
-            species charging_station visible:ranr_show_stations {
+            species charging_station {
                 draw circle(5 #px) color: color_charging_station border: #black;
-                if ranr_show_labels { draw name color: #black at: location + {70,0} size: 11; }
+                draw name color: #black at: location + {70,0} size: 11;
             }
 
             // Vehicles are drawn last so buildings cannot cover their images.
-            species car aspect: icon visible:ranr_show_vehicles;
-            species private_ev aspect: icon visible:ranr_show_evs;
-            species taxi_ev aspect: icon visible:ranr_show_taxis;
+            species car aspect: icon;
+            species private_ev aspect: icon;
+            species taxi_ev aspect: icon;
 
         }
 
@@ -582,29 +550,44 @@ experiment "Run me" type: gui{
 
 }
 experiment "Collect training data" type:gui parent:"Run me" {
-    float seed <- 800001.0;
-    parameter "Simulation seed (restart required)" var:seed <- 800001.0 min:0.0;
-    parameter "Collection session (restart required)" category:"Data Collection" var:ranr_collect_gui <- true read_only:true;
-    parameter "Record calibration data (restart required)" var:ranr_calibrating <- true read_only:true;
-    parameter "Record full event trace (restart required)" var:ranr_trace <- true;
-    parameter "Data split (restart required)" var:ranr_data_split <- "train" among:["train"];
-    parameter "Warm-up minutes (restart required)" var:ranr_warmup <- 360.0;
-    parameter "Measurement minutes (restart required)" var:ranr_measure <- 3600.0;
-    parameter "Drain minutes (restart required)" var:ranr_deadline <- 360.0;
+    parameter "Calibration seed (restart required)" category:"Collection" var:ranr_collection_seed among:[800001,800002,800003];
+    parameter "Collection experiment" category:"Collection" var:ranr_collect_gui <- true;
     user_command "Validate and build calibration" {
         ask world { do ranr_build_gui_calibration; }
     }
+    output {
+        monitor "Calibration status" value:ranr_collection_status;
+        monitor "Collection duration (days)" value:(ranr_warmup+ranr_measure+ranr_deadline)/1440.0;
+    }
 }
 
-experiment "Quick Preview" type:gui parent:"Run me" {
-    parameter "Session kind" category:"Data Collection" var:ranr_experiment_kind <- "preview" among:["preview"];
-    parameter "Warm-up minutes (restart required)" var:ranr_warmup <- 0.0;
-    parameter "Measurement minutes (restart required)" var:ranr_measure <- 10.0;
-    parameter "Drain minutes (restart required)" var:ranr_deadline <- 10.0;
+
+
+// Manual development trials: same full fleet and driver behaviour, short horizon.
+// These outputs are not registered three-day calibration or accepted fitness.
+experiment "Run robot - 20 min" type:gui parent:"Run me" {
+    float seed <- 800001.0;
+    parameter "Charging System (restart required)" var:charging_system_mode <- "mobile_robot" among:["fixed_station","mobile_robot"];
+    parameter "Development mode (untrained)" var:ranr_development <- true;
+    parameter "Auto GUI preview when no trained model (restart required)" var:ranr_gui_preview <- false;
+    parameter "Calibration collection" var:ranr_calibrating <- true;
+    parameter "Collect recommendation policy" var:ranr_collection_policy <- "shortest_path" among:["legacy_randomized","shortest_path"];
+    parameter "Experimental coupled physics (not canonical)" var:ranr_coupled_physics <- true;
+    parameter "Maximum physical substep seconds" var:ranr_physical_substep <- 1.0;
+    parameter "Continuous time prediction (P01; restart required)" var:ranr_prediction_physical_clock <- true;
+    parameter "Warmup minutes" var:ranr_warmup <- 0.0;
+    parameter "Measurement minutes" var:ranr_measure <- 10.0;
+    parameter "Deadline minutes" var:ranr_deadline <- 10.0;
+    parameter "Seconds per cycle (60 = 1 min / 600 = 10 min; restart required)" var:step <- 60.0;
+    parameter "Monte Carlo samples" var:ranr_samples <- 4;
+    parameter "GAMA trained parameter file" var:ranr_parameter_file <- "";
+    parameter "Train calibration file" var:ranr_calibration_file <- "";
+    parameter "Record full trace" var:ranr_trace <- true;
+    parameter "Render displays" var:ranr_render <- true;
+    parameter "Output directory" var:ranr_output <- "../outputs/gama_ranr/manual_trials/mobile_robot";
 }
 
-experiment "Scientific Evaluation" type:gui parent:"Run me" {
-    parameter "Session kind" category:"Data Collection" var:ranr_experiment_kind <- "scientific_evaluation" among:["scientific_evaluation"];
-    parameter "Recommendation Method (restart required)" var:ranr_recommendation_method <- "RANR-AW" among:["RANR-AW","No-P2P","No-Prediction","Fixed-Weights"];
-    parameter "Development weights explicitly allowed (restart required)" var:ranr_development <- false read_only:true;
+experiment "Run fixed station - 20 min" type:gui parent:"Run robot - 20 min" {
+    parameter "Charging System (restart required)" var:charging_system_mode <- "fixed_station" among:["fixed_station","mobile_robot"];
+    parameter "Output directory" var:ranr_output <- "../outputs/gama_ranr/manual_trials/fixed_station";
 }
