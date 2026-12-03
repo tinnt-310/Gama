@@ -9,31 +9,35 @@ global {
         if !(k in m.keys) or m[k] = nil { return fallback; }
         return string(m[k]);
     }
-    map<string,unknown> ranr_robot_copy_map(map<string,unknown> src) {
+    map<string,unknown> ranr_robot_copy_flat(map<string,unknown> src) {
         map<string,unknown> res <- [];
-        loop k over: src.keys {
-            unknown v <- src[k];
-            if v is map {
-                res[k] <- ranr_robot_copy_map(map<string,unknown>(v));
-            } else if v is list {
-                res[k] <- ranr_robot_copy_list(list(v));
-            } else {
-                res[k] <- v;
-            }
-        }
+        loop k over: src.keys { res[k] <- src[k]; }
         return res;
     }
-    list ranr_robot_copy_list(list src) {
-        list res <- [];
-        loop x over: src {
-            if x is map {
-                res << ranr_robot_copy_map(map<string,unknown>(x));
-            } else if x is list {
-                res << ranr_robot_copy_list(list(x));
-            } else {
-                res << x;
-            }
+    map<string,unknown> ranr_robot_clone_state(map<string,unknown> src) {
+        map<string,unknown> res <- ranr_robot_copy_flat(src);
+        if "config" in src.keys and src["config"] != nil {
+            map<string,unknown> cfg <- src["config"];
+            res["config"] <- ranr_robot_copy_flat(cfg);
         }
+        list<map<string,unknown>> robots_copy <- [];
+        if "robots" in src.keys and src["robots"] != nil {
+            list<map<string,unknown>> src_robots <- src["robots"];
+            loop r over: src_robots { robots_copy << ranr_robot_copy_flat(r); }
+        }
+        res["robots"] <- robots_copy;
+        list<map<string,unknown>> jobs_copy <- [];
+        if "jobs" in src.keys and src["jobs"] != nil {
+            list<map<string,unknown>> src_jobs <- src["jobs"];
+            loop j over: src_jobs { jobs_copy << ranr_robot_copy_flat(j); }
+        }
+        res["jobs"] <- jobs_copy;
+        list<map<string,unknown>> events_copy <- [];
+        if "events" in src.keys and src["events"] != nil {
+            list<map<string,unknown>> src_events <- src["events"];
+            loop e over: src_events { events_copy << ranr_robot_copy_flat(e); }
+        }
+        res["events"] <- events_copy;
         return res;
     }
     float ranr_robot_next_up(float x) {
@@ -81,32 +85,35 @@ global {
         return !(st in ["completed", "cancelled", "infeasible"]);
     }
     map<string,unknown> ranr_robot_find_job(list<map<string,unknown>> jobs, string jid) {
-        if jid = "" { return nil; }
+        map<string,unknown> none <- [];
+        if jid = "" { return none; }
         loop j over: jobs {
             if ranr_robot_text(j, "id", "") = jid { return j; }
         }
-        return nil;
+        return none;
     }
     map<string,unknown> ranr_robot_make_event(string etype, float clock, map<string,unknown> c, map<string,unknown> j, map<string,unknown> r) {
+        bool has_j <- j != nil and !empty(j);
+        bool has_r <- r != nil and !empty(r);
         map<string,unknown> ev <- [];
         ev["type"] <- etype;
         ev["at"] <- clock;
         ev["at_seconds_hex"] <- string(clock);
-        ev["id"] <- j = nil ? "" : j["id"];
-        ev["robot"] <- r = nil ? -1 : r["id"];
-        ev["robot_state"] <- r = nil ? "" : ranr_robot_text(r, "state", "IDLE");
-        ev["job_status"] <- j = nil ? "" : ranr_robot_text(j, "status", "pending");
-        ev["robot_energy_kwh"] <- r = nil ? -1.0 : ranr_robot_num(r, "energy", 0.0);
-        ev["robot_soc_percent"] <- r = nil ? -1.0 : 100.0 * ranr_robot_num(r, "energy", 0.0) / float(c["capacity_kwh"]);
-        ev["x_m"] <- r = nil ? -1.0 : ranr_robot_num(r, "x", 0.0);
-        ev["y_m"] <- r = nil ? -1.0 : ranr_robot_num(r, "y", 0.0);
-        ev["dock"] <- r = nil ? -1 : int(ranr_robot_num(r, "dock", -1.0));
-        ev["parking"] <- j = nil ? -1 : int(ranr_robot_num(j, "parking", -1.0));
-        ev["remaining_distance_m"] <- r = nil ? 0.0 : ranr_robot_num(r, "remaining_distance", 0.0);
-        ev["due_seconds"] <- r = nil ? -1.0 : ranr_robot_num(r, "due", -1.0);
-        ev["target_x_m"] <- r = nil ? -1.0 : ranr_robot_num(r, "tx", ranr_robot_num(r, "x", 0.0));
-        ev["target_y_m"] <- r = nil ? -1.0 : ranr_robot_num(r, "ty", ranr_robot_num(r, "y", 0.0));
-        ev["delivered_kwh"] <- j = nil ? 0.0 : ranr_robot_num(j, "delivered", 0.0);
+        ev["id"] <- !has_j ? "" : j["id"];
+        ev["robot"] <- !has_r ? -1 : r["id"];
+        ev["robot_state"] <- !has_r ? "" : ranr_robot_text(r, "state", "IDLE");
+        ev["job_status"] <- !has_j ? "" : ranr_robot_text(j, "status", "pending");
+        ev["robot_energy_kwh"] <- !has_r ? -1.0 : ranr_robot_num(r, "energy", 0.0);
+        ev["robot_soc_percent"] <- !has_r ? -1.0 : 100.0 * ranr_robot_num(r, "energy", 0.0) / float(c["capacity_kwh"]);
+        ev["x_m"] <- !has_r ? -1.0 : ranr_robot_num(r, "x", 0.0);
+        ev["y_m"] <- !has_r ? -1.0 : ranr_robot_num(r, "y", 0.0);
+        ev["dock"] <- !has_r ? -1 : int(ranr_robot_num(r, "dock", -1.0));
+        ev["parking"] <- !has_j ? -1 : int(ranr_robot_num(j, "parking", -1.0));
+        ev["remaining_distance_m"] <- !has_r ? 0.0 : ranr_robot_num(r, "remaining_distance", 0.0);
+        ev["due_seconds"] <- !has_r ? -1.0 : ranr_robot_num(r, "due", -1.0);
+        ev["target_x_m"] <- !has_r ? -1.0 : ranr_robot_num(r, "tx", ranr_robot_num(r, "x", 0.0));
+        ev["target_y_m"] <- !has_r ? -1.0 : ranr_robot_num(r, "ty", ranr_robot_num(r, "y", 0.0));
+        ev["delivered_kwh"] <- !has_j ? 0.0 : ranr_robot_num(j, "delivered", 0.0);
         return ev;
     }
     action ranr_robot_start_move(map<string,unknown> s, map<string,unknown> c, list<map<string,unknown>> jobs, list<map<string,unknown>> events, float clock, map<string,unknown> r, float tx, float ty, string phase) {
@@ -136,7 +143,7 @@ global {
         j["finish"] <- clock;
         j["parking"] <- -1;
         events << ranr_robot_make_event(status = "completed" ? "completed" : "failed", clock, c, j, r);
-        if r != nil {
+        if r != nil and !empty(r) {
             r["job"] <- "";
             r["state"] <- "IDLE";
             r["due"] <- -1.0;
@@ -189,11 +196,11 @@ global {
         // Cancellations precede assignments at the same timestamp; transitions are stable by robot ID.
         loop j over: jobs {
             if ranr_robot_job_active(j) and ranr_robot_num(j, "stop", 1e100) <= clock {
-                map<string,unknown> owner <- nil;
+                map<string,unknown> owner <- [];
                 string jid <- string(j["id"]);
                 loop r over: robots { if ranr_robot_text(r, "job", "") = jid { owner <- r; } }
-                if owner = nil {
-                    do ranr_robot_release(c, events, clock, j, nil, "cancelled");
+                if empty(owner) {
+                    do ranr_robot_release(c, events, clock, j, owner, "cancelled");
                     changed <- true;
                 } else if ranr_robot_text(owner, "state", "IDLE") != "DISCONNECTING" {
                     j["terminal"] <- "cancelled";
@@ -243,7 +250,7 @@ global {
         loop r over: robots {
             if ranr_robot_text(r, "state", "IDLE") = "CHARGING_EV" {
                 map<string,unknown> j <- ranr_robot_find_job(jobs, ranr_robot_text(r, "job", ""));
-                if j != nil and ranr_robot_num(j, "remaining", 0.0) = 0.0 {
+                if !empty(j) and ranr_robot_num(j, "remaining", 0.0) = 0.0 {
                     j["charge_finish"] <- clock;
                     r["state"] <- "DISCONNECTING"; r["due"] <- clock + disc_s;
                     events << ranr_robot_make_event("transfer_completed", clock, c, j, r);
@@ -296,7 +303,7 @@ global {
                     changed <- true;
                     continue;
                 }
-                map<string,unknown> chosen <- nil;
+                map<string,unknown> chosen <- [];
                 loop r over: robots {
                     if ranr_robot_text(r, "state", "IDLE") = "IDLE" {
                         float need <- output + ranr_robot_return_energy(c, p[0], p[1]) + reserve + ranr_robot_dist(ranr_robot_num(r, "x", 0.0), ranr_robot_num(r, "y", 0.0), p[0], p[1]) * move_kwh_m;
@@ -307,7 +314,7 @@ global {
                         }
                     }
                 }
-                if chosen = nil { break; }
+                if empty(chosen) { break; }
                 chosen["state"] <- "ASSIGNED";
                 chosen["job"] <- j["id"];
                 j["robot"] <- chosen["id"];
@@ -361,9 +368,9 @@ global {
         return changed;
     }
     action ranr_robot_advance(map<string,unknown> s, float until) {
-        map<string,unknown> c <- map<string,unknown>(s["config"]);
-        list<map<string,unknown>> robots <- list<map<string,unknown>>(s["robots"]);
-        list<map<string,unknown>> jobs <- list<map<string,unknown>>(s["jobs"]);
+        map<string,unknown> c <- s["config"];
+        list<map<string,unknown>> robots <- s["robots"];
+        list<map<string,unknown>> jobs <- s["jobs"];
         list<map<string,unknown>> events <- [];
         s["events"] <- events;
         float clock <- ranr_robot_num(s, "clock", 0.0);
@@ -475,7 +482,8 @@ global {
         }
     }
     map<string,unknown> ranr_robot_initialize(map<string,unknown> inp) {
-        map<string,unknown> c <- ranr_robot_copy_map(map<string,unknown>(inp["config"]));
+        map<string,unknown> in_cfg <- inp["config"];
+        map<string,unknown> c <- ranr_robot_copy_flat(in_cfg);
         loop k over: ["robots", "parking", "docks", "capacity_kwh", "ev_power_kw", "dock_power_kw", "speed_mps", "layout_columns", "bay_spacing_m", "dock_spacing_m"] {
             float v <- ranr_robot_num(c, k, -1.0);
             assert v = v and abs(v) < 1e300 and v > 0.0;
@@ -535,11 +543,13 @@ global {
         string act <- ranr_robot_text(inp, "action", "advance");
         if act = "initialize" { return ranr_robot_initialize(inp); }
         if act = "shadow" {
-            map<string,unknown> state <- ranr_robot_copy_map(map<string,unknown>(inp["state"]));
+            map<string,unknown> in_st <- inp["state"];
+            map<string,unknown> state <- ranr_robot_clone_state(in_st);
             float base_clock <- ranr_robot_num(state, "clock", 0.0);
-            list<map<string,unknown>> jobs <- list<map<string,unknown>>(state["jobs"]);
+            list<map<string,unknown>> jobs <- state["jobs"];
             if "resolutions" in inp.keys and inp["resolutions"] != nil {
-                loop res over: list<map<string,unknown>>(inp["resolutions"]) {
+                list<map<string,unknown>> in_res <- inp["resolutions"];
+                loop res over: in_res {
                     if ranr_robot_text(res, "status", "") = "cancelled" {
                         string rtok <- ranr_robot_text(res, "token", "");
                         if rtok != "" {
@@ -555,8 +565,9 @@ global {
             list<string> ids <- [];
             int idx <- 0;
             if "jobs" in inp.keys and inp["jobs"] != nil {
-                loop src over: list<map<string,unknown>>(inp["jobs"]) {
-                    map<string,unknown> j <- ranr_robot_copy_map(src);
+                list<map<string,unknown>> in_jobs <- inp["jobs"];
+                loop src over: in_jobs {
+                    map<string,unknown> j <- ranr_robot_copy_flat(src);
                     string jid <- "forecast:" + string(idx);
                     idx <- idx + 1;
                     ids << jid;
@@ -566,9 +577,10 @@ global {
                     do ranr_robot_add_job(jobs, base_clock, j);
                 }
             }
+            state["jobs"] <- jobs;
             float end_s <- base_clock + 60.0 * ranr_robot_num(inp, "until_minutes", 1e6);
             do ranr_robot_advance(state, end_s);
-            map<string,unknown> c <- map<string,unknown>(state["config"]);
+            map<string,unknown> c <- state["config"];
             list<float> waits <- [];
             list<float> services <- [];
             float total <- 0.0;
@@ -580,7 +592,7 @@ global {
             }
             loop jid over: ids {
                 map<string,unknown> j <- ranr_robot_find_job(jobs, jid);
-                if j != nil {
+                if !empty(j) {
                     float st <- ranr_robot_num(j, "start", -1.0);
                     float fin <- ranr_robot_num(j, "finish", -1.0);
                     waits << (st >= 0.0 ? max(0.0, st - ranr_robot_num(j, "at", 0.0)) / 60.0 : max(0.0, min(end_s, fin >= 0.0 ? fin : end_s) - ranr_robot_num(j, "at", 0.0)) / 60.0);
@@ -594,15 +606,18 @@ global {
             out["state"] <- state;
             return out;
         }
-        map<string,unknown> state <- ranr_robot_copy_map(map<string,unknown>(inp["state"]));
+        map<string,unknown> in_st <- inp["state"];
+        map<string,unknown> state <- ranr_robot_clone_state(in_st);
         float base_clock <- ranr_robot_num(state, "clock", 0.0);
-        list<map<string,unknown>> jobs <- list<map<string,unknown>>(state["jobs"]);
-        map<string,unknown> c <- map<string,unknown>(state["config"]);
+        list<map<string,unknown>> jobs <- state["jobs"];
+        map<string,unknown> c <- state["config"];
         if "jobs" in inp.keys and inp["jobs"] != nil {
-            loop j over: list<map<string,unknown>>(inp["jobs"]) {
+            list<map<string,unknown>> in_jobs <- inp["jobs"];
+            loop j over: in_jobs {
                 do ranr_robot_add_job(jobs, base_clock, j);
             }
         }
+        state["jobs"] <- jobs;
         if act = "cancel" {
             string jid <- ranr_robot_text(inp, "id", "");
             loop j over: jobs {

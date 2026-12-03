@@ -113,6 +113,7 @@ species vehicle skills: [driving] parallel:false {
     float ranr_last_lane_change_physical_seconds <- -1.0;
     float ranr_lane_clock_observed_seconds <- -1.0;
     int ranr_physical_lane_changes <- 0;
+    float ranr_leading_distance <- 1000000.0;
     // Armed at the original movement reflex: activities prepared later cannot
     // depart retroactively in that interval. Re-armed once per world tick.
     bool ranr_motion_armed <- false;
@@ -345,15 +346,24 @@ species vehicle skills: [driving] parallel:false {
     }
     float ranr_idm_accel(road r, float gap, float lead_speed) {
         float desired_speed <- min(max_speed, speed_coeff * r.maxspeed);
+        float denom_acc <- 2.0 * sqrt(max_acceleration * max_deceleration);
         float desired_gap <- min_safety_distance + max(0.0,
-            speed * time_headway + speed * (speed - lead_speed) / (2.0 * sqrt(max_acceleration * max_deceleration)));
+            speed * time_headway + (denom_acc > 0.0 ? speed * (speed - lead_speed) / denom_acc : 0.0));
+        if gap <= 0.0 {
+            if desired_gap > 0.0 { return -1e308; }
+            return desired_speed > 0.0 ? max_acceleration * (1.0 - (speed / desired_speed) ^ delta_idm) : (speed > 0.0 ? -1e308 : max_acceleration);
+        }
+        if desired_speed <= 0.0 {
+            return speed > 0.0 ? -1e308 : max_acceleration * (1.0 - (desired_gap / gap) ^ 2.0);
+        }
         return max_acceleration * (1.0 - (speed / desired_speed) ^ delta_idm - (desired_gap / gap) ^ 2.0);
     }
     map<string,unknown> ranr_find_neighbor_on_road(road r, int lane, bool is_leader) {
         int n_lanes <- r.num_lanes;
         float r_len <- r.shape.perimeter;
         list<agent> agents_on_r <- r.all_agents;
-        if empty(agents_on_r) { return nil; }
+        map<string,unknown> none <- [];
+        if empty(agents_on_r) { return none; }
         agent best_agent <- nil;
         float best_gap <- 1e300;
         bool best_same_dir <- false;
@@ -395,7 +405,7 @@ species vehicle skills: [driving] parallel:false {
             }
         }
         if best_agent != nil { return ["agent"::best_agent, "dist"::best_gap, "same_dir"::best_same_dir]; }
-        return nil;
+        return none;
     }
     map<string,unknown> ranr_find_leader(int lane) {
         if current_road != nil {
@@ -403,11 +413,11 @@ species vehicle skills: [driving] parallel:false {
             int total_lanes <- cr.num_lanes + (cr.linked_road != nil ? road(cr.linked_road).num_lanes : 0);
             if lane <= total_lanes - num_lanes_occupied {
                 map<string,unknown> nb <- ranr_find_neighbor_on_road(cr, lane, true);
-                if nb != nil { return nb; }
+                if !empty(nb) { return nb; }
             }
         }
         road nr <- next_road != nil ? road(next_road) : nil;
-        if nr = nil or !ready_to_cross(current_target, nr) {
+        if nr = nil or !ready_to_cross(node: current_target, new_road: nr) {
             return ["agent"::current_target, "dist"::(distance_to_current_target + min_safety_distance), "same_dir"::false];
         }
         bool rev_nr <- current_target = nr.target_node;
@@ -450,7 +460,7 @@ species vehicle skills: [driving] parallel:false {
             int total_lanes <- cr.num_lanes + (cr.linked_road != nil ? road(cr.linked_road).num_lanes : 0);
             if lane <= total_lanes - num_lanes_occupied {
                 map<string,unknown> nb <- ranr_find_neighbor_on_road(cr, lane, false);
-                if nb != nil { return nb; }
+                if !empty(nb) { return nb; }
             }
         }
         return ["agent"::nil, "dist"::1000000.0, "same_dir"::true];
@@ -472,7 +482,7 @@ species vehicle skills: [driving] parallel:false {
         }
         map<string,unknown> leader_t <- ranr_find_leader(cur_lowest_lane);
         map<string,unknown> follower_t <- ranr_find_follower(cur_lowest_lane);
-        agent cur_back <- follower_t != nil ? agent(follower_t["agent"]) : nil;
+        agent cur_back <- !empty(follower_t) ? agent(follower_t["agent"]) : nil;
         float stay_accel <- -1e308;
         float lead_dist <- float(leader_t["dist"]);
         if lead_dist >= 0.0 {
@@ -488,12 +498,15 @@ species vehicle skills: [driving] parallel:false {
             if (lead_v != nil and (lead_v is intersection)) or time_since_lane_change < lane_change_cooldown {
                 if use_explicit_clock { do ranr_observe_clock(physical_seconds); }
                 else { time_since_lane_change <- time_since_lane_change + interval_seconds; }
-                return ["lane"::cur_lowest_lane, "accel"::stay_accel];
+                ranr_leading_distance <- lead_dist;
+                return ["lane"::cur_lowest_lane, "accel"::stay_accel, "lead_dist"::lead_dist, "lead_spd"::lead_spd];
             }
         }
         int best_lane <- cur_lowest_lane;
         float best_accel <- stay_accel;
         float best_incentive <- 0.0;
+        float best_ld <- lead_dist;
+        float best_lspd <- leading_speed;
         loop tmp_lane from: lower to: upper {
             if tmp_lane = cur_lowest_lane or (!empty(allowed_lanes) and !(tmp_lane in allowed_lanes)) { continue; }
             if (cur_lowest_lane <= num_cur_lanes - num_lanes_occupied and tmp_lane > num_cur_lanes - num_lanes_occupied) and rnd(1.0) > proba_linked { continue; }
@@ -512,7 +525,7 @@ species vehicle skills: [driving] parallel:false {
             agent new_fv <- agent(new_fol_t["agent"]);
             if new_fv != nil and new_fv != cur_back and (new_fv is vehicle) {
                 vehicle back_v <- vehicle(new_fv);
-                if !(back_v.leading_distance < new_fd) {
+                if !(back_v.ranr_leading_distance < new_fd) {
                     stay_accel_b <- back_v.ranr_idm_accel(r, new_fd + vehicle_length + new_ld, new_lspd);
                     change_accel_b <- back_v.ranr_idm_accel(r, new_fd, speed);
                 }
@@ -525,6 +538,8 @@ species vehicle skills: [driving] parallel:false {
                 best_incentive <- incentive;
                 best_lane <- tmp_lane;
                 best_accel <- change_accel_m;
+                best_ld <- new_ld;
+                best_lspd <- new_lspd;
                 leading_vehicle <- new_lv;
                 leading_distance <- new_ld;
                 leading_speed <- new_lspd;
@@ -533,7 +548,8 @@ species vehicle skills: [driving] parallel:false {
         }
         if use_explicit_clock { do ranr_observe_clock(physical_seconds); }
         else { time_since_lane_change <- best_lane = cur_lowest_lane ? time_since_lane_change + interval_seconds : 0.0; }
-        return ["lane"::best_lane, "accel"::best_accel];
+        ranr_leading_distance <- best_ld;
+        return ["lane"::best_lane, "accel"::best_accel, "lead_dist"::best_ld, "lead_spd"::best_lspd];
     }
     bool ranr_can_advance(float spd, float acc, float secs) {
         if acc <= -1e307 { return false; }
@@ -543,16 +559,16 @@ species vehicle skills: [driving] parallel:false {
         float elapsed <- min(interval, stopping_t);
         return spd * elapsed + 0.5 * acc * elapsed * elapsed > 0.0;
     }
-    map<string,unknown> ranr_move_across_segments(float accel_in, float seconds_in, int lane, float budget_in) {
+    map<string,unknown> ranr_move_across_segments(float accel_in, float seconds_in, int lane, float budget_in, float initial_gap_in, float lead_spd_in) {
         float remaining <- seconds_in;
         float budget <- budget_in;
         float acc <- accel_in;
         float initial_rem <- distance_to_current_target;
-        float initial_gap <- leading_distance;
-        float lead_spd <- leading_speed;
+        float initial_gap <- initial_gap_in;
+        float lead_spd <- lead_spd_in;
         bool first_iter <- true;
         if acc <= -1e307 {
-            float dummy <- force_move(lane, acc, seconds_in);
+            float dummy <- force_move(lane: lane, acceleration: acc, time: seconds_in);
             speed <- 0.0;
             return ["remaining"::0.0, "budget"::budget];
         }
@@ -560,6 +576,7 @@ species vehicle skills: [driving] parallel:false {
             if !first_iter {
                 float gap <- initial_gap - (initial_rem - distance_to_current_target);
                 acc <- ranr_idm_accel(road(current_road), gap, lead_spd);
+                ranr_leading_distance <- gap;
                 leading_distance <- gap;
             }
             first_iter <- false;
@@ -581,7 +598,7 @@ species vehicle skills: [driving] parallel:false {
             if interval <= 0.0 { speed <- 0.0; return ["remaining"::0.0, "budget"::budget]; }
             float before_d <- distance_to_current_target;
             float init_spd <- speed;
-            float fm_rem <- force_move(lane, acc, interval);
+            float fm_rem <- force_move(lane: lane, acceleration: acc, time: interval);
             float after_d <- distance_to_current_target;
             float dist_moved <- max(0.0, before_d - after_d);
             if budget < 1e200 { budget <- max(0.0, budget - dist_moved); }
@@ -632,7 +649,7 @@ species vehicle skills: [driving] parallel:false {
                 current_index <- -1; current_target <- nil; final_target <- nil; current_path <- nil;
                 break;
             }
-            map<string,unknown> choice <- nil;
+            map<string,unknown> choice <- [];
             if location = current_target.location {
                 road nr <- next_road != nil ? road(next_road) : nil;
                 if nr = nil {
@@ -640,11 +657,11 @@ species vehicle skills: [driving] parallel:false {
                     ok <- false; break;
                 }
                 bool rev <- location != nr.source_node.location;
-                if !ready_to_cross(current_target, nr) { speed <- 0.0; break; }
-                int req_lane <- choose_lane(nr);
+                if !ready_to_cross(node: current_target, new_road: nr) { speed <- 0.0; break; }
+                int req_lane <- choose_lane(new_road: nr);
                 float phys_at <- use_explicit ? (physical_begin + explicit_interval - remaining) : time;
                 choice <- ranr_choose_lane_mobil(nr, req_lane, phys_at, remaining, use_explicit);
-                if choice = nil { ok <- false; break; }
+                if empty(choice) { ok <- false; break; }
                 float acc <- float(choice["accel"]);
                 if !ranr_can_advance(speed, acc, remaining) {
                     speed <- 0.0;
@@ -658,10 +675,10 @@ species vehicle skills: [driving] parallel:false {
                     break;
                 }
                 do on_entering_new_road;
-                remaining <- external_factor_impact(nr, remaining);
+                remaining <- external_factor_impact(new_road: nr, remaining_time: remaining);
                 if remaining <= 0.0 { ok <- false; break; }
                 int next_idx <- current_index + 1;
-                agent next_tgt <- targets[next_idx + 1];
+                agent next_tgt <- rev ? nr.source_node : nr.target_node;
                 agent following_r <- next_idx < length(current_path.edges) - 1 ? agent(current_path.edges[next_idx + 1]) : nil;
                 current_index <- next_idx;
                 next_road <- following_r;
@@ -673,12 +690,12 @@ species vehicle skills: [driving] parallel:false {
             } else {
                 float phys_at <- use_explicit ? (physical_begin + explicit_interval - remaining) : time;
                 choice <- ranr_choose_lane_mobil(road(current_road), lowest_lane, phys_at, remaining, use_explicit);
-                if choice = nil { ok <- false; break; }
+                if empty(choice) { ok <- false; break; }
             }
             agent occ_road <- current_road;
             int occ_lane <- lowest_lane;
             float phys_at <- use_explicit ? (physical_begin + explicit_interval - remaining) : time;
-            map<string,unknown> seg_res <- ranr_move_across_segments(float(choice["accel"]), remaining, int(choice["lane"]), budget);
+            map<string,unknown> seg_res <- ranr_move_across_segments(float(choice["accel"]), remaining, int(choice["lane"]), budget, float(choice["lead_dist"]), float(choice["lead_spd"]));
             remaining <- float(seg_res["remaining"]);
             budget <- float(seg_res["budget"]);
             if use_explicit and current_road = occ_road and lowest_lane != occ_lane {
