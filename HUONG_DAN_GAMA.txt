@@ -1,3 +1,5 @@
+WINDOWS / GAMA 1.9.3: xem HUONG_DAN_WINDOWS.txt; chạy CAI_DAT_WINDOWS.cmd một lần trước khi mở trực tiếp main.gaml.
+
 GAMA RANR — PROJECT CHÍNH VÀ CẤU HÌNH LINH HOẠT
 
 SOURCE CHÍNH: /home/tinnt/Gama_Workspace/Nha Trang CSs planning

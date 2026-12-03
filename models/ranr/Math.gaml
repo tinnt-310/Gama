@@ -196,14 +196,16 @@ global {
     float ranr_policy_ms <- 0.0;
     float ranr_information_ms <- 0.0;
     int ranr_route_hits <- 0;
-    string ranr_shell_quote(string value) {
-        return "'"+replace(value,"'","'\"'\"'")+"'";
-    }
     string ranr_gui_bridge(string operation) {
         // Resolve a child resource: GAMA's GUI workspace lookup rejects a bare project root.
         file scripts_directory <- folder(ranr_project_prefix+"scripts");
         string project_directory <- scripts_directory.path+"/..";
-        return command("./.venv/bin/python scripts/gui_calibration.py "+operation+" "+ranr_shell_quote(operation="model" ? ranr_parameter_file : ranr_output),project_directory);
+        bool windows_python <- file_exists(project_directory+"/.venv/Scripts/python.exe");
+        string python_command <- windows_python ? ".venv\\Scripts\\python.exe" : "./.venv/bin/python";
+        // Pass paths through the process environment, not cmd.exe/bash quoting.
+        return command(python_command+" scripts/gui_calibration.py --environment-request",project_directory,
+            ["RANR_BRIDGE_OPERATION"::operation,"RANR_BRIDGE_ARGUMENT"::(operation="model" ? ranr_parameter_file : ranr_output),
+             "PYTHONUTF8"::"1"]);
     }
     action ranr_load_candidate {
         if ranr_candidate_loaded { return nil; }

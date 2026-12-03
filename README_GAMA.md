@@ -1,3 +1,5 @@
+**Windows / GAMA 1.9.3:** tải toàn bộ project, đóng GAMA, chạy `CAI_DAT_WINDOWS.cmd` một lần rồi mở lại `models/main.gaml`. Xem [hướng dẫn Windows](HUONG_DAN_WINDOWS.txt). Plugin native được kèm tại `extensions/ranrkernel/`; chỉ tải GAML sẽ thiếu các operator `ranr_kernel_*`.
+
 > Objective hiện hành: `intent-service-5`, fitness lexicographic. Xem [báo cáo refactor](docs/GAMA_EVALUATION_REFACTOR_VI.md) để biết kiểm chứng và điều kiện thu lại dữ liệu.
 
 # GAMA research entry point

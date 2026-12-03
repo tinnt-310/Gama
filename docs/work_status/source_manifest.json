@@ -3,11 +3,16 @@
   "publication_scope": "whole_working_folder",
   "source_checkout": "/home/tinnt/Gama_Workspace/Nha Trang CSs planning",
   "source_base_commit": "57b25929289fa3380ae03f337e7f2c8d0454e503",
-  "source_content_tree": "4dd0053e86aca92e00cf1a2d31e1881b7dd4f8b6",
-  "source_files": 546,
+  "source_content_tree": "e7bf270b6600f7298ad0a4c72bed813e494908c8",
+  "source_files": 552,
   "scientific_acceptance": false,
   "note": "Includes modified and untracked project files; publication is not scientific acceptance.",
   "files": {
+    ".gitattributes": {
+      "mode": "100644",
+      "bytes": 230,
+      "sha256": "f48366af43ed5e8826eb4e2c805e286c99de77340f4244edea8a55e305c565b7"
+    },
     ".gitignore": {
       "mode": "100644",
       "bytes": 164,
@@ -23,6 +28,11 @@
       "bytes": 57,
       "sha256": "1a5b17d8a429f89e30d0d5fc6e12e81d37ea8f6f3f4a206383f4af8564292ac0"
     },
+    "CAI_DAT_WINDOWS.cmd": {
+      "mode": "100644",
+      "bytes": 3865,
+      "sha256": "b2a62c999740319899dbd0c425564ac0950eb10f09576c6ec30d3c4cdc10821b"
+    },
     "CANONICAL_SOURCE.json": {
       "mode": "100644",
       "bytes": 780,
@@ -30,8 +40,13 @@
     },
     "HUONG_DAN_GAMA.txt": {
       "mode": "100644",
-      "bytes": 5937,
-      "sha256": "7d08c2f6dbf606842a2cf0e4ad06daee003a216c10acb720b0288bfdedbffcf5"
+      "bytes": 6069,
+      "sha256": "36fb7b775426564395adf75266c08ac8cd2f83db07a5450b0c8878146b7d20b0"
+    },
+    "HUONG_DAN_WINDOWS.txt": {
+      "mode": "100644",
+      "bytes": 2379,
+      "sha256": "f4d7fd3e3f379dd2612e57676efab913a0430b17fba123ca69c27834dc4ad3b4"
     },
     "MO_GAMA_RANR.sh": {
       "mode": "100755",
@@ -40,13 +55,13 @@
     },
     "README.md": {
       "mode": "100644",
-      "bytes": 1878,
-      "sha256": "6f010bbf532b1a7b06d7e5414dfffb1297430f8f9cb84bc8205da5fec4ecceda"
+      "bytes": 2046,
+      "sha256": "1ef0768bc469118dbab6511f778e2b97abe76ca8f3e231874c026031994753eb"
     },
     "README_GAMA.md": {
       "mode": "100644",
-      "bytes": 1585,
-      "sha256": "6bb0c12a9680b476ef71700ce12c4b45b156d4246fce3b717436b31d52923ebc"
+      "bytes": 1903,
+      "sha256": "9295c92edb7fc72564f71fb5ad07759dbb7e4d25cc74938f98f379cfdf7fa09d"
     },
     "README_LENH.md": {
       "mode": "100644",
@@ -517,6 +532,16 @@
       "mode": "100644",
       "bytes": 99517,
       "sha256": "8c499e9e01a067b1c80edc5e01073acf0565f3bc7f829af65f3190045889d3b0"
+    },
+    "extensions/ranrkernel/build.json": {
+      "mode": "100644",
+      "bytes": 1356,
+      "sha256": "a3b0c5be178d71bdc79e19ffd7fe39e429ff530fb05096f60cf3eb7ed68624a9"
+    },
+    "extensions/ranrkernel/evstation.ranrkernel_1.0.0.jar": {
+      "mode": "100644",
+      "bytes": 68671,
+      "sha256": "835441f904d239afa963e3f553eb2498357baf8ebbab6bf677c4282f2ffdcb59"
     },
     "includes/Middle.cpg": {
       "mode": "100644",
@@ -1340,8 +1365,8 @@
     },
     "models/ranr/Math.gaml": {
       "mode": "100644",
-      "bytes": 38633,
-      "sha256": "b08c8f059d680178a4bfde46ce2970ebcae244504fbeadc9ab60cb6a1d54bd3d"
+      "bytes": 38899,
+      "sha256": "38ece8f9080e0bf3201e13ecf9bcaa37917392e0d7a6f6d4efae78f93a55a830"
     },
     "models/ranr/Policy.gaml": {
       "mode": "100644",
@@ -1720,8 +1745,8 @@
     },
     "operations/mc_checkpoint_20261023/PredictionShard.gaml": {
       "mode": "100644",
-      "bytes": 4155,
-      "sha256": "21840131c8af3926129ac8719e6d7aff48aef35ed781a2fb25730d606cdd545e"
+      "bytes": 4067,
+      "sha256": "cdd2ea14a18c63f4c3b9f3a50a50bb7c1f805bb72a9929ee94fd9fc4ab6d5bb1"
     },
     "operations/mc_checkpoint_20261023/README_VI.md": {
       "mode": "100644",
@@ -1780,13 +1805,13 @@
     },
     "operations/mc_chunks_20261023/NativeAggregate.gaml": {
       "mode": "100644",
-      "bytes": 2020,
-      "sha256": "066bd0eadc63e4a5de957d1ff3362a26ceb236fdbfb494b502313b14373a39c1"
+      "bytes": 1932,
+      "sha256": "f20ac6a8413c1c53b822261dc56b9b9b5ebf5fa06903d1160cab7897f9297a72"
     },
     "operations/mc_chunks_20261023/PredictionChunk.gaml": {
       "mode": "100644",
-      "bytes": 10967,
-      "sha256": "76c79549db9933f7a28af36329d8dba0493201de71b1905ae45271ac28b2b52d"
+      "bytes": 10879,
+      "sha256": "f9f3cc689c7413d4be5e495be6466be559b6defdcdb7d9877b6772b3bc29fc53"
     },
     "operations/mc_chunks_20261023/README_VI.md": {
       "mode": "100644",
@@ -1915,8 +1940,8 @@
     },
     "scripts/gui_calibration.py": {
       "mode": "100644",
-      "bytes": 499,
-      "sha256": "3801b5645c718526c27c217b76747367784d880bff834ca6844f9fa18f0cd69f"
+      "bytes": 1287,
+      "sha256": "628d50d09b098d4fd0839af032edf08d76856911909be6ae35bb26c0efe4d8be"
     },
     "scripts/java/CheckModel.java": {
       "mode": "100644",
@@ -1967,6 +1992,11 @@
       "mode": "100644",
       "bytes": 7925,
       "sha256": "dfe7073fa0a9a5e1602303223a24a509e521605f596bf7a5107746ecaab05dc7"
+    },
+    "scripts/package_native_kernel.py": {
+      "mode": "100644",
+      "bytes": 1946,
+      "sha256": "201adabce3b07ac1ab5721903509f36513e137b13c042f1d35b36a79e6c9a759"
     },
     "scripts/ranr_checked.py": {
       "mode": "100644",
@@ -2205,8 +2235,8 @@
     },
     "src/ranr/gama/concurrency.py": {
       "mode": "100644",
-      "bytes": 2564,
-      "sha256": "06c9b23350008b5792cf219c743eefe897c10c9d6f98da374c7eba91ebc65510"
+      "bytes": 2569,
+      "sha256": "eae4821ee05f598d175ff538bc4d46dfb48ee0dd73020902e2ce3944679f323f"
     },
     "src/ranr/gama/contracts.py": {
       "mode": "100644",
@@ -2280,8 +2310,8 @@
     },
     "src/ranr/gama/long_collection.py": {
       "mode": "100644",
-      "bytes": 16875,
-      "sha256": "fa1e7f9d0a7d8efae095d8c5ff37838582ec4fe5f6ac6db015ce9c31ded6bcaf"
+      "bytes": 16880,
+      "sha256": "da98d71b3273da0dc8d85cb8660817e17993857e100509cff089554851325d91"
     },
     "src/ranr/gama/matched_binding.py": {
       "mode": "100644",
@@ -2310,8 +2340,8 @@
     },
     "src/ranr/gama/native_kernel.py": {
       "mode": "100644",
-      "bytes": 4176,
-      "sha256": "ff04ff83834d4da4b16a467f46a8e677b401851f04ea10b4ba9472f20377d3e1"
+      "bytes": 6245,
+      "sha256": "f240b188ea37d5b04053239ea403090ce7b1b7a980be9cbb325b964d01ab52d9"
     },
     "src/ranr/gama/native_rng.py": {
       "mode": "100644",
