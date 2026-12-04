@@ -88,7 +88,7 @@ def require(condition, message):
 
 def run(*args, check=True, cwd=None):
     env = dict(os.environ, GIT_TERMINAL_PROMPT='0', GH_PROMPT_DISABLED='1',
-               GIT_ASKPASS='/bin/false', GH_DEBUG='', GH_HOST='github.com')
+               GIT_ASKPASS='/bin/false', GIT_OPTIONAL_LOCKS='0', GH_DEBUG='', GH_HOST='github.com')
     env.pop('GH_DEBUG',None)
     result = subprocess.run([str(x) for x in args], cwd=cwd, env=env,
                             capture_output=True, text=True)
@@ -111,6 +111,20 @@ def api(endpoint, *args, missing=False):
             return None
         raise ValueError('GitHub API failed: ' + r.stderr.strip()[-1500:])
     return json.loads(r.stdout) if r.stdout.strip() else None
+
+
+def api_list(endpoint):
+    # gh 2.x before --slurp prints concatenated JSON arrays when paginating.
+    raw = run('gh','api','--paginate','repos/'+REPOSITORY+'/'+endpoint).stdout
+    decoder, offset, result = json.JSONDecoder(), 0, []
+    while offset < len(raw):
+        if raw[offset].isspace():
+            offset += 1
+            continue
+        page, offset = decoder.raw_decode(raw, offset)
+        require(isinstance(page,list),'Expected a paginated GitHub array')
+        result.extend(page)
+    return result
 
 
 def read(path):
@@ -508,9 +522,9 @@ class Sync:
                 'Public dataset upload requires explicit authorization')
         identity = record['dataset_sha256']
         tag = f'{self.branch}-{self.machine}-{record["mode"]}-seed{record["seed"]}-{record["run_id"]}-{identity[:12]}'
-        releases = json.loads(run('gh','api','--paginate','--slurp',f'repos/{REPOSITORY}/releases?per_page=100').stdout)
+        releases = api_list('releases?per_page=100')
         # A deterministic dataset identity also deduplicates after local state loss.
-        matches = [r for page in releases for r in page if ('dataset_sha256='+identity) in (r.get('body') or '')]
+        matches = [r for r in releases if ('dataset_sha256='+identity) in (r.get('body') or '')]
         existing = next((r for r in matches if r['tag_name']==tag),None)
         completed = next((r for r in matches if not r['draft']),None)
         if completed:
@@ -588,7 +602,7 @@ class Sync:
                 self.verify_asset(asset,digest(p),p.stat().st_size)
             # Release tag must point at an actual published Linux/Windows commit.
             require(api('git/ref/tags/'+tag)['object']['sha']==commit,'Release tag commit mismatch')
-            run('gh','release','edit',tag,'--repo',REPOSITORY,'--draft=false')
+            api('releases/'+str(release['id']),'--method','PATCH','-F','draft=false')
             release=api('releases/tags/'+tag)
             require(not release['draft'],'Release is still a draft')
             return self.record_uploaded(identity,release)
@@ -707,6 +721,9 @@ def main():
             if args.action in {'push','auto'}: sync.push(args.check,automatic=args.action=='auto')
             elif args.action=='pull': sync.pull()
             else: sync.status()
+    except BlockingIOError:
+        print('GAMA publisher already active; '+('automatic check skipped.' if args.action=='auto' else 'retry after it finishes.'),file=sys.stderr)
+        return 0 if args.action=='auto' else 1
     except (ValueError,OSError,KeyError,subprocess.SubprocessError) as error:
         print('GAMA sync stopped: '+str(error),file=sys.stderr)
         return 1

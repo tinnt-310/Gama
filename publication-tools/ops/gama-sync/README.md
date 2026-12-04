@@ -60,7 +60,7 @@ cat dataset.tar.gz.part* > dataset.tar.gz
 tar -xzf dataset.tar.gz
 ```
 
-On Windows, clone the `windows` or `linux` branch, then run
+On Windows, clone the `linux` branch to obtain the installation tools, then run
 `publication-tools/ops/gama-sync/Install-GamaSync.ps1 -ProjectDirectory 'C:\path\Gama'`
 in PowerShell (Python 3.10+, Git and authenticated GitHub CLI required). This installs
 PowerShell profile functions for all hosts and an independent scheduled task.
