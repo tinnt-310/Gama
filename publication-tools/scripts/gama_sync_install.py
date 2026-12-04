@@ -70,6 +70,7 @@ WantedBy=timers.target
                     str(units/'gama-publish.timer')],check=True)
     subprocess.run(['systemctl','--user','daemon-reload'],check=True)
     subprocess.run(['systemctl','--user','enable','--now','gama-publish.timer'],check=True)
+    subprocess.run(['/usr/bin/python3','-B',str(ROOT/'scripts/gama_sync.py'),'configure'],check=True)
     print(json.dumps(dict(commands=str(binary),timer='gama-publish.timer',backup=str(backup))))
 
 

@@ -132,6 +132,12 @@ class Fixture(unittest.TestCase):
         sha=self.git(remote,'rev-parse','linux')
         with self.assertRaisesRegex(ValueError,'Remote advanced'):s.push_source()
         self.assertEqual(self.git(remote,'rev-parse','linux'),sha)
+        with patch.object(g,'simulation_running',return_value=False):s.pull()
+        with self.assertRaisesRegex(ValueError,'must be reconciled'):s.push_source()
+        self.assertEqual(self.git(remote,'rev-parse','linux'),sha)
+        (project/'other.txt').write_text('preserve remote contribution')
+        reconciled=s.push_source()
+        self.assertEqual(self.git(remote,'rev-parse','linux'),reconciled)
 
     def test_pull_blocked_while_simulation_running(self):
         _,_,s=self.setup_remote()

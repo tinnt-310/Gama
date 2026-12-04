@@ -40,7 +40,7 @@ SECRET = re.compile(rb'-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY-----|'
                     rb'gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{40,}|'
                     rb'AKIA[A-Z0-9]{16}|ASIA[A-Z0-9]{16}|'
                     rb'(?i:(?:password|passwd|api_key|access_token|client_secret|'
-                    rb'aws_secret_access_key))\s*[=:]\s*[\x22\x27][A-Za-z0-9+/=_\-]{20,}[\x22\x27]')
+                    rb'aws_secret_access_key))[\x22\x27]?\s*[=:]\s*[\x22\x27][A-Za-z0-9+/=_\-]{8,}[\x22\x27]')
 IGNORE = '''# GAMA publication: data belongs in GitHub Releases
 outputs/
 output/
@@ -175,6 +175,16 @@ def scan_archive(path):
 def file_signature(path):
     s = path.stat(follow_symlinks=False)
     return s.st_ino, s.st_size, s.st_mtime_ns, s.st_mode
+
+
+def same_entry(left, right):
+    le, re = left.exists() or left.is_symlink(), right.exists() or right.is_symlink()
+    if not le or not re:
+        return le == re
+    if left.is_symlink() or right.is_symlink():
+        return left.is_symlink() and right.is_symlink() and os.readlink(left)==os.readlink(right)
+    return (left.is_file() and right.is_file() and digest(left)==digest(right)
+            and bool(left.stat().st_mode&0o111)==bool(right.stat().st_mode&0o111))
 
 
 def copy_source(source, destination, gama=True):
@@ -373,6 +383,45 @@ class Sync:
                 'GitHub authentication lacks push permission')
         return r
 
+    def configure_project_git(self):
+        """Change only Git metadata, never source files/index/checked-out branch."""
+        self.permission()
+        project=Path(self.c['project'])
+        remote=git(project,'remote','get-url','origin',check=False)
+        if remote.returncode or remote.stdout.strip()!=URL:
+            print('Source has no matching Gama origin; only publication Git metadata is managed.')
+            return
+        branch=git(project,'branch','--show-current').stdout.strip()
+        require(branch,'Detached source HEAD: leave source Git metadata unchanged')
+        hook_path=Path(git(project,'rev-parse','--git-path','hooks/pre-push').stdout.strip())
+        if not hook_path.is_absolute():hook_path=project/hook_path
+        marker='# Managed by GAMA sync: OS branch only'
+        require(not hook_path.exists() or marker in hook_path.read_text(),
+                'Existing source pre-push hook requires manual integration; it was preserved')
+        common=Path(git(project,'rev-parse','--git-common-dir').stdout.strip())
+        if not common.is_absolute():common=project/common
+        backup=self.state/'project-git-backup'/datetime.now().strftime('%Y%m%dT%H%M%S%f')
+        backup.mkdir(parents=True)
+        if (common/'config').exists():shutil.copy2(common/'config',backup/'config')
+        if hook_path.exists():shutil.copy2(hook_path,backup/'pre-push')
+        git(project,'fetch','--no-tags',URL,f'refs/heads/{self.branch}:refs/remotes/origin/{self.branch}')
+        git(project,'config',f'branch.{branch}.remote','origin')
+        git(project,'config',f'branch.{branch}.merge','refs/heads/'+self.branch)
+        git(project,'config','push.default','nothing')
+        hook_path.parent.mkdir(parents=True,exist_ok=True)
+        hook_path.write_text('#!/bin/sh\n'+marker+'\n'
+            'case "$2" in\n'
+            '  https://github.com/tinnt-310/Gama|https://github.com/tinnt-310/Gama.git|git@github.com:tinnt-310/Gama.git) ;;\n'
+            '  *) exit 0;;\nesac\n'
+            'while read local_ref local_sha remote_ref remote_sha; do\n'
+            f'  test "$remote_ref" = refs/heads/{self.branch} || exit 1\n'
+            '  test "$local_sha" != 0000000000000000000000000000000000000000 || exit 1\n'
+            '  if test "$remote_sha" != 0000000000000000000000000000000000000000; then\n'
+            '    git merge-base --is-ancestor "$remote_sha" "$local_sha" || exit 1\n'
+            '  fi\ndone\n',newline='\n')
+        hook_path.chmod(0o755)
+        print(f'Source branch {branch} now tracks origin/{self.branch}; branch/source/index unchanged. Backup: {backup}')
+
     def remote_sha(self, branch=None):
         rows = git(ROOT, 'ls-remote', URL, 'refs/heads/' + (branch or self.branch)).stdout.split()
         return rows[0] if rows else None
@@ -396,7 +445,10 @@ class Sync:
                 'Publisher has local modifications; preserve and review them first')
         for option, value in [('push.default','nothing'), ('core.autocrlf','false'),
                               ('core.safecrlf','false'), ('commit.gpgsign','false'),
-                              ('core.hooksPath',str(self.bare/'hooks'))]:
+                              ('core.hooksPath',str(self.bare/'hooks')),
+                              ('remote.origin.fetch',f'refs/heads/{self.branch}:refs/remotes/origin/{self.branch}'),
+                              (f'branch.{self.branch}.remote','origin'),
+                              (f'branch.{self.branch}.merge','refs/heads/{self.branch}')]:
             git(self.bare, 'config', option, value)
         require(git(self.bare,'remote','get-url','--push','origin').stdout.strip()==URL,
                 'Publication push URL mismatch')
@@ -407,7 +459,10 @@ class Sync:
         hook.write_text('#!/bin/sh\nwhile read local_ref local_sha remote_ref remote_sha; do\n'
                         f'  test "$remote_ref" = refs/heads/{self.branch} || exit 1\n'
                         '  case "$local_sha" in 0000000000000000000000000000000000000000) exit 1;; esac\n'
-                        'done\n')
+                        '  if test "$remote_sha" != 0000000000000000000000000000000000000000; then\n'
+                        '    git merge-base --is-ancestor "$remote_sha" "$local_sha" || exit 1\n'
+                        '  fi\n'
+                        'done\n',newline='\n')
         hook.chmod(0o755)
 
     def candidates(self, full=False):
@@ -460,6 +515,7 @@ class Sync:
                 require(before==file_signature(p) and digest(target)==sha,'Report changed while copying: '+str(p))
         target = destination/'publication-tools'
         for name in ('scripts/gama_sync.py','scripts/gama_sync_install.py','scripts/test_gama_sync.py',
+                     'scripts/gama_archive_branches.py',
                      'pushgama','pullgama','statusgama','ops/gama-sync/README.md',
                      'ops/gama-sync/Install-GamaSync.ps1'):
             p = ROOT/name
@@ -473,6 +529,14 @@ class Sync:
              os=platform.system(), branch=self.branch, repository=REPOSITORY,
              scientific_acceptance=False, source_inputs={k:dict(path=v['path'],commit=v['commit'],branch=v['branch'])
                                                        for k,v in manifests.items()}))
+        receipts=read(self.state/'datasets.json') if (self.state/'datasets.json').exists() else {}
+        save(destination/'docs/publication/datasets.json',
+             {sha:dict(tag=r['tag'],url=r['url']) for sha,r in sorted(receipts.items())})
+        archive=self.state/'branch-archive-receipt.json'
+        if archive.exists():
+            record=read(archive)
+            save(destination/'docs/publication/branch-archive.json',
+                 {k:record[k] for k in ('before','after','archived','removed','bundle_sha256')})
         return manifests
 
     def push_source(self, check=False):
@@ -483,6 +547,13 @@ class Sync:
         with tempfile.TemporaryDirectory(prefix='snapshot-',dir=self.state) as temp:
             staged = Path(temp)
             manifests = self.snapshot(staged)
+            previous=self.state/'last-push.json'
+            if previous.exists() and remote:
+                own=read(previous)['commit']
+                incoming=[p for p in git(self.work,'diff','--name-only','-z',own,remote).stdout.split('\0') if p]
+                conflicts=[p for p in incoming if not same_entry(staged/p,self.work/p)]
+                require(not conflicts,'Incoming remote changes must be reconciled into the source before publishing: '
+                        + ', '.join(conflicts[:15]))
             # Only this dedicated publication worktree is synchronized/deleted.
             for p in self.work.iterdir():
                 if p.name == '.git':
@@ -511,7 +582,7 @@ class Sync:
                 require(self.remote_sha()==sha,'Remote branch SHA verification failed')
                 api_commit = api('commits/'+sha)
                 require(api_commit['sha']==sha,'GitHub commit verification failed')
-                git(self.work,'fetch','--no-tags','origin','refs/heads/'+self.branch)
+                git(self.work,'fetch','--no-tags','origin',f'refs/heads/{self.branch}:refs/remotes/origin/{self.branch}')
                 require(git(self.work,'rev-parse','FETCH_HEAD^{tree}').stdout.strip()
                         ==git(self.work,'rev-parse','HEAD^{tree}').stdout.strip(),'Remote tree mismatch')
                 save(self.state/'baseline.json',dict(remote=sha))
@@ -599,6 +670,7 @@ class Sync:
                 privacy = self.permission()  # checked immediately before each upload
                 require(privacy['private'] or self.c.get('allow_public_datasets') is True,
                         'Public dataset upload requires explicit authorization')
+                verify_dataset(folder/'manifest.json',self.c.get('quiet_seconds',120),full=False)
                 if p.name in current:
                     self.verify_asset(current[p.name],digest(p),p.stat().st_size)
                 else:
@@ -676,7 +748,7 @@ class Sync:
         require(not simulation_running(), 'Simulation is running; pull/merge is blocked')
         self.initialize()
         require(not simulation_running(), 'Simulation started; pull is blocked')
-        git(self.work,'fetch','--no-tags','origin','refs/heads/'+self.branch)
+        git(self.work,'fetch','--no-tags','origin',f'refs/heads/{self.branch}:refs/remotes/origin/{self.branch}')
         git(self.work,'merge','--ff-only','FETCH_HEAD')
         sha=git(self.work,'rev-parse','HEAD').stdout.strip()
         require(self.remote_sha()==sha,'Remote moved during pull; retry explicitly')
@@ -692,11 +764,27 @@ class Sync:
             git(self.work,'fetch','--no-tags','origin','refs/heads/'+self.branch)
             delta=git(self.work,'rev-list','--left-right','--count','HEAD...FETCH_HEAD').stdout.strip()
         good,blocked=self.candidates(full=False)
-        projects={label:git(Path(path),'status','--short').stdout.splitlines()
+        projects={label:git(Path(path),'status','--short',check=False).stdout.splitlines()
                   for label,path in dict(project=self.c['project'],**self.c.get('source_snapshots',{})).items()}
+        unpublished={}
+        published=self.work/'docs/publication/source-manifest.json'
+        if published.exists():
+            for label,record in read(published).items():
+                source=Path(record['path']);actual={}
+                for directory,dirs,names in os.walk(source,followlinks=False):
+                    dirs[:]=[d for d in dirs if d not in BLOCKED and not d.endswith('.egg-info')
+                             and not (Path(directory)/d).is_symlink()]
+                    for name in names:
+                        p=Path(directory)/name
+                        if (name in BLOCKED or p.is_symlink() or secret_name(p)
+                                or p.suffix.lower() in DATA_SUFFIXES or p.stat().st_size>=MAX_BLOB):continue
+                        actual[str(p.relative_to(source))]=digest(p)
+                expected={p:r['sha256'] for p,r in record['files'].items()}
+                unpublished[label]=sorted(p for p in set(actual)|set(expected) if actual.get(p)!=expected.get(p))
         print(json.dumps(dict(machine=self.machine,os=platform.system(),branch=self.branch,
             project=self.c['project'],publisher=str(self.work),local_commit=local,remote_commit=remote,
-            ahead_behind=delta,source_changes=projects,simulation_running=simulation_running(),
+            ahead_behind=delta,source_git_changes=projects,unpublished_source_files=unpublished,
+            simulation_running=simulation_running(),
             datasets_pending=[{k:v for k,v in r.items() if k!='files'} for r in good if not r['uploaded']],
             datasets_uploaded=sum(r['uploaded'] for r in good),blocked_datasets=blocked),indent=2,ensure_ascii=False))
 
@@ -722,7 +810,7 @@ def simulation_running():
 
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('action',choices=['push','pull','status','auto'],nargs='?',default='push')
+    parser.add_argument('action',choices=['push','pull','status','auto','configure'],nargs='?',default='push')
     parser.add_argument('--config',default=str(ROOT/'ops/gama-sync/config.json'))
     parser.add_argument('--check',action='store_true',help='Prepare source commit and dry-run push; upload nothing')
     args=parser.parse_args()
@@ -731,6 +819,7 @@ def main():
         with lock(sync.state/'sync.lock'):
             if args.action in {'push','auto'}: sync.push(args.check,automatic=args.action=='auto')
             elif args.action=='pull': sync.pull()
+            elif args.action=='configure':sync.configure_project_git()
             else: sync.status()
     except BlockingIOError:
         print('GAMA publisher already active; '+('automatic check skipped.' if args.action=='auto' else 'retry after it finishes.'),file=sys.stderr)

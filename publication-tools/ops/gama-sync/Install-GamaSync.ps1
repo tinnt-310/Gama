@@ -24,6 +24,18 @@ $Runner = Join-Path $ToolRoot 'scripts\gama_sync.py'
 $PythonLiteral = $Python.Replace("'", "''")
 $RunnerLiteral = $Runner.Replace("'", "''")
 $ConfigLiteral = $Config.Replace("'", "''")
+$Bin = Join-Path $StateDirectory 'bin'
+New-Item -ItemType Directory -Force $Bin | Out-Null
+foreach ($Command in @('pushgama','pullgama','statusgama')) {
+    $ActionName = @{pushgama='push';pullgama='pull';statusgama='status'}[$Command]
+    $Batch = "@echo off`r`n`"$Python`" -B `"$Runner`" $ActionName --config `"$Config`" %*`r`nexit /b %errorlevel%`r`n"
+    [IO.File]::WriteAllText((Join-Path $Bin "$Command.cmd"), $Batch, [Text.Encoding]::Default)
+}
+$UserPath = [Environment]::GetEnvironmentVariable('Path','User')
+if (($UserPath -split ';') -notcontains $Bin) {
+    [Environment]::SetEnvironmentVariable('Path', "$Bin;$UserPath", 'User')
+}
+if (($env:PATH -split ';') -notcontains $Bin) { $env:PATH = "$Bin;$env:PATH" }
 $Block = @"
 # BEGIN GAMA SYNC
 function global:pushgama { & '$PythonLiteral' -B '$RunnerLiteral' push --config '$ConfigLiteral' @args }
@@ -50,5 +62,7 @@ $Trigger = New-ScheduledTaskTrigger -Once -At (Get-Date).AddMinutes(2) -Repetiti
 $Settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -MultipleInstances IgnoreNew -ExecutionTimeLimit ([TimeSpan]::Zero)
 Register-ScheduledTask -TaskName 'GamaPublish-VerifiedCollect' -Action $Action -Trigger $Trigger -Settings $Settings -Description 'Deterministic verified Collect publisher; machine-2 windows' -Force | Out-Null
 Invoke-Expression $Block
+& $Python -B $Runner configure --config $Config
+if ($LASTEXITCODE) { throw 'Source Git metadata configuration requires review; source files were preserved.' }
 statusgama
 Write-Host 'Installed PowerShell commands and independent Windows scheduled task. Run pushgama for the first Windows publication.'

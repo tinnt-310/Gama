@@ -1,0 +1,131 @@
+{
+  "before": {
+    "archive/calibration-verifier-9d467f7": "9d467f7aae8ff4dae19224c61d9a5c8534274fee",
+    "archive/calibration-verifier-becea64": "becea64b9ce99ae072c76d7f41b5ed4c25b790c6",
+    "archive/calibration-verifier-ea40fd6": "ea40fd6a8f5b11e8aa05a01e06721626b8e6742b",
+    "feature/gama-gui-main-20261202": "cdd1de9865c25d735d336f424eafe73442fa0013",
+    "feature/project-unified-20261202": "57b25929289fa3380ae03f337e7f2c8d0454e503",
+    "feature/vinfast-mobile-integrated": "1faed243b0f9b64e9dc6dcd041cd95ae15c9ef16",
+    "feature/vinfast-mobile-validation": "3ec939d7ae1a9c501977563c0f36f048f616dec9",
+    "fix/f04-requested-energy-reconciliation": "9a0afb1247c04d830f4cf3bc2304bad6ac86524a",
+    "fix/rng-statistics-20261027": "5da9a47de3433ef49464b34d13896cf6b8a635ea",
+    "linux": "ae32e7bb034c2822b9eed4d44202a543ab761acc",
+    "main": "ee6853578dbae60dde0cf47e9428884324a410b3",
+    "research/exact-forecast-validation-20261201": "3848d37cf0b697f869d133d1d1c5827a38a88edb",
+    "research/exact-reference-20261201": "afdb5d956f26005258732c454f21f6b523b80994",
+    "research/quantile-boundary-20261201": "c3eec1db2085d086150e6d21244129f90ce13fb2",
+    "research/shortest-collect-benchmark-20261202": "3156ce55580ea601ffdcea960dad5ce6883cebf3",
+    "research/shortest-collect-reachability-20261202": "9b0032995b90e73f6b0db078f34650877ad57a4a",
+    "research/shortest-collect-road-recovery-20261202": "51fa0ad89283d345b7431c9816b417285ff27391",
+    "research/shortest-collect-workflow-20261202": "61f8832eafbee77cab5667ea11246f86c0291739",
+    "research/temporal-parallel-20261126": "afec39499507bf753f0c4a7f5429d756189057f4",
+    "research/vinfast-mode-calibration-20261201": "13a7513285f23fd4839e9ca123c15e7f539cabae",
+    "research/vinfast-observed-h-recovery-20261201": "efd335d18d27b4148e0e37d309f03669b7434665",
+    "windows": "ee6853578dbae60dde0cf47e9428884324a410b3"
+  },
+  "after": {
+    "linux": "ae32e7bb034c2822b9eed4d44202a543ab761acc",
+    "main": "ee6853578dbae60dde0cf47e9428884324a410b3",
+    "windows": "ee6853578dbae60dde0cf47e9428884324a410b3"
+  },
+  "archived": {
+    "archive/calibration-verifier-9d467f7": {
+      "tag": "archive/branches/archive/calibration-verifier-9d467f7/9d467f7aae8f",
+      "sha": "9d467f7aae8ff4dae19224c61d9a5c8534274fee"
+    },
+    "archive/calibration-verifier-becea64": {
+      "tag": "archive/branches/archive/calibration-verifier-becea64/becea64b9ce9",
+      "sha": "becea64b9ce99ae072c76d7f41b5ed4c25b790c6"
+    },
+    "archive/calibration-verifier-ea40fd6": {
+      "tag": "archive/branches/archive/calibration-verifier-ea40fd6/ea40fd6a8f5b",
+      "sha": "ea40fd6a8f5b11e8aa05a01e06721626b8e6742b"
+    },
+    "feature/gama-gui-main-20261202": {
+      "tag": "archive/branches/feature/gama-gui-main-20261202/cdd1de9865c2",
+      "sha": "cdd1de9865c25d735d336f424eafe73442fa0013"
+    },
+    "feature/project-unified-20261202": {
+      "tag": "archive/branches/feature/project-unified-20261202/57b25929289f",
+      "sha": "57b25929289fa3380ae03f337e7f2c8d0454e503"
+    },
+    "feature/vinfast-mobile-integrated": {
+      "tag": "archive/branches/feature/vinfast-mobile-integrated/1faed243b0f9",
+      "sha": "1faed243b0f9b64e9dc6dcd041cd95ae15c9ef16"
+    },
+    "feature/vinfast-mobile-validation": {
+      "tag": "archive/branches/feature/vinfast-mobile-validation/3ec939d7ae1a",
+      "sha": "3ec939d7ae1a9c501977563c0f36f048f616dec9"
+    },
+    "fix/f04-requested-energy-reconciliation": {
+      "tag": "archive/branches/fix/f04-requested-energy-reconciliation/9a0afb1247c0",
+      "sha": "9a0afb1247c04d830f4cf3bc2304bad6ac86524a"
+    },
+    "fix/rng-statistics-20261027": {
+      "tag": "archive/branches/fix/rng-statistics-20261027/5da9a47de343",
+      "sha": "5da9a47de3433ef49464b34d13896cf6b8a635ea"
+    },
+    "research/exact-forecast-validation-20261201": {
+      "tag": "archive/branches/research/exact-forecast-validation-20261201/3848d37cf0b6",
+      "sha": "3848d37cf0b697f869d133d1d1c5827a38a88edb"
+    },
+    "research/exact-reference-20261201": {
+      "tag": "archive/branches/research/exact-reference-20261201/afdb5d956f26",
+      "sha": "afdb5d956f26005258732c454f21f6b523b80994"
+    },
+    "research/quantile-boundary-20261201": {
+      "tag": "archive/branches/research/quantile-boundary-20261201/c3eec1db2085",
+      "sha": "c3eec1db2085d086150e6d21244129f90ce13fb2"
+    },
+    "research/shortest-collect-benchmark-20261202": {
+      "tag": "archive/branches/research/shortest-collect-benchmark-20261202/3156ce55580e",
+      "sha": "3156ce55580ea601ffdcea960dad5ce6883cebf3"
+    },
+    "research/shortest-collect-reachability-20261202": {
+      "tag": "archive/branches/research/shortest-collect-reachability-20261202/9b0032995b90",
+      "sha": "9b0032995b90e73f6b0db078f34650877ad57a4a"
+    },
+    "research/shortest-collect-road-recovery-20261202": {
+      "tag": "archive/branches/research/shortest-collect-road-recovery-20261202/51fa0ad89283",
+      "sha": "51fa0ad89283d345b7431c9816b417285ff27391"
+    },
+    "research/shortest-collect-workflow-20261202": {
+      "tag": "archive/branches/research/shortest-collect-workflow-20261202/61f8832eafbe",
+      "sha": "61f8832eafbee77cab5667ea11246f86c0291739"
+    },
+    "research/temporal-parallel-20261126": {
+      "tag": "archive/branches/research/temporal-parallel-20261126/afec39499507",
+      "sha": "afec39499507bf753f0c4a7f5429d756189057f4"
+    },
+    "research/vinfast-mode-calibration-20261201": {
+      "tag": "archive/branches/research/vinfast-mode-calibration-20261201/13a7513285f2",
+      "sha": "13a7513285f23fd4839e9ca123c15e7f539cabae"
+    },
+    "research/vinfast-observed-h-recovery-20261201": {
+      "tag": "archive/branches/research/vinfast-observed-h-recovery-20261201/efd335d18d27",
+      "sha": "efd335d18d27b4148e0e37d309f03669b7434665"
+    }
+  },
+  "removed": [
+    "archive/calibration-verifier-9d467f7",
+    "archive/calibration-verifier-becea64",
+    "archive/calibration-verifier-ea40fd6",
+    "feature/gama-gui-main-20261202",
+    "feature/project-unified-20261202",
+    "feature/vinfast-mobile-integrated",
+    "feature/vinfast-mobile-validation",
+    "fix/f04-requested-energy-reconciliation",
+    "fix/rng-statistics-20261027",
+    "research/exact-forecast-validation-20261201",
+    "research/exact-reference-20261201",
+    "research/quantile-boundary-20261201",
+    "research/shortest-collect-benchmark-20261202",
+    "research/shortest-collect-reachability-20261202",
+    "research/shortest-collect-road-recovery-20261202",
+    "research/shortest-collect-workflow-20261202",
+    "research/temporal-parallel-20261126",
+    "research/vinfast-mode-calibration-20261201",
+    "research/vinfast-observed-h-recovery-20261201"
+  ],
+  "bundle_sha256": "2805538ec80669a354a888aaf508a70f82dbd9811da8c8eb3ebe2d1309415527"
+}
