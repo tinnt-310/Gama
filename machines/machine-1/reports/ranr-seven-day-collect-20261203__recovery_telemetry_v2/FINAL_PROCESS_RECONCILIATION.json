@@ -1,0 +1,12 @@
+{
+  "observed_at": 1796390990.3880675,
+  "original_owned_pids_now_alive": {
+    "3000123": false,
+    "3000124": false,
+    "3000254": false,
+    "3000255": false,
+    "3000256": false,
+    "4136736": false
+  },
+  "note": "Campaign owned_processes is the last observed inventory; live status checked independently here."
+}

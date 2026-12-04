@@ -1,0 +1,99 @@
+{
+  "status": "INDEPENDENT_EXACT_DECIMAL_BUDGET_PASS",
+  "arithmetic": "Decimal precision60, exact conversion of Native binary64 producer values; no production validator called",
+  "ledger_sha256": "25922cb3a210bd92297a136e3ddf40eb71382142cce3799e62f1e384a77f37a2",
+  "stations": [
+    {
+      "name": "cs_1",
+      "robots": 3,
+      "station_energy_residual_kwh": "-1.358628320957677715341560542583465576171875E-8",
+      "max_individual_energy_residual_kwh": "5.917201673089067526234430260956287384033203125E-9",
+      "station_time_budget_residual_seconds": "1.16415321826934814453125E-10",
+      "max_aggregate_residual_mixed_units": "5.820766091346740722656250E-11"
+    },
+    {
+      "name": "cs_10",
+      "robots": 18,
+      "station_energy_residual_kwh": "-1.04163692393743900765912258066236972808837890625E-8",
+      "max_individual_energy_residual_kwh": "4.70150126469226492531561234500259160995483398438E-9",
+      "station_time_budget_residual_seconds": "2.6193447411060333251953125E-10",
+      "max_aggregate_residual_mixed_units": "2.328306436538696289062500E-10"
+    },
+    {
+      "name": "cs_11",
+      "robots": 18,
+      "station_energy_residual_kwh": "-4.7965362584556636704746779287233948707580566406E-10",
+      "max_individual_energy_residual_kwh": "7.8984345973365233106733285239897668361663818359E-10",
+      "station_time_budget_residual_seconds": "3.78349795937538146972656250E-10",
+      "max_aggregate_residual_mixed_units": "4.074536263942718505859375E-10"
+    },
+    {
+      "name": "cs_2",
+      "robots": 3,
+      "station_energy_residual_kwh": "-1.6810638658881771334563381969928741455078125E-8",
+      "max_individual_energy_residual_kwh": "5.9405203256535088485179585404694080352783203125E-9",
+      "station_time_budget_residual_seconds": "1.16415321826934814453125E-10",
+      "max_aggregate_residual_mixed_units": "5.82076609134674072265625E-11"
+    },
+    {
+      "name": "cs_3",
+      "robots": 8,
+      "station_energy_residual_kwh": "-3.04744371959486670675687491893768310546875E-8",
+      "max_individual_energy_residual_kwh": "6.2892215602072809588207746855914592742919921875E-9",
+      "station_time_budget_residual_seconds": "-1.382431946694850921630859375E-10",
+      "max_aggregate_residual_mixed_units": "2.910383045673370361328125E-11"
+    },
+    {
+      "name": "cs_4",
+      "robots": 8,
+      "station_energy_residual_kwh": "-1.1755605100471910873238812200725078582763671875E-8",
+      "max_individual_energy_residual_kwh": "6.71047552247561185367885627783834934234619140625E-9",
+      "station_time_budget_residual_seconds": "-2.910383045673370361328125E-11",
+      "max_aggregate_residual_mixed_units": "5.82076609134674072265625E-11"
+    },
+    {
+      "name": "cs_5",
+      "robots": 18,
+      "station_energy_residual_kwh": "0.0",
+      "max_individual_energy_residual_kwh": "0.00",
+      "station_time_budget_residual_seconds": "0",
+      "max_aggregate_residual_mixed_units": "0"
+    },
+    {
+      "name": "cs_6",
+      "robots": 3,
+      "station_energy_residual_kwh": "3.1546729672982110059820115566253662109375E-8",
+      "max_individual_energy_residual_kwh": "1.133828331223440955000114627182483673095703125E-8",
+      "station_time_budget_residual_seconds": "7.2759576141834259033203125E-11",
+      "max_aggregate_residual_mixed_units": "5.82076609134674072265625E-11"
+    },
+    {
+      "name": "cs_7",
+      "robots": 8,
+      "station_energy_residual_kwh": "-2.316477509811676327444729395210742950439453125E-8",
+      "max_individual_energy_residual_kwh": "5.6121538805076198741517146117985248565673828125E-9",
+      "station_time_budget_residual_seconds": "2.3283064365386962890625E-10",
+      "max_aggregate_residual_mixed_units": "1.746229827404022216796875E-10"
+    },
+    {
+      "name": "cs_8",
+      "robots": 18,
+      "station_energy_residual_kwh": "-2.943962484902584719748119823634624481201171875E-8",
+      "max_individual_energy_residual_kwh": "5.5779729446481240984212490729987621307373046875E-9",
+      "station_time_budget_residual_seconds": "-8.14907252788543701171875E-10",
+      "max_aggregate_residual_mixed_units": "6.984919309616088867187500E-10"
+    },
+    {
+      "name": "cs_9",
+      "robots": 8,
+      "station_energy_residual_kwh": "-2.489802286564923861078568734228610992431640625E-8",
+      "max_individual_energy_residual_kwh": "6.5137213400845439537079073488712310791015625E-9",
+      "station_time_budget_residual_seconds": "5.82076609134674072265625E-11",
+      "max_aggregate_residual_mixed_units": "1.091393642127513885498046875E-10"
+    }
+  ],
+  "physical_energy_tolerance_kwh": "1e-7",
+  "physical_time_tolerance_seconds": "1e-6",
+  "scientific_acceptance": false,
+  "dataset_modified": false
+}

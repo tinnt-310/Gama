@@ -1,0 +1,82 @@
+{
+  "status": "TWO_VERIFIED_SEVEN_MEASUREMENT_DAY_DATASETS_COMPLETE",
+  "observed_at": 1796391106.3337228,
+  "source_freeze_rechecked": true,
+  "final_proof_hashes_reread": 29,
+  "datasets": {
+    "fixed_station": {
+      "folder": "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/source/outputs/gama_ranr/collection/fixed_station/seven_day_seed800001/collection/fixed_station/collection_1.796308940142E12_800001",
+      "manifest_sha256": "1fd594fbeb4ec0d7c27983da03378488b42c8436019b016a4a4608e77dfe2672",
+      "source_sha256": "fbd827a6758a02a513141d07b070557044d0fea68470cc3b1b5d4db40e6e0846",
+      "artifact_count": 44,
+      "bytes": 477847303,
+      "measurement_minutes": 10080,
+      "warmup_minutes": 360,
+      "drain_minutes": 360,
+      "seed": 800001,
+      "snapshot_count": 22176,
+      "verified_under_own_source": true,
+      "consumer_schema_pass": true,
+      "readiness": "Verified raw, one independent train episode. Not yet calibration/training accepted."
+    },
+    "mobile_robot": {
+      "folder": "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/recovery_telemetry_v2/source/outputs/gama_ranr/collection/mobile_robot/seven_day_seed800001_telemetry_v2/collection/mobile_robot/collection_1.796352333296E12_800001",
+      "manifest_sha256": "311e81bcf7b132caa8d7bb21a3380960af352dbacbf89a467c88680dd5673b5e",
+      "source_sha256": "2e7dda00295f619a4751a693c336f883c872cfc76d07867f647d175de9bf5987",
+      "artifact_count": 46,
+      "bytes": 3070932931,
+      "measurement_minutes": 10080,
+      "warmup_minutes": 360,
+      "drain_minutes": 360,
+      "seed": 800001,
+      "snapshot_count": 22176,
+      "verified_under_own_source": true,
+      "consumer_schema_pass": true,
+      "readiness": "Verified raw, one independent train episode. Not yet calibration/training accepted."
+    }
+  },
+  "physical_pair_qualification": "Distinct frozen source identities; fixed-only noninterference verified",
+  "source_commits": {
+    "fixed_station": "e2f31f9e14d096de84c6064a4f91941cf3df936f",
+    "mobile_robot": "d01f628eed76b14268af60a26c2a769a716b1c3d"
+  },
+  "full_robot_physical_artifacts_bitwise_matching": 25,
+  "independent_decimal_ledger_pass": true,
+  "max_station_energy_residual_kwh": "3.154672967298211005982011557E-8",
+  "max_station_time_residual_seconds": "8.14907252788543701171875E-10",
+  "robot_snapshot_dispatch_flags": {},
+  "dispatch_scope": "Five-minute snapshots only, not all-time native acceptance",
+  "original_failed_robot_preserved": true,
+  "scientific_acceptance": false,
+  "calibration_import_gate_granted": false,
+  "calibration_built": false,
+  "training_started": false,
+  "heldout_started": false,
+  "active_native_jobs_in_this_task": 0,
+  "canonical_gui_project_modified": false,
+  "canonical_gui_project_has_preexisting_user_changes": true,
+  "historical_state_note": "Original ../CAMPAIGN_STATE.json remains FAILED as evidence of the first robot producer. AUDIT_FINDINGS.collection_complete=false is its pre-Collect audit snapshot. This file and current campaign receipts describe final completion.",
+  "research_limitations": [
+    "One independent seed per mode; existing BUILD requires800001/800002/800003.",
+    "Fixed and robot have distinct frozen sources; fixed-only noninterference verified. No formal new-source calibration import granted.",
+    "cs_5 has no incoming route on declared directed graph; no service calibration labels at that station.",
+    "cs_6 overloaded; resources, driver patience and no interstation robot rebalancing preserved.",
+    "Observed wait labels include censoring; unequal infrastructure budgets prevent an unqualified superiority claim.",
+    "Archived recovery55testfailures and optionalAxes3Dwarning preserved; not part of active Collect acceptance.",
+    "Robot local Manhattan site layout/nominal power and behavior assumptions lack field validation."
+  ],
+  "supplementary_evidence_hashes": {
+    "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/recovery_telemetry_v2/AUDIT_FINDINGS.json": "45c5e5dc7fd03c4b124696bf48cdd4a8225f9d391356c8dae4e693f097f7b427",
+    "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/recovery_telemetry_v2/BOUNDED_PERFORMANCE_REVIEW.json": "b63fef8b9417c4c2a6870283d306581eaf866f94adae3a5eb8b87ed51328d178",
+    "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/recovery_telemetry_v2/DAY2_RUNTIME_CHECK.json": "eb55f09f92ddbef212c8892b10668c7bcf39c71f749baa48e91ee17401dbad38",
+    "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/recovery_telemetry_v2/DAY4_RUNTIME_CHECK.json": "59767225e48c3715c5c023993b1d00223173a3558795b9dd2b3c099c2c9720a2",
+    "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/recovery_telemetry_v2/PROCESS_MEMORY_DAY4.json": "1c723186e64d65b1b0918520c302cc0864560e2c4df739582c70bfc1a16fe6dd",
+    "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/recovery_telemetry_v2/FINAL_PROCESS_RECONCILIATION.json": "ebb529aed524927daf4d62770d375e245e291997715a495b84a9255726a594f3",
+    "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/recovery_telemetry_v2/INDEPENDENT_ROBOT_DISPATCH_REVIEW.json": "d42fb00cadd6242a73f8ad6dbef136517ffe0a040a547f04164d339b33e5c51c",
+    "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/recovery_telemetry_v2/INDEPENDENT_DECIMAL_LEDGER_REVIEW.json": "99c606c877fe5217bdaf49f625542d0dacb4f047338e007ae97f5a5576acf937",
+    "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/recovery_telemetry_v2/review_robot_dispatch.py": "8edf1247a5a1842efb05dd3f4ffc40e0f0a6bbf45b15d79f1684390b01dc9f4e",
+    "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/recovery_telemetry_v2/review_decimal_ledger.py": "9bfa2325d3c46327e5418f1c1846a3768b6f5237338fdf59fe49a8ff8629f771",
+    "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/recovery_telemetry_v2/FINAL_EVIDENCE_MANIFEST.json": "77b3ae0110c62632efd92350f3bd129b3fdc8ae1b8009edf86a55170b9bdfd92",
+    "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/recovery_telemetry_v2/FINALIZATION_STATE.json": "655c10b408e370e614e811f2b8a3b00fc2212e33006853e8a632f34b0c3afbdb"
+  }
+}
