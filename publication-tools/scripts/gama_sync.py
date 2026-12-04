@@ -34,7 +34,8 @@ BLOCKED = {'.git', '.aws', '.ssh', '.gnupg', '.codex', '.agents', '.gama_gui',
            'node_modules', 'build', 'dist', '.tox', '.nox', '.local-data',
            'runtime_monitor', 'resume_history', 'first_native_check'}
 DATA_SUFFIXES = {'.jsonl', '.log', '.pyc', '.pyo', '.parquet', '.arrow', '.feather',
-                 '.npy', '.npz', '.pkl', '.pickle', '.tmp', '.pending', '.lock', '.bak'}
+                 '.npy', '.npz', '.pkl', '.pickle', '.tmp', '.pending', '.lock', '.bak',
+                 '.tar','.gz','.bz2','.xz','.7z','.rar'}
 SECRET = re.compile(rb'-----BEGIN (?:[A-Z0-9]+ )*PRIVATE KEY-----|'
                     rb'gh[pousr]_[A-Za-z0-9]{30,}|github_pat_[A-Za-z0-9_]{40,}|'
                     rb'AKIA[A-Z0-9]{16}|ASIA[A-Z0-9]{16}|'
@@ -332,6 +333,7 @@ def verify_dataset(manifest_path, quiet=120, full=True):
         require(time.time()-actual.stat().st_mtime >= quiet, 'Dataset not yet quiescent')
         if full:
             require(digest(actual, scan=True) == sha, 'Artifact SHA256 mismatch: ' + relative)
+            scan_archive(actual)
         total_bytes += actual.stat().st_size
     writers(folder)
     identity = canonical_hash(dict(artifacts=inventory))
@@ -393,8 +395,11 @@ class Sync:
         require(git(self.work, 'status', '--porcelain').stdout == '',
                 'Publisher has local modifications; preserve and review them first')
         for option, value in [('push.default','nothing'), ('core.autocrlf','false'),
-                              ('core.safecrlf','false'), ('commit.gpgsign','false')]:
+                              ('core.safecrlf','false'), ('commit.gpgsign','false'),
+                              ('core.hooksPath',str(self.bare/'hooks'))]:
             git(self.bare, 'config', option, value)
+        require(git(self.bare,'remote','get-url','--push','origin').stdout.strip()==URL,
+                'Publication push URL mismatch')
         for field in ('name','email'):
             value = git(ROOT, 'config', 'user.'+field, check=False).stdout.strip()
             git(self.bare, 'config', 'user.'+field, value or ('GAMA '+self.machine if field=='name' else 'gama@localhost'))
@@ -532,7 +537,8 @@ class Sync:
             return self.record_uploaded(identity, completed)
         if existing:
             # Preserve the draft's original publication identity across retries.
-            commit = api('git/ref/tags/'+tag)['object']['sha']
+            commit = existing['target_commitish']
+            require(re.fullmatch('[0-9a-f]{40}',commit),'Draft target must be an exact publication commit')
         folder=Path(record['folder'])
         with tempfile.TemporaryDirectory(prefix='dataset-',dir=self.state) as temp:
             temp=Path(temp)
@@ -583,8 +589,10 @@ class Sync:
                     'Concatenate dataset.tar.gz.part* in numeric order; verify archive SHA-256 from dataset-manifest.json; extract with tar.\n')
                 run('gh','release','create',tag,'--repo',REPOSITORY,'--target',commit,'--draft',
                     '--title',tag,'--notes-file',notes)
+                existing=next((r for r in api_list('releases?per_page=100') if r['tag_name']==tag),None)
+                require(existing is not None,'Draft Release was not found after creation')
             expected=parts+[temp/'dataset-manifest.json',temp/'SHA256SUMS']
-            release=api('releases/tags/'+tag)
+            release=api('releases/'+str(existing['id']))
             current={a['name']:a for a in release['assets']}
             require(set(current)<=set(p.name for p in expected),'Unexpected assets on draft release')
             for p in expected:
@@ -595,16 +603,17 @@ class Sync:
                     self.verify_asset(current[p.name],digest(p),p.stat().st_size)
                 else:
                     run('gh','release','upload',tag,str(p),'--repo',REPOSITORY)
-            release=api('releases/tags/'+tag)
+            release=api('releases/'+str(existing['id']))
             require(len(release['assets'])==len(expected),'Release asset count mismatch')
             for p in expected:
                 asset=next(a for a in release['assets'] if a['name']==p.name)
                 self.verify_asset(asset,digest(p),p.stat().st_size)
-            # Release tag must point at an actual published Linux/Windows commit.
-            require(api('git/ref/tags/'+tag)['object']['sha']==commit,'Release tag commit mismatch')
+            # GitHub creates a draft's tag when publishing, not when drafting.
+            require(release['target_commitish']==commit,'Draft Release commit mismatch')
             api('releases/'+str(release['id']),'--method','PATCH','-F','draft=false')
-            release=api('releases/tags/'+tag)
+            release=api('releases/'+str(existing['id']))
             require(not release['draft'],'Release is still a draft')
+            require(api('git/ref/tags/'+tag)['object']['sha']==commit,'Release tag commit mismatch')
             return self.record_uploaded(identity,release)
 
     def verify_asset(self, asset, sha, size):
@@ -626,6 +635,8 @@ class Sync:
                 '--pattern','dataset-manifest.json','--pattern','SHA256SUMS','--dir',temp)
             m=read(Path(temp)/'dataset-manifest.json')
             require(m['dataset_sha256']==identity,'Remote dataset manifest identity mismatch')
+            require(api('git/ref/tags/'+release['tag_name'])['object']['sha']==m['source_publication_commit'],
+                    'Existing Release tag does not match its publication commit')
             sums={line.split('  ',1)[1]:line.split('  ',1)[0]
                   for line in (Path(temp)/'SHA256SUMS').read_text().splitlines()}
             require(sums.get('dataset-manifest.json')==digest(Path(temp)/'dataset-manifest.json'),

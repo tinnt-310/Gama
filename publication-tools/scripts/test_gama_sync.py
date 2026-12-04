@@ -5,6 +5,7 @@ import os
 from pathlib import Path
 import subprocess
 import tempfile
+from types import SimpleNamespace
 import unittest
 from unittest.mock import patch
 
@@ -152,6 +153,28 @@ class Fixture(unittest.TestCase):
         self.assertTrue((target/'models/main.gaml').is_file())
         self.assertNotIn('.git',record['files'])
         self.assertFalse((target/'.git').exists())
+
+    def test_paginated_api_works_with_old_github_cli(self):
+        with patch.object(g,'run',return_value=SimpleNamespace(stdout='[{"id":1}]\n[{"id":2}]\n')):
+            self.assertEqual(g.api_list('releases'),[dict(id=1),dict(id=2)])
+
+    def test_asset_digest_mismatch_is_rejected(self):
+        _,_,s=self.setup_remote()
+        asset=dict(size=42,state='uploaded',digest='sha256:'+'a'*64)
+        s.verify_asset(asset,'a'*64,42)
+        with self.assertRaisesRegex(ValueError,'digest mismatch'):s.verify_asset(asset,'b'*64,42)
+        with self.assertRaisesRegex(ValueError,'size/state'):s.verify_asset(asset,'a'*64,43)
+
+    def test_existing_dataset_release_prevents_duplicate_upload(self):
+        _,_,s=self.setup_remote()
+        s.c['allow_public_datasets']=True
+        identity='a'*64
+        release=dict(tag_name='existing-from-other-machine',draft=False,body='dataset_sha256='+identity)
+        with patch.object(g,'api_list',return_value=[release]), \
+             patch.object(s,'verify_remote_release') as verify, \
+             patch.object(s,'record_uploaded',return_value=dict(existing=True)):
+            self.assertEqual(s.upload(dict(dataset_sha256=identity,mode='fixed_station',seed=1,run_id='run'), 'b'*40),dict(existing=True))
+            verify.assert_called_once_with(release,identity)
 
 
 if __name__=='__main__':unittest.main()

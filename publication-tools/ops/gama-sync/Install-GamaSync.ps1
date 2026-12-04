@@ -11,8 +11,8 @@ $Python = (Get-Command python -ErrorAction Stop).Source
 Get-Command git, gh -ErrorAction Stop | Out-Null
 & $Python -c 'import sys; assert sys.version_info >= (3, 10)'
 if ($LASTEXITCODE) { throw 'Python 3.10+ is required.' }
-& gh api repos/tinnt-310/Gama --jq '.permissions.push'
-if ($LASTEXITCODE) { throw 'Authenticate with gh auth login first.' }
+$CanPush = & gh api repos/tinnt-310/Gama --jq '.permissions.push'
+if ($LASTEXITCODE -or $CanPush -ne 'true') { throw 'Authenticate with gh auth login using an account with push access first.' }
 New-Item -ItemType Directory -Force $StateDirectory | Out-Null
 $Config = Join-Path $StateDirectory 'config.json'
 @{
@@ -31,9 +31,10 @@ function global:pullgama { & '$PythonLiteral' -B '$RunnerLiteral' pull --config 
 function global:statusgama { & '$PythonLiteral' -B '$RunnerLiteral' status --config '$ConfigLiteral' @args }
 # END GAMA SYNC
 "@
+$Documents = [Environment]::GetFolderPath('MyDocuments')
 $Profiles = @(
-    "$HOME\Documents\PowerShell\profile.ps1",
-    "$HOME\Documents\WindowsPowerShell\profile.ps1",
+    "$Documents\PowerShell\profile.ps1",
+    "$Documents\WindowsPowerShell\profile.ps1",
     $PROFILE.CurrentUserAllHosts
 ) | Select-Object -Unique
 foreach ($Target in $Profiles) {
