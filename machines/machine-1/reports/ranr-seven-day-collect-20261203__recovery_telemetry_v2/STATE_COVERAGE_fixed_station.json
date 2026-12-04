@@ -1,0 +1,125 @@
+{
+  "status": "NO_DUPLICATES_OBSERVED",
+  "scientific_acceptance": false,
+  "queue_snapshot_bands": {
+    "0": 19312,
+    "1-4": 680,
+    "5-19": 202,
+    "20+": 1982
+  },
+  "busy_count_snapshot_histogram": {
+    "0": 9282,
+    "1": 3683,
+    "2": 2704,
+    "4": 3132,
+    "3": 2162,
+    "5": 415,
+    "6": 291,
+    "8": 302,
+    "7": 150,
+    "10": 13,
+    "9": 23,
+    "11": 11,
+    "12": 5,
+    "14": 1,
+    "13": 2
+  },
+  "stations": {
+    "cs_1": {
+      "samples": 2016,
+      "nonempty_queue_samples": 445,
+      "maximum_queue": 9,
+      "maximum_busy": 3,
+      "fixed_idle_powered_port_with_queue_samples": 0
+    },
+    "cs_10": {
+      "samples": 2016,
+      "nonempty_queue_samples": 0,
+      "maximum_queue": 0,
+      "maximum_busy": 10,
+      "fixed_idle_powered_port_with_queue_samples": 0
+    },
+    "cs_11": {
+      "samples": 2016,
+      "nonempty_queue_samples": 0,
+      "maximum_queue": 0,
+      "maximum_busy": 3,
+      "fixed_idle_powered_port_with_queue_samples": 0
+    },
+    "cs_2": {
+      "samples": 2016,
+      "nonempty_queue_samples": 24,
+      "maximum_queue": 4,
+      "maximum_busy": 6,
+      "fixed_idle_powered_port_with_queue_samples": 0
+    },
+    "cs_3": {
+      "samples": 2016,
+      "nonempty_queue_samples": 218,
+      "maximum_queue": 21,
+      "maximum_busy": 8,
+      "fixed_idle_powered_port_with_queue_samples": 0
+    },
+    "cs_4": {
+      "samples": 2016,
+      "nonempty_queue_samples": 0,
+      "maximum_queue": 0,
+      "maximum_busy": 6,
+      "fixed_idle_powered_port_with_queue_samples": 0
+    },
+    "cs_5": {
+      "samples": 2016,
+      "nonempty_queue_samples": 0,
+      "maximum_queue": 0,
+      "maximum_busy": 0,
+      "fixed_idle_powered_port_with_queue_samples": 0
+    },
+    "cs_6": {
+      "samples": 2016,
+      "nonempty_queue_samples": 2008,
+      "maximum_queue": 205,
+      "maximum_busy": 4,
+      "fixed_idle_powered_port_with_queue_samples": 0
+    },
+    "cs_7": {
+      "samples": 2016,
+      "nonempty_queue_samples": 168,
+      "maximum_queue": 9,
+      "maximum_busy": 4,
+      "fixed_idle_powered_port_with_queue_samples": 0
+    },
+    "cs_8": {
+      "samples": 2016,
+      "nonempty_queue_samples": 0,
+      "maximum_queue": 0,
+      "maximum_busy": 14,
+      "fixed_idle_powered_port_with_queue_samples": 0
+    },
+    "cs_9": {
+      "samples": 2016,
+      "nonempty_queue_samples": 1,
+      "maximum_queue": 1,
+      "maximum_busy": 12,
+      "fixed_idle_powered_port_with_queue_samples": 0
+    }
+  },
+  "robot_state_snapshot_appearances": {},
+  "robot_soc_snapshot_bands_percent": {},
+  "event_type_counts": {
+    "request": 7108,
+    "choice": 6731,
+    "en_route": 6731,
+    "voluntary_deferred": 377,
+    "arrival": 6731,
+    "service_started": 6601,
+    "service_completed": 6597,
+    "unresolved": 134
+  },
+  "exact_duplicate_event_rows": 0,
+  "robot_telemetry": {
+    "rows": 0,
+    "duplicate_sid_sequence": 0,
+    "duplicate_payload_without_sequence": 0
+  },
+  "note": "Snapshot appearances are correlated five-minute observations, not time utilization or independent samples. Duplicate flags require semantic review, not automatic raw-data deletion."
+}

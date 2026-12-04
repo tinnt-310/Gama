@@ -1,0 +1,131 @@
+{
+  "status": "NO_DUPLICATES_OBSERVED",
+  "scientific_acceptance": false,
+  "queue_snapshot_bands": {
+    "0": 17776,
+    "1-4": 1777,
+    "5-19": 623,
+    "20+": 2000
+  },
+  "busy_count_snapshot_histogram": {
+    "0": 22176
+  },
+  "stations": {
+    "cs_1": {
+      "samples": 2016,
+      "nonempty_queue_samples": 767,
+      "maximum_queue": 21,
+      "maximum_busy": 0,
+      "fixed_idle_powered_port_with_queue_samples": 0
+    },
+    "cs_10": {
+      "samples": 2016,
+      "nonempty_queue_samples": 44,
+      "maximum_queue": 2,
+      "maximum_busy": 0,
+      "fixed_idle_powered_port_with_queue_samples": 0
+    },
+    "cs_11": {
+      "samples": 2016,
+      "nonempty_queue_samples": 12,
+      "maximum_queue": 1,
+      "maximum_busy": 0,
+      "fixed_idle_powered_port_with_queue_samples": 0
+    },
+    "cs_2": {
+      "samples": 2016,
+      "nonempty_queue_samples": 710,
+      "maximum_queue": 14,
+      "maximum_busy": 0,
+      "fixed_idle_powered_port_with_queue_samples": 0
+    },
+    "cs_3": {
+      "samples": 2016,
+      "nonempty_queue_samples": 337,
+      "maximum_queue": 13,
+      "maximum_busy": 0,
+      "fixed_idle_powered_port_with_queue_samples": 0
+    },
+    "cs_4": {
+      "samples": 2016,
+      "nonempty_queue_samples": 33,
+      "maximum_queue": 2,
+      "maximum_busy": 0,
+      "fixed_idle_powered_port_with_queue_samples": 0
+    },
+    "cs_5": {
+      "samples": 2016,
+      "nonempty_queue_samples": 0,
+      "maximum_queue": 0,
+      "maximum_busy": 0,
+      "fixed_idle_powered_port_with_queue_samples": 0
+    },
+    "cs_6": {
+      "samples": 2016,
+      "nonempty_queue_samples": 2013,
+      "maximum_queue": 254,
+      "maximum_busy": 0,
+      "fixed_idle_powered_port_with_queue_samples": 0
+    },
+    "cs_7": {
+      "samples": 2016,
+      "nonempty_queue_samples": 146,
+      "maximum_queue": 9,
+      "maximum_busy": 0,
+      "fixed_idle_powered_port_with_queue_samples": 0
+    },
+    "cs_8": {
+      "samples": 2016,
+      "nonempty_queue_samples": 128,
+      "maximum_queue": 2,
+      "maximum_busy": 0,
+      "fixed_idle_powered_port_with_queue_samples": 0
+    },
+    "cs_9": {
+      "samples": 2016,
+      "nonempty_queue_samples": 210,
+      "maximum_queue": 10,
+      "maximum_busy": 0,
+      "fixed_idle_powered_port_with_queue_samples": 0
+    }
+  },
+  "robot_state_snapshot_appearances": {
+    "IDLE": 184806,
+    "CHARGING_EV": 29008,
+    "MOVING_TO_DOCK": 85,
+    "CONNECTING": 593,
+    "RECHARGING": 12396,
+    "MOVING_TO_EV": 272,
+    "DISCONNECTING": 622,
+    "WAITING_FOR_DOCK": 26
+  },
+  "robot_soc_snapshot_bands_percent": {
+    "60": 15667,
+    "80": 14557,
+    "70": 17702,
+    "90": 13887,
+    "100": 97672,
+    "50": 17721,
+    "20": 12969,
+    "10": 11337,
+    "30": 15299,
+    "40": 10997
+  },
+  "event_type_counts": {
+    "request": 6985,
+    "choice": 6614,
+    "en_route": 6614,
+    "voluntary_deferred": 371,
+    "arrival": 6614,
+    "service_started": 6428,
+    "service_completed": 6426,
+    "unresolved": 188
+  },
+  "exact_duplicate_event_rows": 0,
+  "robot_telemetry": {
+    "rows": 48027,
+    "duplicate_sid_sequence": 0,
+    "duplicate_payload_without_sequence": 0
+  },
+  "note": "Snapshot appearances are correlated five-minute observations, not time utilization or independent samples. Duplicate flags require semantic review, not automatic raw-data deletion."
+}

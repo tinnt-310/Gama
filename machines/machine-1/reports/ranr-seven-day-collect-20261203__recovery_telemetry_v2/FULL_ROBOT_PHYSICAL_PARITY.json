@@ -1,0 +1,108 @@
+{
+  "scope": "Full10800-minute robot physical data; excludes affected station-counter/snapshot/packet telemetry and provenance/performance files",
+  "comparisons": {
+    "activity_plan.json": {
+      "old": "a8305395ecc43e58cb9591aac2edc6fb11b5ade8dd1fad038bf07c0fe2f8090a",
+      "new": "a8305395ecc43e58cb9591aac2edc6fb11b5ade8dd1fad038bf07c0fe2f8090a"
+    },
+    "traffic_plan.json": {
+      "old": "393338d8fd0400c920bce3d03461338425d3358380b9d21205057574ad1301a6",
+      "new": "393338d8fd0400c920bce3d03461338425d3358380b9d21205057574ad1301a6"
+    },
+    "initial_fleet.json": {
+      "old": "2d67bed4232dc01bb0f13975a65ca5af66d556e21fa3f8cf9c51949e1ee4bc72",
+      "new": "2d67bed4232dc01bb0f13975a65ca5af66d556e21fa3f8cf9c51949e1ee4bc72"
+    },
+    "vehicle_traits.json": {
+      "old": "dbb5bc52a093f7d0f89fc9e4b92638c3a5c96a7523446e3aad5eb740b943c8f6",
+      "new": "dbb5bc52a093f7d0f89fc9e4b92638c3a5c96a7523446e3aad5eb740b943c8f6"
+    },
+    "planned_exposure.json": {
+      "old": "6f63eef95a80a0828737134a3b6483f41bfab8f9806d22f80879853c97b8a75c",
+      "new": "6f63eef95a80a0828737134a3b6483f41bfab8f9806d22f80879853c97b8a75c"
+    },
+    "road_graph.json": {
+      "old": "1f13c55baa8c8d0cb2d54d271feeef2c174eceb6c2c7b75e55e2f29e6811ef06",
+      "new": "1f13c55baa8c8d0cb2d54d271feeef2c174eceb6c2c7b75e55e2f29e6811ef06"
+    },
+    "charging_intents.json": {
+      "old": "e5e3961ea57e712d832fd6b393f06192ae024179a090c5f280626146e7155780",
+      "new": "e5e3961ea57e712d832fd6b393f06192ae024179a090c5f280626146e7155780"
+    },
+    "charging_needs.json": {
+      "old": "92f85d516dc3007c3e9e99dd1e044b717f685e8a2c248e4d11b76485b71b965a",
+      "new": "92f85d516dc3007c3e9e99dd1e044b717f685e8a2c248e4d11b76485b71b965a"
+    },
+    "request_attempts.json": {
+      "old": "804d61e5cabb69a5409c5656ad5a5287d3062d7dfda3fcd3713d7272c14da90c",
+      "new": "804d61e5cabb69a5409c5656ad5a5287d3062d7dfda3fcd3713d7272c14da90c"
+    },
+    "intent_outcomes.json": {
+      "old": "dec30ba3f7695a621c9d7c9abbcac715992a969543dd96aa745d38ca8f790a4e",
+      "new": "dec30ba3f7695a621c9d7c9abbcac715992a969543dd96aa745d38ca8f790a4e"
+    },
+    "outcomes.json": {
+      "old": "1604205d5d41eb0aaa0996f989377dd1e7e43f68a11aa9501f6c6a7ab59f8173",
+      "new": "1604205d5d41eb0aaa0996f989377dd1e7e43f68a11aa9501f6c6a7ab59f8173"
+    },
+    "intent_time_intervals.json": {
+      "old": "89089c31a6c1126865ff9dfbebd1a7d99942e6495e3bea30191fecf55351d11d",
+      "new": "89089c31a6c1126865ff9dfbebd1a7d99942e6495e3bea30191fecf55351d11d"
+    },
+    "mobility_outcomes.json": {
+      "old": "6974c53ea6f81b9b9858e78f330b85f7c1029758a9e57435256e5378eb3ca1dd",
+      "new": "6974c53ea6f81b9b9858e78f330b85f7c1029758a9e57435256e5378eb3ca1dd"
+    },
+    "queue_history.json": {
+      "old": "8d99786804dbe2a31a42af9b3a8fb0669b41bc8690744aceb6db760174bc977b",
+      "new": "8d99786804dbe2a31a42af9b3a8fb0669b41bc8690744aceb6db760174bc977b"
+    },
+    "activity_events.csv": {
+      "old": "29700e9285a74aaf5c10f13eca46796585151a5b6b492230d2e056bc2beedaa9",
+      "new": "29700e9285a74aaf5c10f13eca46796585151a5b6b492230d2e056bc2beedaa9"
+    },
+    "calibration_contexts.csv": {
+      "old": "63340309a4aa7e177f0a482699ba0951361e6c4737cd2a7022853523d6f6d7ed",
+      "new": "63340309a4aa7e177f0a482699ba0951361e6c4737cd2a7022853523d6f6d7ed"
+    },
+    "calibration_fractions.csv": {
+      "old": "5793f40fde2756f0b7958363054b837c2a1e1039fe4962e7d335679c53113467",
+      "new": "5793f40fde2756f0b7958363054b837c2a1e1039fe4962e7d335679c53113467"
+    },
+    "demand.csv": {
+      "old": "b8630c6495212d650091f18f6fce78086f79330bb255cbaa1961f114a73fd784",
+      "new": "b8630c6495212d650091f18f6fce78086f79330bb255cbaa1961f114a73fd784"
+    },
+    "demand_energy_updates.csv": {
+      "old": "991ed18c3e02c4dbe751ca26612fb5f0d7b9a813062245ea81986279bf19c77d",
+      "new": "991ed18c3e02c4dbe751ca26612fb5f0d7b9a813062245ea81986279bf19c77d"
+    },
+    "driver_responses.csv": {
+      "old": "7e17ad4a288acbf0ee88882e41e827155af3f3387cb566f656ffed60ca0bd1d6",
+      "new": "7e17ad4a288acbf0ee88882e41e827155af3f3387cb566f656ffed60ca0bd1d6"
+    },
+    "events.csv": {
+      "old": "85850ad78137401164e890fab1a336bbeae68f9f6c4228ca5700826004f2a834",
+      "new": "85850ad78137401164e890fab1a336bbeae68f9f6c4228ca5700826004f2a834"
+    },
+    "intent_events.csv": {
+      "old": "e3396a535b360147b0184fa828d44c6658040cb5ebfab25f63e29953cdbe7922",
+      "new": "e3396a535b360147b0184fa828d44c6658040cb5ebfab25f63e29953cdbe7922"
+    },
+    "recommendations.csv": {
+      "old": "f3e3a7f4ac3eef773a4c452b2236172dec4a4db2f395a114c15c25633a552ff2",
+      "new": "f3e3a7f4ac3eef773a4c452b2236172dec4a4db2f395a114c15c25633a552ff2"
+    },
+    "vehicles.csv": {
+      "old": "5176607213e1c19eb6419e1deac85a5268779232f3b7031cf83c28fc8e846c72",
+      "new": "5176607213e1c19eb6419e1deac85a5268779232f3b7031cf83c28fc8e846c72"
+    },
+    "robot_events.csv": {
+      "old": "4b5bd994c8099ed2b7c4fd44bc7a38eb63c2ab66820aaa80ceaa20933eca5f5c",
+      "new": "4b5bd994c8099ed2b7c4fd44bc7a38eb63c2ab66820aaa80ceaa20933eca5f5c"
+    }
+  },
+  "unexpected_physical_differences": [],
+  "original_robot_failure_preserved": true,
+  "scientific_acceptance": false
+}

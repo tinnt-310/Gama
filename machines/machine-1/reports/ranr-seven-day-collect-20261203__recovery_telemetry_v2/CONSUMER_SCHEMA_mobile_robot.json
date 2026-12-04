@@ -1,0 +1,34 @@
+{
+  "status": "SEALED_CONSUMER_SCHEMA_PASS",
+  "source_sha256": "2e7dda00295f619a4751a693c336f883c872cfc76d07867f647d175de9bf5987",
+  "snapshots": 22176,
+  "busy_rows_checked": 0,
+  "contexts": 6806,
+  "unique_context_tokens": 6806,
+  "fractions": {
+    "release_fraction": 2192973,
+    "energy_fraction": 2034485
+  },
+  "eta_labels": {
+    "observed": 6434,
+    "unobserved_nonzero_route": 0,
+    "mean": 1.2028079161570084,
+    "minimum": 1.0061891831081977,
+    "maximum": 13.443826220506935,
+    "below_one": 0
+  },
+  "independent_seeds": 1,
+  "required_seeds": [
+    800001,
+    800002,
+    800003
+  ],
+  "missing_seeds": [
+    800002,
+    800003
+  ],
+  "calibration_built": false,
+  "training_started": false,
+  "scientific_acceptance": false,
+  "scope": "Read-only schema, identity and label audit. No prior fitting, calibration BUILD or training."
+}

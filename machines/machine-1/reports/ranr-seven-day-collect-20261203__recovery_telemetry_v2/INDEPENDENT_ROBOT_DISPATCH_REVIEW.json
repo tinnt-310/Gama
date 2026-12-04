@@ -1,0 +1,71 @@
+{
+  "status": "NO_FLAG_IN_OBSERVED_SNAPSHOTS",
+  "dataset": "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/recovery_telemetry_v2/source/outputs/gama_ranr/collection/mobile_robot/seven_day_seed800001_telemetry_v2/collection/mobile_robot/collection_1.796352333296E12_800001",
+  "snapshot_sha256": "9c337a2181afddfdcb30574eea2e507709442a07bc413059aa1fe98077d25373",
+  "stations": {
+    "cs_1": {
+      "samples": 2016,
+      "queue_nonempty": 767,
+      "waiting_and_idle": 0
+    },
+    "cs_10": {
+      "samples": 2016,
+      "queue_nonempty": 44,
+      "waiting_and_idle": 0
+    },
+    "cs_11": {
+      "samples": 2016,
+      "queue_nonempty": 12,
+      "waiting_and_idle": 0
+    },
+    "cs_2": {
+      "samples": 2016,
+      "queue_nonempty": 710,
+      "waiting_and_idle": 0
+    },
+    "cs_3": {
+      "samples": 2016,
+      "queue_nonempty": 337,
+      "waiting_and_idle": 0
+    },
+    "cs_4": {
+      "samples": 2016,
+      "queue_nonempty": 33,
+      "waiting_and_idle": 0
+    },
+    "cs_5": {
+      "samples": 2016,
+      "queue_nonempty": 0,
+      "waiting_and_idle": 0
+    },
+    "cs_6": {
+      "samples": 2016,
+      "queue_nonempty": 2013,
+      "waiting_and_idle": 0
+    },
+    "cs_7": {
+      "samples": 2016,
+      "queue_nonempty": 146,
+      "waiting_and_idle": 0
+    },
+    "cs_8": {
+      "samples": 2016,
+      "queue_nonempty": 128,
+      "waiting_and_idle": 0
+    },
+    "cs_9": {
+      "samples": 2016,
+      "queue_nonempty": 210,
+      "waiting_and_idle": 0
+    }
+  },
+  "native_minus_issued_seconds_histogram": {
+    "0.0": 22176
+  },
+  "flags": {},
+  "examples": [],
+  "source_changed": false,
+  "dataset_changed": false,
+  "scientific_acceptance": false,
+  "scope": "Correlated five-minute snapshots only. Independent arithmetic screen, not replay or a native all-time acceptance oracle. No new simulation/calibration/training."
+}

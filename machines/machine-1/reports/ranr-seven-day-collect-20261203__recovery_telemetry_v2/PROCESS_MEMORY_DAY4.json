@@ -1,0 +1,14 @@
+{
+  "observed_at": 1796370091.2780182,
+  "pid": 3000256,
+  "fields": {
+    "Name": "java",
+    "State": "S (sleeping)",
+    "VmPeak": "15150056 kB",
+    "VmSize": "15074600 kB",
+    "VmHWM": "4654464 kB",
+    "VmRSS": "4652336 kB",
+    "VmSwap": "0 kB",
+    "Threads": "36"
+  }
+}

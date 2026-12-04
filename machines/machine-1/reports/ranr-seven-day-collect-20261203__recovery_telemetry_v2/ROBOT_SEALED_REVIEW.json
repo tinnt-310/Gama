@@ -1,0 +1,169 @@
+{
+  "status": "SEALED_COLLECTION_INDEPENDENT_REVIEW_PASS",
+  "scientific_acceptance": false,
+  "path": "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/recovery_telemetry_v2/source/outputs/gama_ranr/collection/mobile_robot/seven_day_seed800001_telemetry_v2/collection/mobile_robot/collection_1.796352333296E12_800001",
+  "artifact_hashes": {
+    "activity_plan.json": true,
+    "native_progress.json": true,
+    "calibration_contexts.csv": true,
+    "intent_events.csv": true,
+    "measurement_validation.json": true,
+    "physical_validation.json": true,
+    "population_population.csv": true,
+    "stranded_ev_ids.json": true,
+    "station_inventory.json": true,
+    "day_validation.json": true,
+    "charging_intents.json": true,
+    "station_reachability.json": true,
+    "vehicles.csv": true,
+    "recommendations.csv": true,
+    "completion.json": true,
+    "calibration_fractions.csv": true,
+    "driver_responses.csv": true,
+    "intent_time_intervals.json": true,
+    "verification_receipt.json": true,
+    "gateway_validation.json": true,
+    "activity_events.csv": true,
+    "traffic_plan.json": true,
+    "session_request.json": true,
+    "charging_needs.json": true,
+    "calibration_snapshots.csv": true,
+    "demand_energy_updates.csv": true,
+    "configuration.json": true,
+    "payload_validation.json": true,
+    "initial_fleet.json": true,
+    "request_attempts.json": true,
+    "mobility_outcomes.json": true,
+    "robot_events.csv": true,
+    "messages.csv": true,
+    "traffic.csv": true,
+    "robot_ledger.json": true,
+    "daily_statistics.csv": true,
+    "intent_outcomes.json": true,
+    "collection_audit.json": true,
+    "metrics.json": true,
+    "demand.csv": true,
+    "queue_history.json": true,
+    "road_graph.json": true,
+    "planned_exposure.json": true,
+    "events.csv": true,
+    "vehicle_traits.json": true,
+    "outcomes.json": true
+  },
+  "coverage": {
+    "contexts": 6806,
+    "counts": {
+      "station": {
+        "0": 516,
+        "9": 1069,
+        "4": 866,
+        "7": 1039,
+        "-1": 359,
+        "8": 784,
+        "1": 423,
+        "10": 791,
+        "3": 474,
+        "2": 89,
+        "5": 396
+      },
+      "vehicle_model": {
+        "Herio Green": 1595,
+        "VF 3": 1678,
+        "Minio Green": 597,
+        "Limo Green": 2357,
+        "VF 6": 147,
+        "VF 8": 143,
+        "VF 5": 289
+      },
+      "measurement_day": {
+        "1": 985,
+        "2": 1095,
+        "3": 1058,
+        "4": 962,
+        "5": 922,
+        "6": 911,
+        "7": 873
+      },
+      "hour_of_day": {
+        "6": 420,
+        "7": 361,
+        "8": 468,
+        "9": 405,
+        "10": 280,
+        "11": 243,
+        "12": 403,
+        "13": 397,
+        "14": 241,
+        "15": 311,
+        "16": 375,
+        "17": 521,
+        "18": 430,
+        "19": 348,
+        "20": 526,
+        "21": 549,
+        "22": 202,
+        "23": 87,
+        "0": 25,
+        "4": 13,
+        "5": 179,
+        "1": 5,
+        "3": 8,
+        "2": 9
+      },
+      "soc_band": {
+        "50": 1332,
+        "40": 2168,
+        "30": 1460,
+        "60": 962,
+        "20": 719,
+        "10": 157,
+        "0": 8
+      }
+    },
+    "observed_labels": {
+      "contexts_with_observed_arrival": 6447,
+      "contexts_with_observed_service_start": 6261
+    },
+    "note": "Unobserved/censored outcomes are retained; no missing label is filled with zero."
+  },
+  "resources": [
+    {
+      "cpu_user_seconds": 16.4,
+      "cpu_system_seconds": 0.79,
+      "max_rss_kib": 473788,
+      "wall_seconds": 3.0992785319685936,
+      "phase": "xml",
+      "pid": 3000130,
+      "exit_code": 0,
+      "started_at": 1796352326.515904,
+      "finished_at": 1796352329.6151764
+    },
+    {
+      "cpu_user_seconds": 38461.45,
+      "cpu_system_seconds": 28.85,
+      "max_rss_kib": 5224988,
+      "wall_seconds": 38414.777916423045,
+      "phase": "simulation",
+      "pid": 3000254,
+      "exit_code": 0,
+      "started_at": 1796352329.616317,
+      "finished_at": 1796390744.3942268
+    }
+  ],
+  "console": {
+    "known_memory_warning_lines": 0,
+    "unknown_failures": [],
+    "correct_native_ABI": true,
+    "completion_marker_present": true
+  },
+  "communication": {
+    "logged_status_counts": {
+      "delivered": 271338
+    },
+    "sent_messages": 271370,
+    "received_messages": 271338,
+    "inflight_count_inferred": 32,
+    "sent_payload_bytes": 49005128860.0,
+    "counter_window": "whole10800-minute physical episode"
+  }
+}

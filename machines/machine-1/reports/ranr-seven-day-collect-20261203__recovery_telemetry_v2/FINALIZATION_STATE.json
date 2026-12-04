@@ -1,5 +1,6 @@
 {
-  "status": "WAITING_FOR_VERIFIED_RECOVERY_PAIR",
-  "observed_at": 1796353183.3279219,
+  "returncode": 0,
+  "status": "COMPLETE",
+  "observed_at": 1796390841.206646,
   "scientific_acceptance": false
 }

@@ -1,5 +1,5 @@
 {
-  "status": "RUNNING",
+  "status": "COMPLETE",
   "jobs": {
     "fixed_station": {
       "status": "COMPLETED",
@@ -12,7 +12,7 @@
       }
     },
     "mobile_robot": {
-      "status": "RUNNING",
+      "status": "COMPLETED",
       "worker": {
         "pid": 3000123,
         "start_ticks": 213665834,
@@ -46,28 +46,41 @@
         {
           "pid": 3000256,
           "comm": "java",
-          "rss_kib": 4646860,
-          "cpu_ticks": 1765095
+          "rss_kib": 5223964,
+          "cpu_ticks": 3839612
+        },
+        {
+          "pid": 4136736,
+          "comm": "python",
+          "rss_kib": 679684,
+          "cpu_ticks": 6555
         }
       ],
       "native_progress": {
         "schema": 1,
         "phase": "tick_complete",
-        "cycle": 6110,
-        "simulated_minutes": 6110.0,
+        "cycle": 10800,
+        "simulated_minutes": 10800.0,
         "step_seconds": 60.0,
         "coupled_physics": true,
         "physical_substep_seconds": 1.0,
         "decision_clock": "world_tick",
         "p2p_clock": "world_tick_epoch",
         "event_clock": "physical_boundary",
-        "request_id": "ranr_4269",
-        "completed_requests": 4269,
+        "request_id": "ranr_6985",
+        "completed_requests": 6985,
         "queue_calls": 0,
         "scenario_generations": 0
       },
-      "progress_observed_at": 1796369932.3302953
+      "progress_observed_at": 1796390723.6582065,
+      "result": {
+        "folder": "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/recovery_telemetry_v2/source/outputs/gama_ranr/collection/mobile_robot/seven_day_seed800001_telemetry_v2/collection/mobile_robot/collection_1.796352333296E12_800001",
+        "manifest_sha256": "311e81bcf7b132caa8d7bb21a3380960af352dbacbf89a467c88680dd5673b5e",
+        "source_sha256": "2e7dda00295f619a4751a693c336f883c872cfc76d07867f647d175de9bf5987",
+        "artifact_count": 46,
+        "bytes": 3070932931
+      }
     }
   },
-  "updated_at": 1796369932.3302972
+  "updated_at": 1796390785.1367626
 }

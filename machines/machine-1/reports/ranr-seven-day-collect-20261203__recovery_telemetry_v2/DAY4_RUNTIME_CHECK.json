@@ -1,0 +1,96 @@
+{
+  "observed_at": 1796370069.227163,
+  "source_freeze_match": true,
+  "campaign": "RUNNING",
+  "native_progress": {
+    "schema": 1,
+    "phase": "request_complete",
+    "cycle": 6137,
+    "simulated_minutes": 6137.0,
+    "step_seconds": 60.0,
+    "coupled_physics": true,
+    "physical_substep_seconds": 1.0,
+    "decision_clock": "world_tick",
+    "p2p_clock": "world_tick_epoch",
+    "event_clock": "physical_boundary",
+    "request_id": "ranr_4300",
+    "completed_requests": 4300,
+    "queue_calls": 0,
+    "scenario_generations": 0
+  },
+  "resource_sample": {
+    "observed_at": 1796370038.0393753,
+    "controller_updated_at": 1796369992.4399674,
+    "status": "RUNNING",
+    "memory": {
+      "MemAvailable_kib": 19012888,
+      "SwapTotal_kib": 17825784,
+      "SwapFree_kib": 36
+    },
+    "pressure": {
+      "cpu": "some avg10=0.00 avg60=0.00 avg300=0.00 total=8261371770\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=0",
+      "memory": "some avg10=0.00 avg60=0.00 avg300=0.00 total=51859030\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=51074250",
+      "io": "some avg10=0.00 avg60=0.00 avg300=0.05 total=4644237983\nfull avg10=0.00 avg60=0.00 avg300=0.05 total=4555635796"
+    },
+    "disk_free_bytes": 643602292736,
+    "jobs": {
+      "fixed_station": {
+        "status": "COMPLETED",
+        "progress": null,
+        "processes": []
+      },
+      "mobile_robot": {
+        "status": "RUNNING",
+        "progress": {
+          "schema": 1,
+          "phase": "tick_begin",
+          "cycle": 6125,
+          "simulated_minutes": 6125.0,
+          "step_seconds": 60.0,
+          "coupled_physics": true,
+          "physical_substep_seconds": 1.0,
+          "decision_clock": "world_tick",
+          "p2p_clock": "world_tick_epoch",
+          "event_clock": "physical_boundary",
+          "request_id": "ranr_4282",
+          "completed_requests": 4282,
+          "queue_calls": 0,
+          "scenario_generations": 0
+        },
+        "processes": [
+          {
+            "pid": 3000123,
+            "comm": "python3",
+            "rss_kib": 15756,
+            "cpu_ticks": 5
+          },
+          {
+            "pid": 3000124,
+            "comm": "python",
+            "rss_kib": 23892,
+            "cpu_ticks": 10
+          },
+          {
+            "pid": 3000254,
+            "comm": "time",
+            "rss_kib": 1280,
+            "cpu_ticks": 0
+          },
+          {
+            "pid": 3000255,
+            "comm": "python",
+            "rss_kib": 16896,
+            "cpu_ticks": 1
+          },
+          {
+            "pid": 3000256,
+            "comm": "java",
+            "rss_kib": 4646860,
+            "cpu_ticks": 1771111
+          }
+        ]
+      }
+    }
+  },
+  "scientific_acceptance": false
+}

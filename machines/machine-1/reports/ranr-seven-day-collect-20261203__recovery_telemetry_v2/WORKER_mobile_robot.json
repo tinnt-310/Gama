@@ -23,5 +23,7 @@
     "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/recovery_telemetry_v2/source/outputs/gama_ranr/collection/mobile_robot/seven_day_seed800001_telemetry_v2"
   ],
   "output": "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/recovery_telemetry_v2/source/outputs/gama_ranr/collection/mobile_robot/seven_day_seed800001_telemetry_v2",
-  "status": "RUNNING"
+  "status": "EXITED",
+  "returncode": 0,
+  "finished_at": 1796390744.4891737
 }

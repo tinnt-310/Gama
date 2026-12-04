@@ -1,0 +1,135 @@
+{
+  "status": "VERIFIED_PAIRED_WITH_SCOPED_FIXED_COMPATIBILITY",
+  "jobs": {
+    "fixed_station": {
+      "status": "COMPLETED",
+      "result": {
+        "folder": "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/source/outputs/gama_ranr/collection/fixed_station/seven_day_seed800001/collection/fixed_station/collection_1.796308940142E12_800001",
+        "manifest_sha256": "1fd594fbeb4ec0d7c27983da03378488b42c8436019b016a4a4608e77dfe2672",
+        "source_sha256": "fbd827a6758a02a513141d07b070557044d0fea68470cc3b1b5d4db40e6e0846",
+        "artifact_count": 44,
+        "bytes": 477847303
+      }
+    },
+    "mobile_robot": {
+      "status": "COMPLETED",
+      "worker": {
+        "pid": 3000123,
+        "start_ticks": 213665834,
+        "state": "R"
+      },
+      "owned_processes": [
+        {
+          "pid": 3000123,
+          "comm": "python3",
+          "rss_kib": 15756,
+          "cpu_ticks": 5
+        },
+        {
+          "pid": 3000124,
+          "comm": "python",
+          "rss_kib": 23892,
+          "cpu_ticks": 10
+        },
+        {
+          "pid": 3000254,
+          "comm": "time",
+          "rss_kib": 1280,
+          "cpu_ticks": 0
+        },
+        {
+          "pid": 3000255,
+          "comm": "python",
+          "rss_kib": 16896,
+          "cpu_ticks": 1
+        },
+        {
+          "pid": 3000256,
+          "comm": "java",
+          "rss_kib": 5223964,
+          "cpu_ticks": 3839612
+        },
+        {
+          "pid": 4136736,
+          "comm": "python",
+          "rss_kib": 679684,
+          "cpu_ticks": 6555
+        }
+      ],
+      "native_progress": {
+        "schema": 1,
+        "phase": "tick_complete",
+        "cycle": 10800,
+        "simulated_minutes": 10800.0,
+        "step_seconds": 60.0,
+        "coupled_physics": true,
+        "physical_substep_seconds": 1.0,
+        "decision_clock": "world_tick",
+        "p2p_clock": "world_tick_epoch",
+        "event_clock": "physical_boundary",
+        "request_id": "ranr_6985",
+        "completed_requests": 6985,
+        "queue_calls": 0,
+        "scenario_generations": 0
+      },
+      "progress_observed_at": 1796390723.6582065,
+      "result": {
+        "folder": "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/recovery_telemetry_v2/source/outputs/gama_ranr/collection/mobile_robot/seven_day_seed800001_telemetry_v2/collection/mobile_robot/collection_1.796352333296E12_800001",
+        "manifest_sha256": "311e81bcf7b132caa8d7bb21a3380960af352dbacbf89a467c88680dd5673b5e",
+        "source_sha256": "2e7dda00295f619a4751a693c336f883c872cfc76d07867f647d175de9bf5987",
+        "artifact_count": 46,
+        "bytes": 3070932931
+      }
+    }
+  },
+  "exogenous_comparison": {
+    "activity_plan.json": {
+      "hashes": {
+        "fixed_station": "a8305395ecc43e58cb9591aac2edc6fb11b5ade8dd1fad038bf07c0fe2f8090a",
+        "mobile_robot": "a8305395ecc43e58cb9591aac2edc6fb11b5ade8dd1fad038bf07c0fe2f8090a"
+      },
+      "identical": true
+    },
+    "traffic_plan.json": {
+      "hashes": {
+        "fixed_station": "393338d8fd0400c920bce3d03461338425d3358380b9d21205057574ad1301a6",
+        "mobile_robot": "393338d8fd0400c920bce3d03461338425d3358380b9d21205057574ad1301a6"
+      },
+      "identical": true
+    },
+    "initial_fleet.json": {
+      "hashes": {
+        "fixed_station": "2d67bed4232dc01bb0f13975a65ca5af66d556e21fa3f8cf9c51949e1ee4bc72",
+        "mobile_robot": "2d67bed4232dc01bb0f13975a65ca5af66d556e21fa3f8cf9c51949e1ee4bc72"
+      },
+      "identical": true
+    },
+    "vehicle_traits.json": {
+      "hashes": {
+        "fixed_station": "dbb5bc52a093f7d0f89fc9e4b92638c3a5c96a7523446e3aad5eb740b943c8f6",
+        "mobile_robot": "dbb5bc52a093f7d0f89fc9e4b92638c3a5c96a7523446e3aad5eb740b943c8f6"
+      },
+      "identical": true
+    },
+    "planned_exposure.json": {
+      "hashes": {
+        "fixed_station": "6f63eef95a80a0828737134a3b6483f41bfab8f9806d22f80879853c97b8a75c",
+        "mobile_robot": "6f63eef95a80a0828737134a3b6483f41bfab8f9806d22f80879853c97b8a75c"
+      },
+      "identical": true
+    },
+    "road_graph.json": {
+      "hashes": {
+        "fixed_station": "1f13c55baa8c8d0cb2d54d271feeef2c174eceb6c2c7b75e55e2f29e6811ef06",
+        "mobile_robot": "1f13c55baa8c8d0cb2d54d271feeef2c174eceb6c2c7b75e55e2f29e6811ef06"
+      },
+      "identical": true
+    }
+  },
+  "scientific_acceptance": false,
+  "source_identity": "Distinct frozen source identities; fixed-only noninterference verified",
+  "fixed_compatibility_sha256": "23055f821b325159fff6821597e8b6e2ee72c234e25b1fe59447a6d201b91934",
+  "calibration_import_gate_granted": false,
+  "original_robot_failure_inventory": "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/ROBOT_FAILED_INVENTORY.json",
+  "original_robot_failure_preserved": true
+}
