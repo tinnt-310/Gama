@@ -146,7 +146,7 @@ def import_closure(checkout, models):
     while pending:
         path=(checkout/pending.pop()).resolve()
         require(path.is_relative_to(checkout), 'Native model import escapes checkout')
-        relative=str(path.relative_to(checkout))
+        relative=path.relative_to(checkout).as_posix()
         if relative in visited:
             continue
         require(path.is_file(), 'Missing native model import: '+relative)
@@ -157,7 +157,7 @@ def import_closure(checkout, models):
             require(match is not None, 'Unsupported native model import: '+relative)
             imported=(path.parent/match.group(1)).resolve()
             require(imported.is_relative_to(checkout), 'Native model import escapes checkout')
-            pending.append(str(imported.relative_to(checkout)))
+            pending.append(imported.relative_to(checkout).as_posix())
     return sorted(visited)
 
 
@@ -255,7 +255,7 @@ def verify_binding(inputs, projection_rows):
         fixture=read(row['native_fixture'])
         require(fixture['resources'] and all(r['exit_code']==0 for r in fixture['resources']), 'Native binding process failed')
         for item in fixture['python_execution'].values():
-            path=Path(item['path']);relative=str(path.relative_to(old))
+            path=Path(item['path']);relative=path.relative_to(old).as_posix()
             require(digest(path)==item['sha256']==proof['source']['orchestrator'][relative], 'Historical executed Python changed')
             if relative!='src/ranr/gama/fixed_step.py':
                 projection(projection_rows,old,relative)
@@ -301,7 +301,7 @@ def inspect(inputs):
                 and fixture['model_sha256']==digest(finite_old/fixture['model'])
                 and fixture['resources'] and all(r['exit_code']==0 for r in fixture['resources']), 'Finite native fixture identity/assertion failed')
         for module in fixture['python_execution'].values():
-            path=Path(module['path']);relative=str(path.relative_to(finite_old))
+            path=Path(module['path']);relative=path.relative_to(finite_old).as_posix()
             require(digest(path)==module['sha256']==finite['source']['orchestrator'][relative], 'Finite native Python execution drift')
         projection(rows,finite_old,fixture['model'])
         selected.append(item)

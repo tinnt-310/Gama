@@ -335,6 +335,9 @@ global {
         do ranr_register_activities;
         save ranr_inbound_plan to:ranr_output+"/traffic_plan.json" format:"json";
         save ranr_activity_plan to:ranr_output+"/activity_plan.json" format:"json";
+        // Free duplicate multi-day activity plan list after persistence; each EV retains its own activity_schedule.
+        ranr_activity_plan <- [];
+        loop ev over:ev_population { remove key:ev.mobility_id from:ranr_mobility_plans; }
         list<map<string,unknown>> traits <- ev_population collect ranr_ev_traits(each.mobility_id,each.ranr_vehicle_kind);
         loop entry over:ranr_inbound_plan where (each["kind"]!="car") { traits << ranr_ev_traits(int(entry["id"]),string(entry["kind"])); }
         save traits to:ranr_output+"/vehicle_traits.json" format:"json";
@@ -364,7 +367,7 @@ global {
         if ranr_phase_trace { do ranr_phase_record(v,"spawn_after_configure"); }
         v.ranr_exit_id <- gate; v.ranr_depart_at <- float(entry["depart"]); v.target <- central_target;
         if kind="car" { ask v { do compute_path graph:road_network target:central_target.closest_intersection; } }
-        else { elecar(v).activity_schedule <- ranr_mobility_plans[id]; }
+        else { elecar(v).activity_schedule <- ranr_mobility_plans[id]; remove key:id from:ranr_mobility_plans; }
         ranr_inbound_created <- ranr_inbound_created+1;
         ranr_traffic_buffer <- ranr_traffic_buffer+ranr_event_minutes+","+id+","+kind+",entered,"+gate+","+v.location.x+","+v.location.y+","+(v.is_ev ? elecar(v).battery_level : -1.0)+"\n";
     }
@@ -451,13 +454,15 @@ global {
     action ranr_register_activities {
         ranr_activity_plan <- [];
         map<string,float> route_energy <- [];
+        map<int,map<string,unknown>> inbound_by_id <- [];
+        loop entry over:ranr_inbound_plan { inbound_by_id[int(entry["id"])] <- entry; }
         loop id over:ranr_mobility_plans.keys {
             list<map<string,unknown>> plan <- ranr_mobility_plans[id];
             plan <- plan sort_by float(each["at"]);
             intersection origin <- nil;
             string vehicle_kind <- "private";
             if ranr_vehicle_by_id contains_key id { origin <- ranr_vehicle_by_id[id].home.closest_intersection; vehicle_kind <- ranr_vehicle_by_id[id].ranr_vehicle_kind; }
-            else { list<map<string,unknown>> entries <- ranr_inbound_plan where (int(each["id"])=id); if !empty(entries) { origin <- ranr_gateways[int(entries[0]["gateway"])]; vehicle_kind <- string(entries[0]["kind"]); } }
+            else if inbound_by_id contains_key id { map<string,unknown> entry <- inbound_by_id[id]; origin <- ranr_gateways[int(entry["gateway"])]; vehicle_kind <- string(entry["kind"]); }
             loop item over:plan {
                 string key <- string(id)+":"+string(item["sequence"]);
                 intersection destination_node <- ranr_nodes_by_id[int(item["node"])];

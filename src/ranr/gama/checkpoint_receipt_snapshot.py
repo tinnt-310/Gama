@@ -9,7 +9,8 @@ def seal_snapshot(folder,raw):
         with path.open('xb') as stream:stream.write(raw);stream.flush();os.fsync(stream.fileno())
     except FileExistsError:
         if path.read_bytes()!=raw:raise ValueError('Snapshot conflict; never overwrite')
-    descriptor=os.open(folder,os.O_RDONLY|os.O_DIRECTORY)
-    try:os.fsync(descriptor)
-    finally:os.close(descriptor)
+    if hasattr(os,'O_DIRECTORY'):
+        descriptor=os.open(folder,os.O_RDONLY|os.O_DIRECTORY)
+        try:os.fsync(descriptor)
+        finally:os.close(descriptor)
     return dict(path=str(path),sha256=digest)

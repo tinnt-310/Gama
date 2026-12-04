@@ -134,8 +134,10 @@ global {
         loop station over:ranr_stations { ask station { do ranr_advance_service(at); do process_queue; } }
         do ranr_collect_terminal_events;
         list<elecar> physical_soc_crossings <- [];
-        loop ev over:copy(ev_population) {
-            ask ev { do ranr_cease; do ranr_reconcile_activity_arrival; }
+        list<elecar> arriving_evs <- [];
+        loop ev over:ev_population {
+            if ev.battery_level<=0.0 and !ev.is_charging and !ev.ranr_stranded { ask ev { do ranr_cease; } }
+            if ev.activity_in_progress and ev.final_target=nil { ask ev { do ranr_reconcile_activity_arrival; } }
             if ranr_coupled_physics and at<ranr_warmup+ranr_measure and
                 ev.charging_intent_id="" and ev.battery_level>0.0 and ev.battery_level<=ev.soc_request_threshold {
                 physical_soc_crossings << ev;
@@ -144,14 +146,21 @@ global {
                 if ev.session_state="completed" { do ranr_finalize(ev,"completed",ev.service_finish); }
                 else if ev.session_state="stranded" { do ranr_finalize(ev,"stranded",at); }
             }
+            if ev.session_state="en_route" and ev.current_station!=nil and ev.final_target=nil and ev.station_arrival_due<=at+1e-10 {
+                arriving_evs << ev;
+            }
         }
         // Retain stable-ID tie ordering for simultaneous energy events without
         // adding a second full-fleet scan or consuming any random draw.
-        loop ev over:physical_soc_crossings sort_by each.mobility_id {
-            do ranr_capture_physical_soc_need(ev);
+        if !empty(physical_soc_crossings) {
+            loop ev over:physical_soc_crossings sort_by each.mobility_id {
+                do ranr_capture_physical_soc_need(ev);
+            }
         }
-        loop ev over:(ev_population where (each.session_state="en_route" and each.current_station!=nil and each.final_target=nil and each.station_arrival_due<=at+1e-10)) sort_by each.ranr_demand_key {
-            ask ev { do start_charging; }
+        if !empty(arriving_evs) {
+            loop ev over:arriving_evs sort_by each.ranr_demand_key {
+                ask ev { do start_charging; }
+            }
         }
     }
     float ranr_last_pressure_observation_seconds <- -1.0;
@@ -181,12 +190,15 @@ global {
         assert until_seconds>=ranr_physics_until-1e-8;
         // Fixed, stable fleet order within the world interval; all actors advance
         // by one shared <=1 s interval before any actor gets a second interval.
-        list<vehicle> actors <- (agents of_generic_species vehicle) where each.ranr_motion_armed;
+        list<vehicle> actors <- ranr_city_vehicles where each.ranr_motion_armed;
+        if ranr_physics_until<until_seconds-1e-8 {
+            ranr_physical_event_at <- ranr_physics_until/60.0;
+            do ranr_reconcile_physical_events;
+            do ranr_observe_physical_pressure;
+        }
         loop while:ranr_physics_until<until_seconds-1e-8 {
             float begin <- ranr_physics_until;
             ranr_physical_event_at <- begin/60.0;
-            do ranr_reconcile_physical_events;
-            do ranr_observe_physical_pressure;
             float grid_end <- (floor((begin+1e-8)/ranr_physical_substep)+1.0)*ranr_physical_substep;
             float seconds <- min(ranr_physical_substep,min(grid_end-begin,until_seconds-begin));
             // Split at exact exogenous outage/service boundaries, including port
@@ -528,7 +540,7 @@ global {
         int origin_key <- origin.index;
         list<path> paths <- [];
         if (ranr_route_cache contains_key origin_key) { paths <- ranr_route_cache[origin_key]; ranr_route_hits <- ranr_route_hits+1; }
-        else { loop station over:ranr_stations { paths << path_between(road_network,origin,station.closest_intersection); } ranr_route_cache[origin_key] <- paths; }
+        else { if length(ranr_route_cache)>=2048 { ranr_route_cache <- []; } loop station over:ranr_stations { paths << path_between(road_network,origin,station.closest_intersection); } ranr_route_cache[origin_key] <- paths; }
         loop sid from:0 to:length(paths)-1 {
             path route <- paths[sid]; float route_metres <- ranr_route_metres(route,origin,ranr_stations[sid].closest_intersection);
             float distance <- route_metres<0.0 ? -1.0 : connector+route_metres;

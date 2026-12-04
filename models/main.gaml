@@ -370,6 +370,8 @@ global {
         }
         //build the graph from the roads and intersections
         road_network <- as_driving_graph(open_roads, intersection) with_shortest_path_algorithm "Dijkstra";
+        // Disable GAMA's unbounded O(V^2) PathComputer sub-path cache to prevent heap exhaustion on multi-day runs.
+        road_network <- road_network use_cache false;
         // Attach sites to the public connected network, not isolated parking paths.
         // Their GIS shapes/locations are unchanged; this is the road access node.
         access_intersections <- list(connected_components_of(road_network) with_max_of length(each)) sort_by intersection(each).index;

@@ -34,11 +34,12 @@ def immutable_json(path, value):
         except FileExistsError:
             if path.read_bytes() != raw:
                 raise ValueError('Immutable receipt conflict: ' + str(path))
-        directory = os.open(path.parent, os.O_RDONLY | os.O_DIRECTORY)
-        try:
-            os.fsync(directory)
-        finally:
-            os.close(directory)
+        if hasattr(os, 'O_DIRECTORY'):
+            directory = os.open(path.parent, os.O_RDONLY | os.O_DIRECTORY)
+            try:
+                os.fsync(directory)
+            finally:
+                os.close(directory)
     finally:
         os.unlink(temporary)
     return dict(path=str(path.resolve()), sha256=digest(path))

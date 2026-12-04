@@ -1,13 +1,46 @@
 outputs/
 .venv/
+venv/
 __pycache__/
 .pytest_cache/
+.mypy_cache/
+.ruff_cache/
 *.pyc
+*.pyo
+*.pyd
 models/outputs/
 *.egg-info/
 build/
 dist/
-.ruff_cache/
 
 # Local GAMA GUI workspace, OSGi cache and logs
 .gama_gui/
+
+# Diagnostic dumps, GC logs, temp files, locks, large archives
+*.hprof
+hs_err_pid*.log
+replay_pid*.log
+gc.log
+gc.log.*
+*.tmp
+*.temp
+*.bak
+*.swp
+*.lock
+*.zip
+*.tar.gz
+*.7z
+*.part[0-9][0-9][0-9]
+
+# Secrets, credentials, and private keys (never commit)
+.env
+.env.*
+*.pem
+*.key
+*.pfx
+*.p12
+*.p8
+*credentials*.json
+*secret*.json
+*token*.txt
+
