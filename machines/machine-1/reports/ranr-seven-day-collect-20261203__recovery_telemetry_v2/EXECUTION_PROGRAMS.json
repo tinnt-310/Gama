@@ -1,0 +1,37 @@
+{
+  "programs": [
+    {
+      "path": "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/recovery_telemetry_v2/post_analysis.py",
+      "sha256": "a7fa95e3e9507af4842d565a67134277c8e295df70b8c3aa251975b2ce4ad6eb"
+    },
+    {
+      "path": "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/recovery_telemetry_v2/render_final_report.py",
+      "sha256": "edca2a8d432158e1cb3d541ce25d96bd1abee4734a7f3a05e4b5a1bc4bdc3cbc"
+    },
+    {
+      "path": "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/recovery_telemetry_v2/finalize_when_complete.py",
+      "sha256": "e14d6fb8a5453f37921ba00bf855ef040d1f6f92bc6a4cd16f0537baa1e4f46a"
+    },
+    {
+      "path": "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/recovery_telemetry_v2/observe_resources.py",
+      "sha256": "8c2b25811b665326d5c75aadc8af15cbf7aab009eff996101f1585c62f13dbd7"
+    },
+    {
+      "path": "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/recovery_telemetry_v2/audit_consumer_schema.py",
+      "sha256": "ab6b8d377f959d391a08ae5ee2acd593fa3469639fd783a3b0f2e48394669f76"
+    },
+    {
+      "path": "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/recovery_telemetry_v2/audit_state_coverage.py",
+      "sha256": "98b5d636c16722e31d1b02545d40121b46955e0899f948419a82700a4915a88c"
+    },
+    {
+      "path": "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/recovery_telemetry_v2/verify_fixed_compatibility.py",
+      "sha256": "dd71d003d7c696433ce41dbe2b6f57ca37b450975ce770bd69c5a72c4c3ec7c8"
+    },
+    {
+      "path": "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/recovery_telemetry_v2/campaign.py",
+      "sha256": "60bf7bd2caf828494a7acc335f70dcae0e2479463444f3b238d8d8b614d76711"
+    }
+  ],
+  "scope": "Frozen producer/control and deterministic read-only post-analysis; no calibration/training"
+}

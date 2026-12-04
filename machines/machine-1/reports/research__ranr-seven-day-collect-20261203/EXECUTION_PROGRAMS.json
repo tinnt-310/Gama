@@ -1,0 +1,20 @@
+{
+  "observed_at": 1796309308.0870347,
+  "programs": [
+    {
+      "path": "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/campaign.py",
+      "sha256": "3d51a248af72d89cd5f95ac1973d6ccd2a270c0200627300dc949ba16487df8e",
+      "mtime": 1796308911.1204586
+    },
+    {
+      "path": "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/register_campaign.py",
+      "sha256": "90d08d18f07ceb56c8f4f327cea4ed2e3e01aab24afec40da4e977109ed1216e",
+      "mtime": 1796308853.9164066
+    },
+    {
+      "path": "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/analyze_completed.py",
+      "sha256": "c6291ae7304fbe8ec0f0b5e04357b1c1257136b4373fc7dffbeba3cc021d5d6d",
+      "mtime": 1796309308.072243
+    }
+  ]
+}

@@ -1,0 +1,28 @@
+{
+  "schema": 1,
+  "machine_id": "machine-1",
+  "repository": "tinnt-310/Gama",
+  "allow_public_datasets": true,
+  "project": "/home/tinnt/Gama_Workspace/Nha Trang CSs planning",
+  "state": "/home/tinnt/Vinuni/outputs/gama_sync/production",
+  "quiet_seconds": 120,
+  "source_snapshots": {
+    "seven-day-original": "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/source",
+    "seven-day-telemetry-v2": "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/recovery_telemetry_v2/source"
+  },
+  "asset_snapshots": {
+    "main-native-kernel": "/home/tinnt/Gama_Workspace/kernel",
+    "seven-day-native-kernel": "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/kernel",
+    "telemetry-v2-native-kernel": "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/recovery_telemetry_v2/kernel"
+  },
+  "report_directories": [
+    "/home/tinnt/Vinuni/research/ranr-mode-comparison-20261203",
+    "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203",
+    "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/recovery_telemetry_v2"
+  ],
+  "dataset_roots": [
+    "/home/tinnt/Gama_Workspace/Nha Trang CSs planning/outputs/gama_ranr/collection",
+    "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/source/outputs/gama_ranr/collection",
+    "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/recovery_telemetry_v2/source/outputs/gama_ranr/collection"
+  ]
+}

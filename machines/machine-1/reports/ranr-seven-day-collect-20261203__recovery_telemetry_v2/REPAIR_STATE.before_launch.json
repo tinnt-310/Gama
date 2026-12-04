@@ -1,0 +1,19 @@
+{
+  "source_commit": "d01f628",
+  "updated_at": 1796351400.179674,
+  "original_fixed": "SEALED_VERIFIED",
+  "original_robot": "VERIFICATION_FAILED_PRESERVED",
+  "python_tests": 596,
+  "native_fixtures": 8,
+  "numerical_stress": {
+    "physical_equivalent": true,
+    "old_failure": "Per-robot telemetry differs from station ledger: grid_kwh",
+    "new_failure": null
+  },
+  "native_smoke_minutes": {
+    "fixed_station": 150.0,
+    "mobile_robot": 135.0
+  },
+  "fresh_robot_collection_started": false,
+  "scientific_acceptance": false
+}

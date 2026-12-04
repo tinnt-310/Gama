@@ -1,0 +1,6 @@
+# Keep inputs to the portable kernel inventory byte-identical on checkout.
+scripts/java/*.java text eol=lf
+scripts/java/GAMA_TRAFFIC_LICENSE.txt text eol=lf
+scripts/java/GAMA_TRAFFIC_SOURCE.md text eol=lf
+*.cmd -text
+*.jar binary

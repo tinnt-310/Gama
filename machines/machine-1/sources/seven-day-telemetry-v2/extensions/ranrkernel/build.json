@@ -1,0 +1,40 @@
+{
+  "kind": "portable_native_GAMA_1.9.3_bundle",
+  "gama_version": "1.9.3",
+  "java_release": 17,
+  "artifacts": [
+    {
+      "path": "scripts/java/RanrKernel.java",
+      "sha256": "eab7d6169932ed6f230d8ef81c40fa2ed8b818d3ac99c4fe23a3e6713e878a1d"
+    },
+    {
+      "path": "scripts/java/RanrGamlAdditions.java",
+      "sha256": "de01404e256157c6b41f4bbabc886a2ee04bdebac4e6f723a1d58f9f84ae0850"
+    },
+    {
+      "path": "scripts/java/NativeRoadDriving.java",
+      "sha256": "0d569eef3b41a11db54861aade08edfcce94d1e96fca050bce6e26e4029f08bd"
+    },
+    {
+      "path": "scripts/java/NativeMobil.java",
+      "sha256": "03edbdd27f30567a2738173524c87d3c48fea09e9c2161834166d56a9b311c68"
+    },
+    {
+      "path": "scripts/java/VinfastInfrastructure.java",
+      "sha256": "33853486f1f01d249a0a48359d8ee88f62303d238d6ec25e95611f5596a1ae3d"
+    },
+    {
+      "path": "scripts/java/GAMA_TRAFFIC_LICENSE.txt",
+      "sha256": "589ed823e9a84c56feb95ac58e7cf384626b9cbf4fda2a907bc36e103de1bad2"
+    },
+    {
+      "path": "scripts/java/GAMA_TRAFFIC_SOURCE.md",
+      "sha256": "12b32fd2d51f2942d0720f5c28e425fa26b8fcf28c632742640c33223f5d471b"
+    },
+    {
+      "path": "extensions/ranrkernel/evstation.ranrkernel_1.0.0.jar",
+      "sha256": "4bc3922ba70cc45a21814f850051466868c0b6c8a8543a8e05c2fb28db954eab"
+    }
+  ],
+  "scientific_acceptance": false
+}

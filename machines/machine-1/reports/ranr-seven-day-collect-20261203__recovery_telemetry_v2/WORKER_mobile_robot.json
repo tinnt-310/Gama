@@ -1,0 +1,27 @@
+{
+  "mode": "mobile_robot",
+  "worker": {
+    "pid": 3000123,
+    "start_ticks": 213665834,
+    "state": "R"
+  },
+  "child": {
+    "pid": 3000124,
+    "start_ticks": 213665839,
+    "state": "R"
+  },
+  "started_at": 1796352326.4053135,
+  "command": [
+    "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/recovery_telemetry_v2/source/.venv/bin/python",
+    "-B",
+    "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/recovery_telemetry_v2/source/scripts/run_session.py",
+    "--config",
+    "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/recovery_telemetry_v2/registered_configs/mobile_robot.json",
+    "--kind",
+    "collection",
+    "--output",
+    "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/recovery_telemetry_v2/source/outputs/gama_ranr/collection/mobile_robot/seven_day_seed800001_telemetry_v2"
+  ],
+  "output": "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/recovery_telemetry_v2/source/outputs/gama_ranr/collection/mobile_robot/seven_day_seed800001_telemetry_v2",
+  "status": "RUNNING"
+}

@@ -1,0 +1,81 @@
+{
+  "source_commit": "d01f628eed76b14268af60a26c2a769a716b1c3d",
+  "updated_at": 1796353179.4414957,
+  "original_fixed": "SEALED_VERIFIED_REUSED_WITH_SCOPED_PHYSICAL_COMPATIBILITY",
+  "original_robot": "VERIFICATION_FAILED_PRESERVED",
+  "fresh_robot_collection_started": true,
+  "campaign_state": {
+    "status": "RUNNING",
+    "jobs": {
+      "fixed_station": {
+        "status": "COMPLETED",
+        "result": {
+          "folder": "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/source/outputs/gama_ranr/collection/fixed_station/seven_day_seed800001/collection/fixed_station/collection_1.796308940142E12_800001",
+          "manifest_sha256": "1fd594fbeb4ec0d7c27983da03378488b42c8436019b016a4a4608e77dfe2672",
+          "source_sha256": "fbd827a6758a02a513141d07b070557044d0fea68470cc3b1b5d4db40e6e0846",
+          "artifact_count": 44,
+          "bytes": 477847303
+        }
+      },
+      "mobile_robot": {
+        "status": "RUNNING",
+        "worker": {
+          "pid": 3000123,
+          "start_ticks": 213665834,
+          "state": "R"
+        },
+        "owned_processes": [
+          {
+            "pid": 3000123,
+            "comm": "python3",
+            "rss_kib": 15756,
+            "cpu_ticks": 5
+          },
+          {
+            "pid": 3000124,
+            "comm": "python",
+            "rss_kib": 23892,
+            "cpu_ticks": 10
+          },
+          {
+            "pid": 3000254,
+            "comm": "time",
+            "rss_kib": 1280,
+            "cpu_ticks": 0
+          },
+          {
+            "pid": 3000255,
+            "comm": "python",
+            "rss_kib": 16896,
+            "cpu_ticks": 1
+          },
+          {
+            "pid": 3000256,
+            "comm": "java",
+            "rss_kib": 2618896,
+            "cpu_ticks": 87078
+          }
+        ],
+        "native_progress": {
+          "schema": 1,
+          "phase": "request_complete",
+          "cycle": 432,
+          "simulated_minutes": 432.0,
+          "step_seconds": 60.0,
+          "coupled_physics": true,
+          "physical_substep_seconds": 1.0,
+          "decision_clock": "world_tick",
+          "p2p_clock": "world_tick_epoch",
+          "event_clock": "physical_boundary",
+          "request_id": "ranr_253",
+          "completed_requests": 253,
+          "queue_calls": 0,
+          "scenario_generations": 0
+        },
+        "progress_observed_at": 1796353167.4465659
+      }
+    },
+    "updated_at": 1796353167.4465683
+  },
+  "scientific_acceptance": false
+}

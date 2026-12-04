@@ -1,0 +1,149 @@
+{
+  "status": "SCOPED_FIXED_COLLECT_NONINTERFERENCE_VERIFIED",
+  "original_source_commit": "e2f31f9e14d096de84c6064a4f91941cf3df936f",
+  "target_source_commit": "d01f628eed76b14268af60a26c2a769a716b1c3d",
+  "original_fixed": {
+    "folder": "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/source/outputs/gama_ranr/collection/fixed_station/seven_day_seed800001/collection/fixed_station/collection_1.796308940142E12_800001",
+    "manifest_sha256": "1fd594fbeb4ec0d7c27983da03378488b42c8436019b016a4a4608e77dfe2672",
+    "source_sha256": "fbd827a6758a02a513141d07b070557044d0fea68470cc3b1b5d4db40e6e0846",
+    "artifact_count": 44,
+    "bytes": 477847303
+  },
+  "source_delta": [
+    "extensions/ranrkernel/build.json",
+    "extensions/ranrkernel/evstation.ranrkernel_1.0.0.jar",
+    "models/ranr/Runtime.gaml",
+    "scripts/java/VinfastHarness.java",
+    "scripts/java/VinfastInfrastructure.java",
+    "src/ranr/gama/infrastructure.py",
+    "tests/test_robot_telemetry_precision.py"
+  ],
+  "fixed_smoke_artifacts": {
+    "activity_plan.json": {
+      "old": "3ef1af8cf9f913c3cf42e2c8a3f56895a33353f241e179f6f914bbbddc52f1ab",
+      "new": "3ef1af8cf9f913c3cf42e2c8a3f56895a33353f241e179f6f914bbbddc52f1ab"
+    },
+    "traffic_plan.json": {
+      "old": "4e24cd7bd781b90362c7c7b994529b3322e7fb6afd8f7afdc1b9d88d8f3174e8",
+      "new": "4e24cd7bd781b90362c7c7b994529b3322e7fb6afd8f7afdc1b9d88d8f3174e8"
+    },
+    "initial_fleet.json": {
+      "old": "2d67bed4232dc01bb0f13975a65ca5af66d556e21fa3f8cf9c51949e1ee4bc72",
+      "new": "2d67bed4232dc01bb0f13975a65ca5af66d556e21fa3f8cf9c51949e1ee4bc72"
+    },
+    "vehicle_traits.json": {
+      "old": "1270d3d115b4796b6c8f190ea5c5abd00101b29ddfe8b8c5979469e9d0e5708d",
+      "new": "1270d3d115b4796b6c8f190ea5c5abd00101b29ddfe8b8c5979469e9d0e5708d"
+    },
+    "planned_exposure.json": {
+      "old": "05d31c07dea1269e7c28f4b7500728e918b4c18b16fb31a728dbdc27eb29e939",
+      "new": "05d31c07dea1269e7c28f4b7500728e918b4c18b16fb31a728dbdc27eb29e939"
+    },
+    "road_graph.json": {
+      "old": "1f13c55baa8c8d0cb2d54d271feeef2c174eceb6c2c7b75e55e2f29e6811ef06",
+      "new": "1f13c55baa8c8d0cb2d54d271feeef2c174eceb6c2c7b75e55e2f29e6811ef06"
+    },
+    "charging_needs.json": {
+      "old": "3ce50403d99a24bc1e476399799a555be958408c8feb54ff6c51263fcd12f941",
+      "new": "3ce50403d99a24bc1e476399799a555be958408c8feb54ff6c51263fcd12f941"
+    },
+    "charging_intents.json": {
+      "old": "8bbcd2a73b5f237ddaf53cab350eef4a2419f521b22db14279127f7419693d23",
+      "new": "8bbcd2a73b5f237ddaf53cab350eef4a2419f521b22db14279127f7419693d23"
+    },
+    "request_attempts.json": {
+      "old": "efe76a599905f5970ad29e79634d29229ddf0d4f8698ef3bb9ee9df316a858cd",
+      "new": "efe76a599905f5970ad29e79634d29229ddf0d4f8698ef3bb9ee9df316a858cd"
+    },
+    "intent_outcomes.json": {
+      "old": "bc8bac5630663fc5247e5410b28e2a309541fc0ef1536e7300fbf41d94d0c662",
+      "new": "bc8bac5630663fc5247e5410b28e2a309541fc0ef1536e7300fbf41d94d0c662"
+    },
+    "outcomes.json": {
+      "old": "f506edf773ea0b812c663cec928bfcdfc61ea41bf03ed447f1a84c3f958f5597",
+      "new": "f506edf773ea0b812c663cec928bfcdfc61ea41bf03ed447f1a84c3f958f5597"
+    },
+    "intent_time_intervals.json": {
+      "old": "8124d5b60421348ca05c195de504fe83927f562c2a1cbf900c171d1a1191ee4b",
+      "new": "8124d5b60421348ca05c195de504fe83927f562c2a1cbf900c171d1a1191ee4b"
+    },
+    "mobility_outcomes.json": {
+      "old": "c18b43bacd65462d0ac45052b5c2c02b11314fe9357094f29377bf1617e8235a",
+      "new": "c18b43bacd65462d0ac45052b5c2c02b11314fe9357094f29377bf1617e8235a"
+    },
+    "queue_history.json": {
+      "old": "0a7ad05bee0889b9a61e33ae3e011b52059e9efd63af95309200c1ea72bed5a4",
+      "new": "0a7ad05bee0889b9a61e33ae3e011b52059e9efd63af95309200c1ea72bed5a4"
+    },
+    "events.csv": {
+      "old": "ef08bece00fadcea4b8c7f7058941fa67b81f8e9adbec2dadfe68edc3b13520c",
+      "new": "ef08bece00fadcea4b8c7f7058941fa67b81f8e9adbec2dadfe68edc3b13520c"
+    },
+    "demand.csv": {
+      "old": "f5070d6691ad12a186ac56b51f2453c40dac33055c12d90b4ba6b08c023999e8",
+      "new": "f5070d6691ad12a186ac56b51f2453c40dac33055c12d90b4ba6b08c023999e8"
+    },
+    "driver_responses.csv": {
+      "old": "6b71649cda0417a5f977197a317ca64c591a1b8ee647dd250306c10ebdf977c6",
+      "new": "6b71649cda0417a5f977197a317ca64c591a1b8ee647dd250306c10ebdf977c6"
+    },
+    "recommendations.csv": {
+      "old": "b23ebdfd9da38e575a3f2e0209f8685f43512664ef7833c57217679cabf1132c",
+      "new": "b23ebdfd9da38e575a3f2e0209f8685f43512664ef7833c57217679cabf1132c"
+    },
+    "activity_events.csv": {
+      "old": "78149f0f619f567bf0944c73979b73e9eebe603b3999977837d503b71c8aef29",
+      "new": "78149f0f619f567bf0944c73979b73e9eebe603b3999977837d503b71c8aef29"
+    },
+    "traffic.csv": {
+      "old": "6d860fca390095c547a47e156aeefe89bcfef677a93614cac220825ed636dc89",
+      "new": "6d860fca390095c547a47e156aeefe89bcfef677a93614cac220825ed636dc89"
+    },
+    "vehicles.csv": {
+      "old": "eff4fbccac35e6e063af73c8b00a6dcdbd5ed008a76db59c27f7a8aa5c220a2d",
+      "new": "eff4fbccac35e6e063af73c8b00a6dcdbd5ed008a76db59c27f7a8aa5c220a2d"
+    },
+    "messages.csv": {
+      "old": "68eb8952c635a7f24a11ce474300b092e8a0679b99c7cd7c4a75235a8b715e31",
+      "new": "68eb8952c635a7f24a11ce474300b092e8a0679b99c7cd7c4a75235a8b715e31"
+    },
+    "calibration_contexts.csv": {
+      "old": "07c91d3e82e70185a1a2d02215873a47dddbfae9ea1542841cb96e152a3b5b18",
+      "new": "07c91d3e82e70185a1a2d02215873a47dddbfae9ea1542841cb96e152a3b5b18"
+    },
+    "calibration_snapshots.csv": {
+      "old": "f30626cdb34f5acafb7b399f36199b2105ee21b029e4c8c7d3413528a6a16c16",
+      "new": "f30626cdb34f5acafb7b399f36199b2105ee21b029e4c8c7d3413528a6a16c16"
+    },
+    "calibration_fractions.csv": {
+      "old": "43e08b91c5e2cb8f10e08fa9a657c4853cd7f8889730bc7a8e7d833a036e78d8",
+      "new": "43e08b91c5e2cb8f10e08fa9a657c4853cd7f8889730bc7a8e7d833a036e78d8"
+    },
+    "demand_energy_updates.csv": {
+      "old": "ac193e6bb2731e74c4c59ab42fc0465dd82bace2e65ff320f384e2173ce861ea",
+      "new": "ac193e6bb2731e74c4c59ab42fc0465dd82bace2e65ff320f384e2173ce861ea"
+    },
+    "daily_statistics.csv": {
+      "old": "9916a2329863a2bc759ee1dc77f718fa71df850eddc7bd31eb6872271898a086",
+      "new": "9916a2329863a2bc759ee1dc77f718fa71df850eddc7bd31eb6872271898a086"
+    },
+    "population_population.csv": {
+      "old": "392d55d55701f8d8a1de10fb5405607a0d16a47df213e79874719db86a67cfc1",
+      "new": "392d55d55701f8d8a1de10fb5405607a0d16a47df213e79874719db86a67cfc1"
+    }
+  },
+  "original_smoke_manifest_sha256": "bbf6699d02904683328dc0d1c03ba9500d42233e9b2a253790db923d3dd49d2e",
+  "successor_smoke_manifest_sha256": "64d81f0b32ead11abe8cd5f6ddf19eab45b633e5c2b55f71b205056a647d8466",
+  "scope": "Fixed-station Shortest Path Collect at unchanged physical/driver/fleet/road configuration. Static guarded delta plus actual native artifact parity; not whole-source byte identity.",
+  "calibration_import_gate_granted": false,
+  "calibration_acceptance": false,
+  "scientific_acceptance": false,
+  "original_robot_failure_preserved": true,
+  "dependencies": {
+    "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/recovery_telemetry_v2/verify_fixed_compatibility.py": "dd71d003d7c696433ce41dbe2b6f57ca37b450975ce770bd69c5a72c4c3ec7c8",
+    "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/recovery_telemetry_v2/SMOKE_PLAN.json": "3e251b4390aaeaedb8996414797dcfd8e5350c5d84dde3aabf66474b8b044cbc",
+    "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/recovery_telemetry_v2/NUMERICAL_STRESS_REPORT.json": "cc56f8d2636e6c7480d461959ecb8aa656e37df2ccee9af441b5ce063783dbc5",
+    "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/recovery_telemetry_v2/NATIVE_PREFLIGHT.json": "fc0a6fa1622965bad67cbed650c314328d0e5434db6cd2f1e4ac98015dbaba32",
+    "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/recovery_telemetry_v2/PYTEST_FULL.xml": "0ef71ab213fdd21dbc8d4d668101f7f95b08370459303658c6cdce564e45eed1"
+  }
+}

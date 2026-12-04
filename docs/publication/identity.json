@@ -1,0 +1,39 @@
+{
+  "machine_id": "machine-1",
+  "os": "Linux",
+  "branch": "linux",
+  "repository": "tinnt-310/Gama",
+  "scientific_acceptance": false,
+  "source_inputs": {
+    "project": {
+      "path": "/home/tinnt/Gama_Workspace/Nha Trang CSs planning",
+      "commit": "57b25929289fa3380ae03f337e7f2c8d0454e503",
+      "branch": "feature/project-unified-20261202"
+    },
+    "seven-day-original": {
+      "path": "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/source",
+      "commit": "e2f31f9e14d096de84c6064a4f91941cf3df936f",
+      "branch": "research/seven-day-collect-20261203"
+    },
+    "seven-day-telemetry-v2": {
+      "path": "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/recovery_telemetry_v2/source",
+      "commit": "d01f628eed76b14268af60a26c2a769a716b1c3d",
+      "branch": "research/seven-day-telemetry-20261204"
+    },
+    "main-native-kernel": {
+      "path": "/home/tinnt/Gama_Workspace/kernel",
+      "commit": "",
+      "branch": ""
+    },
+    "seven-day-native-kernel": {
+      "path": "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/kernel",
+      "commit": "adcd5c679f5ae6efb34e5a0102ac4a22f2b38c59",
+      "branch": "codex/rb-v3-fr10-e2e"
+    },
+    "telemetry-v2-native-kernel": {
+      "path": "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/recovery_telemetry_v2/kernel",
+      "commit": "adcd5c679f5ae6efb34e5a0102ac4a22f2b38c59",
+      "branch": "codex/rb-v3-fr10-e2e"
+    }
+  }
+}

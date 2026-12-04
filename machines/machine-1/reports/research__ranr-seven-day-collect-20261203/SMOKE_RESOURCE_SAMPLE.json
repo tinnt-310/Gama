@@ -1,0 +1,108 @@
+{
+  "timestamp": 1796307975.1480072,
+  "processes": [
+    {
+      "pid": 1769303,
+      "ppid": 3202308,
+      "pgid": 1769303,
+      "rss_kib": 12544,
+      "cwd": "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/source",
+      "command": "/home/tinnt/.codex/tmp/arg0-linux/codex-arg0atfNln/codex-linux-sandbox --sandbox-policy-cwd /home/tinnt/Vinuni --command-cwd /home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/source --permission-profile {\"type\":\"managed\",\"file_system\":{\"typ"
+    },
+    {
+      "pid": 1769308,
+      "ppid": 1769303,
+      "pgid": 1769308,
+      "rss_kib": 1792,
+      "cwd": "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/source",
+      "command": "bwrap --as-pid-1 --new-session --die-with-parent --ro-bind / / --dev /dev --perms 000 --tmpfs /tmp/codex-daemon-1001 --remount-ro /tmp/codex-daemon-1001 --bind /tmp /tmp --perms 000 --tmpfs /tmp/codex-daemon-1001 --remount-ro /tmp/codex-daemon-1001 -"
+    },
+    {
+      "pid": 1769309,
+      "ppid": 1769308,
+      "pgid": 1769309,
+      "rss_kib": 11264,
+      "cwd": "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/source",
+      "command": "/home/tinnt/.codex/tmp/arg0-linux/codex-arg0atfNln/codex-linux-sandbox --sandbox-policy-cwd /home/tinnt/Vinuni --command-cwd /home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/source --permission-profile {\"type\":\"managed\",\"file_system\":{\"typ"
+    },
+    {
+      "pid": 1769311,
+      "ppid": 1769309,
+      "pgid": 1769309,
+      "rss_kib": 2816,
+      "cwd": "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/source",
+      "command": "/bin/bash -lc python3 - <<'PY'\nfrom pathlib import Path\nimport json\np=Path('src/ranr/gama/collection_coverage.py')\ns=p.read_text().replace(\"if (not math.isfinite(at) or not 0 <= sid < 11\",\"if (not math.isfinite(at) or type(sid) is not int or not 0 <="
+    },
+    {
+      "pid": 1769315,
+      "ppid": 1769311,
+      "pgid": 1769309,
+      "rss_kib": 23224,
+      "cwd": "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/source",
+      "command": ".venv/bin/python -B scripts/run_session.py --config ../registered_configs/fixed_station_smoke.json --kind collection --output ../preflight/fixed_station_r1 "
+    },
+    {
+      "pid": 1769432,
+      "ppid": 3202308,
+      "pgid": 1769432,
+      "rss_kib": 12032,
+      "cwd": "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/source",
+      "command": "/home/tinnt/.codex/tmp/arg0-linux/codex-arg0atfNln/codex-linux-sandbox --sandbox-policy-cwd /home/tinnt/Vinuni --command-cwd /home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/source --permission-profile {\"type\":\"managed\",\"file_system\":{\"typ"
+    },
+    {
+      "pid": 1769437,
+      "ppid": 1769432,
+      "pgid": 1769437,
+      "rss_kib": 1792,
+      "cwd": "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/source",
+      "command": "bwrap --as-pid-1 --new-session --die-with-parent --ro-bind / / --dev /dev --perms 000 --tmpfs /tmp/codex-daemon-1001 --remount-ro /tmp/codex-daemon-1001 --bind /tmp /tmp --perms 000 --tmpfs /tmp/codex-daemon-1001 --remount-ro /tmp/codex-daemon-1001 -"
+    },
+    {
+      "pid": 1769438,
+      "ppid": 1769437,
+      "pgid": 1769438,
+      "rss_kib": 11264,
+      "cwd": "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/source",
+      "command": "/home/tinnt/.codex/tmp/arg0-linux/codex-arg0atfNln/codex-linux-sandbox --sandbox-policy-cwd /home/tinnt/Vinuni --command-cwd /home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/source --permission-profile {\"type\":\"managed\",\"file_system\":{\"typ"
+    },
+    {
+      "pid": 1769439,
+      "ppid": 1769438,
+      "pgid": 1769438,
+      "rss_kib": 3328,
+      "cwd": "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/source",
+      "command": "/bin/bash -lc RANR_WORKSPACE=\"$PWD\" PYTHONPATH=src PYTHONDONTWRITEBYTECODE=1 RANR_JAVA_HEAP_MIB=4096 RANR_JAVA_GC=serial MPLCONFIGDIR=/tmp/ranr-seven-mpl .venv/bin/python -B scripts/run_session.py --config ../registered_configs/mobile_robot_smoke.jso"
+    },
+    {
+      "pid": 1769442,
+      "ppid": 1769439,
+      "pgid": 1769438,
+      "rss_kib": 23144,
+      "cwd": "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/source",
+      "command": ".venv/bin/python -B scripts/run_session.py --config ../registered_configs/mobile_robot_smoke.json --kind collection --output ../preflight/mobile_robot_r1 "
+    },
+    {
+      "pid": 1769693,
+      "ppid": 1769689,
+      "pgid": 1769309,
+      "rss_kib": 988972,
+      "cwd": "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/source",
+      "command": "/opt/gama-platform/jdk/bin/java -Xms128m -Xmx4096m -XX:+UseSerialGC -Djava.awt.headless=true -Djava.util.prefs.userRoot=/tmp/evstation-gama-2s27fsqz/prefs -Djava.util.prefs.systemRoot=/tmp/evstation-gama-2s27fsqz/systemprefs -cp /opt/gama-platform/pl"
+    },
+    {
+      "pid": 1769827,
+      "ppid": 1769826,
+      "pgid": 1769438,
+      "rss_kib": 1023888,
+      "cwd": "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/source",
+      "command": "/opt/gama-platform/jdk/bin/java -Xms128m -Xmx4096m -XX:+UseSerialGC -Djava.awt.headless=true -Djava.util.prefs.userRoot=/tmp/evstation-gama-c80ub2mx/prefs -Djava.util.prefs.systemRoot=/tmp/evstation-gama-c80ub2mx/systemprefs -cp /opt/gama-platform/pl"
+    }
+  ],
+  "MemAvailable": "17538216 kB",
+  "SwapFree": "4128600 kB",
+  "pressure": {
+    "cpu": "some avg10=0.00 avg60=0.00 avg300=0.00 total=8214831911\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=0",
+    "memory": "some avg10=0.00 avg60=0.00 avg300=0.00 total=51022320\nfull avg10=0.00 avg60=0.00 avg300=0.00 total=50260943",
+    "io": "some avg10=0.00 avg60=0.00 avg300=0.67 total=4588012955\nfull avg10=0.00 avg60=0.00 avg300=0.65 total=4500993261"
+  }
+}

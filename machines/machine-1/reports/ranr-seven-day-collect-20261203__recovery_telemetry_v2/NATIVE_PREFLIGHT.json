@@ -1,0 +1,53 @@
+{
+  "status": "PASS",
+  "fixtures": [
+    {
+      "model": "models/tests/RanrPhysicalTests.gaml",
+      "experiment": "ranr_physical",
+      "status": "NATIVE_FIXTURE_PASS",
+      "private_kernel": "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/recovery_telemetry_v2/kernel/ranrkernel.jar"
+    },
+    {
+      "model": "models/tests/RanrProtocolTests.gaml",
+      "experiment": "ranr_protocol",
+      "status": "NATIVE_FIXTURE_PASS",
+      "private_kernel": "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/recovery_telemetry_v2/kernel/ranrkernel.jar"
+    },
+    {
+      "model": "models/tests/RanrPortOutageTests.gaml",
+      "experiment": "ranr_port_outage",
+      "status": "NATIVE_FIXTURE_PASS",
+      "private_kernel": "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/recovery_telemetry_v2/kernel/ranrkernel.jar"
+    },
+    {
+      "model": "models/tests/RanrBehaviorTests.gaml",
+      "experiment": "ranr_behavior",
+      "status": "NATIVE_FIXTURE_PASS",
+      "private_kernel": "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/recovery_telemetry_v2/kernel/ranrkernel.jar"
+    },
+    {
+      "model": "models/tests/RanrCommunicationCounterTests.gaml",
+      "experiment": "communication_counter",
+      "status": "NATIVE_FIXTURE_PASS",
+      "private_kernel": "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/recovery_telemetry_v2/kernel/ranrkernel.jar"
+    },
+    {
+      "model": "models/tests/VinfastServiceNative.gaml",
+      "experiment": "vinfast_service_native",
+      "status": "NATIVE_FIXTURE_PASS",
+      "private_kernel": "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/recovery_telemetry_v2/kernel/ranrkernel.jar"
+    },
+    {
+      "model": "models/tests/VinfastRechargeNative.gaml",
+      "experiment": "vinfast_native_recharge",
+      "status": "NATIVE_FIXTURE_PASS",
+      "private_kernel": "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/recovery_telemetry_v2/kernel/ranrkernel.jar"
+    },
+    {
+      "model": "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/recovery_telemetry_v2/ExactTelemetry.gaml",
+      "experiment": "exact_telemetry",
+      "status": "NATIVE_FIXTURE_PASS",
+      "private_kernel": "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/recovery_telemetry_v2/kernel/ranrkernel.jar"
+    }
+  ]
+}

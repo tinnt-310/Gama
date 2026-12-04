@@ -1,0 +1,148 @@
+{
+  "environment_version": "vinfast-selectable-infrastructure-2-directed",
+  "cars": 3000,
+  "private_evs": 1000,
+  "electric_taxis": 700,
+  "initial_soc_low": 40.0,
+  "initial_soc_high": 100.0,
+  "rush_extra_percent": 30.0,
+  "rush_windows_hours": [
+    [
+      5.5,
+      7.5
+    ],
+    [
+      17.0,
+      20.0
+    ]
+  ],
+  "inbound_dwell_minutes": 60.0,
+  "gateway_definition": "four directional outer road-network extrema with verified bidirectional routes to station-centred building zone; development study boundary, not administrative city limits",
+  "public_charging_only": true,
+  "assumptions": "Provisional research fleet, frequencies and daily profiles; not measured Nha Trang statistics.",
+  "charge_efficiency": 0.9,
+  "observation_version": "station-observation-5",
+  "objective_version": "intent-service-5",
+  "safety_soc_reserve": 5.0,
+  "connector_assumption": "generic-public; provisional universal compatibility, not surveyed",
+  "temperature": 0.2,
+  "broadcast_minutes": 5.0,
+  "min_send_seconds": 10.0,
+  "event_workload_minutes": 5.0,
+  "event_exposure_count": 5,
+  "cost_scales": [
+    60.0,
+    60.0,
+    120.0,
+    120.0,
+    60.0
+  ],
+  "smoothing": "off",
+  "energy_retry_minutes": 5.0,
+  "soc_threshold_intervals": [
+    [
+      10,
+      20
+    ],
+    [
+      20,
+      30
+    ],
+    [
+      30,
+      40
+    ],
+    [
+      40,
+      50
+    ],
+    [
+      50,
+      60
+    ],
+    [
+      60,
+      70
+    ]
+  ],
+  "private_threshold_probabilities": [
+    0.05,
+    0.2,
+    0.35,
+    0.25,
+    0.1,
+    0.05
+  ],
+  "taxi_threshold_probabilities": [
+    0.05,
+    0.1,
+    0.2,
+    0.35,
+    0.2,
+    0.1
+  ],
+  "private_target_soc_values": [
+    80,
+    85,
+    90,
+    95,
+    100
+  ],
+  "private_target_probabilities": [
+    0.3,
+    0.25,
+    0.25,
+    0.1,
+    0.1
+  ],
+  "taxi_target_soc_values": [
+    70,
+    80,
+    90,
+    95,
+    100
+  ],
+  "taxi_target_probabilities": [
+    0.1,
+    0.25,
+    0.35,
+    0.15,
+    0.15
+  ],
+  "energy_retry_max_minutes": 30.0,
+  "energy_urgent_soc": 10.0,
+  "taxi_break_interval_minutes": 180.0,
+  "taxi_break_minutes": 30.0,
+  "taxi_passenger_interval_minutes": 60.0,
+  "private_work_start_hours": [
+    6.0,
+    9.0
+  ],
+  "private_work_end_hours": [
+    16.0,
+    19.0
+  ],
+  "taxi_shift_start_hours": [
+    5.0,
+    7.0
+  ],
+  "taxi_shift_end_hours": [
+    20.0,
+    24.0
+  ],
+  "distribution_note": "Configurable research assumptions; not empirically verified driver statistics.",
+  "taxi_expected_km_per_operating_hour": 20.0,
+  "taxi_booking_notice_minutes": 15.0,
+  "objective_config_hash": "0b32b80393e5e0304be5fc512f2ae6f36208ab0817954c697fb804ffd5f0fea8",
+  "station_aggregate_power_kw": {},
+  "taper_soc": [
+    0.0,
+    100.0
+  ],
+  "taper_factors": [
+    1.0,
+    1.0
+  ],
+  "fleet_identity": "vinfast-heterogeneous-v1",
+  "charging_system_mode": "fixed_station"
+}

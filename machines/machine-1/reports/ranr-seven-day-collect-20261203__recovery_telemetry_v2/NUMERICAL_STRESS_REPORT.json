@@ -1,0 +1,115 @@
+{
+  "physical_state_jobs_events_bitwise_equivalent": true,
+  "seconds": 648000,
+  "physical_substep_seconds": 1,
+  "scheduled_jobs": 700,
+  "input_sha256": "97891ae71970aff9ae8a8dc2f4a687a5807ca94200bdd25c833957c3356254aa",
+  "results": {
+    "old": {
+      "folder": "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/recovery_telemetry_v2/stress_old",
+      "wall_seconds": 60.90702295303345,
+      "validation_failure": "Per-robot telemetry differs from station ledger: grid_kwh",
+      "totals": {
+        "movement_kwh": {
+          "reference_decimal": "1.425499999999871314493304908",
+          "difference": 9.038325643473399e-13
+        },
+        "movement_m": {
+          "reference_decimal": "14255",
+          "difference": 0.0
+        },
+        "ev_kwh": {
+          "reference_decimal": "14636.69323189660644857212901",
+          "difference": -1.5621480997651815e-08
+        },
+        "transfer_loss_kwh": {
+          "reference_decimal": "1626.299248004287505864340346",
+          "difference": -5.8643649936129805e-08
+        },
+        "grid_kwh": {
+          "reference_decimal": "17804.45466410969856951851398",
+          "difference": -1.5133082342799753e-07
+        },
+        "dock_loss_kwh": {
+          "reference_decimal": "1780.445466416395788655790967",
+          "difference": -8.74217676027911e-09
+        },
+        "travel_seconds": {
+          "reference_decimal": "26874",
+          "difference": 0.0
+        },
+        "service_seconds": {
+          "reference_decimal": "1255512.599322627298533916473",
+          "difference": -4.656612873073506e-10
+        },
+        "recharge_seconds": {
+          "reference_decimal": "497753.4006773727014660835266",
+          "difference": 1.1328125e-23
+        },
+        "dock_wait_seconds": {
+          "reference_decimal": "0",
+          "difference": 0.0
+        },
+        "other_seconds": {
+          "reference_decimal": "34260",
+          "difference": 0.0
+        }
+      },
+      "physical_digest": "d7c66124b7e85819f8a55135ae002c9c6821fabf55e5ff44a9f7b55c80ed28d5"
+    },
+    "new": {
+      "folder": "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/recovery_telemetry_v2/stress_new",
+      "wall_seconds": 61.6046142578125,
+      "validation_failure": null,
+      "totals": {
+        "movement_kwh": {
+          "reference_decimal": "1.425499999999871314493304908",
+          "difference": -1.110223024625602e-16
+        },
+        "movement_m": {
+          "reference_decimal": "14255",
+          "difference": 0.0
+        },
+        "ev_kwh": {
+          "reference_decimal": "14636.69323189660644857212901",
+          "difference": 1.1541748046875e-24
+        },
+        "transfer_loss_kwh": {
+          "reference_decimal": "1626.299248004287505864340346",
+          "difference": 1.136868377219226e-13
+        },
+        "grid_kwh": {
+          "reference_decimal": "17804.45466410969856951851398",
+          "difference": -1.8189894035483287e-12
+        },
+        "dock_loss_kwh": {
+          "reference_decimal": "1780.445466416395788655790967",
+          "difference": 1.1368683772062016e-13
+        },
+        "travel_seconds": {
+          "reference_decimal": "26874",
+          "difference": 0.0
+        },
+        "service_seconds": {
+          "reference_decimal": "1255512.599322627298533916473",
+          "difference": 3.88671875e-22
+        },
+        "recharge_seconds": {
+          "reference_decimal": "497753.4006773727014660835266",
+          "difference": 1.1328125e-23
+        },
+        "dock_wait_seconds": {
+          "reference_decimal": "0",
+          "difference": 0.0
+        },
+        "other_seconds": {
+          "reference_decimal": "34260",
+          "difference": 0.0
+        }
+      },
+      "physical_digest": "d7c66124b7e85819f8a55135ae002c9c6821fabf55e5ff44a9f7b55c80ed28d5"
+    }
+  },
+  "original_failed_city_dataset_unchanged": true,
+  "scientific_acceptance": false
+}

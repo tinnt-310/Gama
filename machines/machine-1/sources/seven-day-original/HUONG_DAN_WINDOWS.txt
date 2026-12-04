@@ -1,0 +1,41 @@
+CHAY PROJECT TU GITHUB TREN WINDOWS / GAMA 1.9.3
+
+1. Tai lai main moi nhat, giai nen toan bo project (khong chi models/).
+   Nen dung thu muc nguoi dung co quyen ghi, vi du D:\Research\Gama.
+2. Cai Python 64-bit 3.10-3.13 neu chua co. Khong chep .venv tu may Linux.
+3. Dong GAMA. Trong project, double-click CAI_DAT_WINDOWS.cmd.
+   Nhap thu muc cai GAMA co Gama.exe va plugins, khong nhap thu muc workspace.
+   Script kiem tra plugin + Java source bang SHA256, chep JAR vao dropins,
+   tao .venv Windows va cai cac thu vien Python theo pyproject.toml.
+   Can Internet de pip cai thu vien. Script khong tat process, khong sua
+   Gama.exe, core JAR, workspace hay ExecutionPolicy cua PowerShell.
+4. Mo lai GAMA 1.9.3. File > Import > Existing Projects into Workspace,
+   chon thu muc project vua giai nen. Import ca project, khong chi models.
+   Neu da import ban cu: Refresh (F5), Project > Clean; dong/mo lai main.gaml.
+5. Mo models/main.gaml, chon Quick Preview hoac Run me, doi Simulation ready,
+   chon Charging System = fixed_station/mobile_robot roi bam Play.
+   Quick Preview la chay thu, khong phai calibration/training acceptance.
+
+NEU MUON CAI PLUGIN THU CONG
+Dong GAMA. Chep file sau tu project:
+extensions\ranrkernel\evstation.ranrkernel_1.0.0.jar
+vao thu muc dropins canh Gama.exe. Tao dropins neu chua co.
+Mo lai GAMA. Neu GAMA giu cache cu, tao shortcut Gama.exe them doi so -clean
+cho mot lan khoi dong. Khong xoa workspace hay sua Gama.ini.
+Plugin nay can cho cac operator ranr_kernel_*; Python van can de dang ky/
+kiem chung managed session khi bam Run me/Collect.
+
+NEU KHONG CO QUYEN GHI VAO PROGRAM FILES
+Su dung ban GAMA portable giai nen trong thu muc nguoi dung co quyen ghi,
+hoac nho quan tri vien cai dung JAR. Khong tat co che bao ve he thong.
+
+NHAN DIEN LOI
+- Nhieu loi No operator ranr_kernel_*: plugin chua nap; khoi dong lai GAMA.
+- SESSION FAILED hoac khong tim thay Python: chay lai CAI_DAT_WINDOWS.cmd.
+- Impossible to locate import: phai tai/import ca project, giu nguyen cau truc.
+  Cac import nghien cuu da doi sang duong dan tuong doi, khong can /home/tinnt.
+- Plugin khac da ton tai: giu ban cu; khong ghi de khi GAMA dang chay.
+
+Ban JAR la Java 17, dich cho GAMA 1.9.3. Khong dung cho GAMA 2.x.
+Source Java va GPLv3/nguon GAMA goc o scripts/java/; inventory di dong o
+extensions/ranrkernel/build.json. Khong can bien dich Java tren Windows.

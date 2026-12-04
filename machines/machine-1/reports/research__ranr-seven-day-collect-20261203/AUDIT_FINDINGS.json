@@ -1,0 +1,269 @@
+{
+  "source_commit": "e2f31f9e14d096de84c6064a4f91941cf3df936f",
+  "source_path": "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/source",
+  "changed_files": [
+    "configs/gama/calibration_7day.json",
+    "extensions/ranrkernel/build.json",
+    "extensions/ranrkernel/evstation.ranrkernel_1.0.0.jar",
+    "models/ranr/Runtime.gaml",
+    "models/tests/RanrCommunicationCounterTests.gaml",
+    "scripts/java/RanrGamlAdditions.java",
+    "scripts/java/RanrKernel.java",
+    "src/ranr/gama/collection_coverage.py",
+    "src/ranr/gama/collection_payloads.py",
+    "src/ranr/gama/gui_collection.py",
+    "src/ranr/gama/launcher.py",
+    "src/ranr/gama/session.py",
+    "tests/test_gama_unified.py",
+    "tests/test_seven_day_collection.py"
+  ],
+  "collection_complete": false,
+  "audit_scope": "Repair and verification of the current native Collect execution path; archived recovery failures retained separately.",
+  "findings": [
+    {
+      "id": "COMMUNICATION_INT32_OVERFLOW",
+      "severity": "high",
+      "classification": "confirmed_implementation_bug",
+      "files": [
+        "models/ranr/Runtime.gaml:487",
+        "scripts/java/RanrKernel.java:12",
+        "scripts/java/RanrGamlAdditions.java:11"
+      ],
+      "cause": "Accumulating serialized packet sizes in int32 overflowed on long runs; earlier character counts also were not UTF-8 byte counts.",
+      "repair": "Double accumulator with exact integer contract up to 2^53; UTF-8 native byte count; serialize/count once per broadcast.",
+      "evidence": [
+        "NATIVE_PREFLIGHT.log",
+        "source/models/tests/RanrCommunicationCounterTests.gaml"
+      ],
+      "impact": "Old negative communication metrics are invalid; old raw datasets are preserved, not corrected in place."
+    },
+    {
+      "id": "SHARED_OSGI_NATIVE_BINDING",
+      "severity": "high",
+      "classification": "confirmed_implementation_bug",
+      "files": [
+        "src/ranr/gama/launcher.py:47",
+        "scripts/java/RanrGamlAdditions.java:9"
+      ],
+      "cause": "Cascaded Equinox configuration loaded the installation dropins JAR despite a private registered source bundle.",
+      "repair": "Disable inherited/shared configuration in the private launcher; verify native ABI and actual loaded path.",
+      "evidence": [
+        "/tmp/ranr-kernel-classload.log",
+        "/tmp/ranr-kernel-isolated-classload.log",
+        "NATIVE_PREFLIGHT.log",
+        "PORTABILITY_SPACES.log"
+      ],
+      "impact": "A source/JAR registration alone did not prove actual execution provenance."
+    },
+    {
+      "id": "SOURCE_DRIFT",
+      "severity": "high",
+      "classification": "confirmed_historical_execution_failure",
+      "files": [
+        "src/ranr/gama/session.py"
+      ],
+      "cause": "Canonical source was edited during an earlier GUI collection.",
+      "repair": "Dedicated snapshot commit, immutable hash manifest, isolated bundle/output; strict post-run source checks retained.",
+      "evidence": [
+        "SOURCE_FREEZE.json",
+        "COLLECT_PLAN.json",
+        "ACTUAL_LAUNCH_VERIFICATION.json"
+      ],
+      "impact": "Historical verification_failed remains failed; new seven-day datasets require independent sealing."
+    },
+    {
+      "id": "SEVEN_DAY_MEASUREMENT",
+      "severity": "medium",
+      "classification": "authorized_versioned_protocol_extension",
+      "files": [
+        "configs/gama/calibration_7day.json",
+        "src/ranr/gama/session.py:35",
+        "src/ranr/gama/collection_coverage.py:18"
+      ],
+      "cause": "The previous profile represented three total physical days, not seven measurement days.",
+      "repair": "Separate profile360+10080+360 and explicit seven-day protocol identity; exact5-minute station snapshot coverage.",
+      "evidence": [
+        "PYTEST_PAYLOADS.log",
+        "COLLECT_PLAN.json"
+      ],
+      "impact": "Legacy acceptance is not transferred and old configuration is unchanged."
+    },
+    {
+      "id": "CS5_NO_INCOMING_PATH",
+      "severity": "high_for_station_coverage",
+      "classification": "confirmed_input_graph_boundary",
+      "files": [
+        "includes/line.shp",
+        "src/ranr/gama/collect_audit.py"
+      ],
+      "cause": "Station node6482 has zero incoming arcs and one outgoing arc on OSM way196896042, oneway=yes. Only the node itself can reach it.",
+      "repair": "No invented access road or station relocation. Obtain external access geometry before a separately versioned GIS correction.",
+      "evidence": [
+        "CS5_DIAGNOSIS.json",
+        "NATIVE_PREFLIGHT.log"
+      ],
+      "impact": "No general station-specific predictive calibration is supported for this inaccessible station by these datasets."
+    },
+    {
+      "id": "CS6_CONGESTION",
+      "severity": "high_for_service_quality",
+      "classification": "model_design_and_resource_distribution",
+      "files": [
+        "configs/gama/mobile_robots.json:62",
+        "models/ChargingService.gaml:93",
+        "includes/new_DA_num5_min2_max10_po1500_optimal_station_location.shp"
+      ],
+      "cause": "Shortest Path does not balance queues. Local resources include4fixedports versus3robots whose recharge and travel consume service capacity; no interstation rebalancing.",
+      "repair": "Preserve registered resources and driver behavior. Any alternative allocation/policy is a separate experiment.",
+      "evidence": [
+        "../ranr-mode-comparison-20261203/REPORT.md",
+        "COLLECT_PLAN.json"
+      ],
+      "impact": "Waiting and unmet energy may remain high. This alone does not invalidate physical raw data."
+    },
+    {
+      "id": "CALIBRATION_READINESS",
+      "severity": "scientific_limitation",
+      "classification": "design_limit",
+      "cause": "Seven dependent measurement days within seed800001 remain one independent episode per mode; current BUILD requires3independent seeds.",
+      "repair": "Do not run BUILD/training in this task. Retain mode-specific data and preserve censoring.",
+      "impact": "Verified raw data will not establish calibration, predictive, MODEL or training acceptance."
+    },
+    {
+      "id": "ARCHIVED_RECOVERY_TESTS",
+      "severity": "out_of_active_collect_scope",
+      "classification": "confirmed_unresolved_test_failures",
+      "cause": "Missing historical certificate/authorization artifacts and an outdated training-guard text expectation.",
+      "evidence": [
+        "PYTEST_RECOVERY.log"
+      ],
+      "result": {
+        "passed": 42,
+        "failed": 55
+      },
+      "impact": "These historical checks remain failed, separate from the active Collect preflight; no scientific gate is granted."
+    },
+    {
+      "id": "INFLIGHT_COMMUNICATION_CENSORING",
+      "classification": "documented_trace_boundary",
+      "severity": "trace_completeness_limit",
+      "files": [
+        "models/ranr/Runtime.gaml:490",
+        "models/ranr/Runtime.gaml:505"
+      ],
+      "cause": "messages counts sends immediately; messages.csv records only lost/partitioned or delivered packets. Packets still in flight at the episode end have no terminal CSV row.",
+      "evidence": [
+        "SMOKE_COMMUNICATION_CENSORING.json"
+      ],
+      "impact": "Do not require sent byte totals to equal terminal-log byte sums or label unobserved deliveries as lost. Final pending packet identities are not independently persisted. This does not imply negative/overflowed counters are valid.",
+      "repair": "No change to active Collect semantics. Report boundary and validate nonnegative differences; any future trace extension needs its own source identity."
+    },
+    {
+      "id": "COMMUNICATION_METRIC_WINDOW",
+      "classification": "documented_metric_scope",
+      "severity": "interpretation_limit",
+      "files": [
+        "models/ranr/Runtime.gaml:55",
+        "models/ranr/Runtime.gaml:490",
+        "models/ranr/Runtime.gaml:769"
+      ],
+      "cause": "Communication counters accumulate from initialization through the whole physical episode, with no measurement-window reset.",
+      "impact": "Do not label the total10800-minute send counter as a10080-minute measurement-only counter. Service fitness selects measured intents separately.",
+      "repair": "Preserve the registered metric, explicitly state its window in the final report."
+    },
+    {
+      "id": "OPTIONAL_MATPLOTLIB_AXES3D",
+      "classification": "confirmed_environment_warning",
+      "severity": "low_for_current_collect",
+      "evidence": [
+        "PYTEST_FINAL.log"
+      ],
+      "cause": "Matplotlib reported inability to import Axes3D, potentially from multiple installed versions. The precise dependency conflict has not been independently established.",
+      "impact": "Optional3D plotting unavailable;591root tests still passed. Native Collect does not require Axes3D.",
+      "repair": "Do not modify the shared Python environment during active jobs. Record the warning for a separately isolated plotting environment repair if3D visualization is required."
+    },
+    {
+      "id": "GAMA_MEMORY_TIMER_DISPLAY",
+      "classification": "confirmed_upstream_display_bug_and_heap_warning",
+      "severity": "medium_operational_warning",
+      "files": [
+        "/opt/gama-platform/plugins/msi.gama.core_1.9.3.202402220411.jar::msi.gama.runtime.MemoryUtils.availableMemory",
+        "/opt/gama-platform/plugins/msi.gama.core_1.9.3.202402220411.jar::msi.gama.kernel.root.PlatformAgent$1.run",
+        "src/ranr/gama/monitoring.py:23"
+      ],
+      "evidence": [
+        "GAMA_MEMORY_TIMER_BYTECODE.log",
+        "GAMA_MEMORY_PREFERENCES_BYTECODE.log",
+        "FIXED_SEALED_REVIEW.json",
+        "RESOURCE_SAMPLES.jsonl"
+      ],
+      "cause": "Installed availableMemory returns floor((free+max-total)/1e7), but the timer divides this result by1e6 again for display. Thus0megabytes is not a reliable free-byte measurement. The warning predicate still tests low heap headroom; default threshold is20percent.",
+      "impact": "Do not call all such warnings false positives or evidence of OOM. Fixed has1941warning lines, exit0, matching Native ABI, full physical completion and independent invariants; actual OOM/fatal/error lines remain rejected by existing guards. RSS/GC observations must be reviewed separately.",
+      "repair": "No modification of GAMA or frozen source during active Collect. Preserve the warning and installed bytecode evidence; benchmark heap/GC profiles independently for future execution, and correct platform display only in a separately tested installation."
+    },
+    {
+      "id": "SOFT_DEADLINE_NO_ABANDONMENT",
+      "classification": "confirmed_model_contract_and_realism_limit",
+      "severity": "high_for_interpretation",
+      "files": [
+        "configs/gama/objective.json:25",
+        "models/ranr/Evaluation.gaml:44",
+        "models/ranr/Runtime.gaml:947"
+      ],
+      "evidence": [
+        "FIXED_SEALED_REVIEW.json"
+      ],
+      "cause": "The360-minute deadline is an on-time service target, not a mandatory cancellation. Registered abandonment=-1 disables abandonment. Queues can retain requests beyond one day, and the finite observation end produces unresolved/censored labels.",
+      "observed_fixed": {
+        "mean_observed_wait_min": 242.00215645,
+        "p95_observed_contract_wait_min": 1982.17155753,
+        "unresolved_intents": 134,
+        "not_on_time_count": 983,
+        "cs6_utilization": 0.99958263
+      },
+      "impact": "Correct physical conservation and dataset verification do not establish real driver patience or uncensored wait-tail validity. Do not treat observed interval P95 as the true unconditional wait quantile or unresolved labels as zero waits.",
+      "repair": "Preserve the user-registered driver/deadline/resource design for this collection. Empirically justify patience and abandonment in a separately registered model study before making real-world claims."
+    },
+    {
+      "id": "SHORT_ROUTE_ETA_RATIO_TAIL",
+      "classification": "confirmed_data_feature_and_calibration_model_risk",
+      "severity": "medium_for_future_calibration",
+      "evidence": [
+        "CONSUMER_SCHEMA_fixed_station.json",
+        "FIXED_ETA_TAIL_DIAGNOSIS.json"
+      ],
+      "observed": {
+        "eta_factors": 6551,
+        "mean_factor": 1.2035321167024058,
+        "maximum_factor": 13.443826220506935,
+        "minimum_factor": 1.0061891831081915,
+        "below_one": 0,
+        "max_ratio_example": {
+          "request": "ranr_3430",
+          "distance_metres": 8.67808517,
+          "base_eta_seconds": 1.0413702,
+          "actual_travel_seconds": 14.0
+        }
+      },
+      "cause": "A very short base ETA creates a large ratio for a modest absolute travel delay. The precise motion/delay mechanism for these individual trips is not independently isolated.",
+      "impact": "A global multiplicative ETA factor pool mixes different distance regimes and could inflate longer-trip predictions. Raw label validity does not establish calibration-model validity.",
+      "repair": "Preserve raw high ratios and timestamps; examine distance dependence and out-of-seed predictive validation in a later separately authorized calibration study. No clipping, fitting or calibration performed."
+    }
+  ],
+  "verified_preflight": {
+    "root_python_tests_passed": 591,
+    "changed_module_tests_passed": 64,
+    "test_counts_overlap": true,
+    "GAML_models_compiled": 82,
+    "native_fixtures_passed": 5,
+    "full_fleet_drain_smokes_completed": 4,
+    "reproducibility": "Bitwise identical exogenous and physical artifacts in two runs per mode",
+    "evidence": [
+      "PYTEST_FINAL.log",
+      "PYTEST_PAYLOADS.log",
+      "NATIVE_PREFLIGHT.log",
+      "REPRODUCIBILITY.json"
+    ]
+  },
+  "no_new_calibration_training_heldout": true
+}

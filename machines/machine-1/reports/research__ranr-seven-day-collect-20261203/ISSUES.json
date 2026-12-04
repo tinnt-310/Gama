@@ -1,0 +1,13 @@
+{
+  "issues": [
+    {"id":"COMMUNICATION_INT32_OVERFLOW","classification":"implementation_bug","status":"fixed_in_isolated_source","cause":"int32 accumulation of payload sizes","verification":"Native >2^31 and UTF-8 fixture PASS"},
+    {"id":"SHARED_OSGI_NATIVE_BINDING","classification":"implementation_bug","status":"fixed_in_isolated_source","cause":"Cascaded Equinox configuration loaded installation dropins instead of private registered JAR","verification":"JVM class-load evidence before/after and 5 native fixtures verify private bundle"},
+    {"id":"SOURCE_DRIFT","classification":"execution_integrity","status":"isolation_and_freeze_prepared","cause":"Earlier Windows repair modified canonical source during GUI Collect","historical_failure_preserved":true},
+    {"id":"SEVEN_DAY_MEASUREMENT_PROTOCOL","classification":"user_authorized_protocol_extension","status":"implemented_pending_native_collection","measurement_minutes":10080,"warmup_minutes":360,"drain_minutes":360,"legacy_profile_preserved":true},
+    {"id":"CS6_CONGESTION","classification":"model_design","status":"documented_preserved","cause":"Shortest Path sends high demand to 4 fixed ports or 3 local robots with recharge duty","configuration_changes":false},
+    {"id":"CS5_ZERO_DEMAND","classification":"input_graph_boundary","status":"independently_diagnosed_preserved","cause":"Assigned station node 6482 has zero incoming arcs and one outgoing one-way arc; reverse reachable set has only itself","requires_external_access_geometry_evidence":true},
+    {"id":"CALIBRATION_FRACTION_DEPENDENCE","classification":"statistical_limitation","status":"documented_no_unjustified_deduplication","cause":"Capture-weighted repeated states and quantized observer release residuals"},
+    {"id":"SINGLE_SEED_GENERALIZATION","classification":"scientific_limitation","status":"documented","cause":"Seven measurement days in one episode remain one independent seed per mode"}
+  ],
+  "scope":"No model, fleet, station, driver, robot resource, routing or physical scheduler semantics changed."
+}

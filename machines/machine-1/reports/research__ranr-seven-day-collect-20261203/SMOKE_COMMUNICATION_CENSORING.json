@@ -1,0 +1,20 @@
+{
+  "fixed_station": {
+    "sent": 8460,
+    "received_metric": 8458,
+    "csv_status_counts": {
+      "delivered": 8458
+    },
+    "sent_minus_terminal_log_count": 2,
+    "received_count_matches_log": true
+  },
+  "mobile_robot": {
+    "sent": 8550,
+    "received_metric": 8528,
+    "csv_status_counts": {
+      "delivered": 8528
+    },
+    "sent_minus_terminal_log_count": 22,
+    "received_count_matches_log": true
+  }
+}

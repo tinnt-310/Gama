@@ -1,0 +1,40 @@
+{
+  "kind": "native_GAMA_Java_operator",
+  "jar": "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/source/extensions/ranrkernel/evstation.ranrkernel_1.0.0.jar",
+  "sha256": "4f7da25a32ce1c8fd87d54a4aa277d3182ce97cf546f6c849efed472c0d180b0",
+  "build_sha256": "9f1b6347e99845e64f066de8d6a7ab24c1d7b8a4a7593d88b225b13b2021f18f",
+  "artifacts": [
+    {
+      "path": "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/source/scripts/java/RanrKernel.java",
+      "sha256": "eab7d6169932ed6f230d8ef81c40fa2ed8b818d3ac99c4fe23a3e6713e878a1d"
+    },
+    {
+      "path": "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/source/scripts/java/RanrGamlAdditions.java",
+      "sha256": "de01404e256157c6b41f4bbabc886a2ee04bdebac4e6f723a1d58f9f84ae0850"
+    },
+    {
+      "path": "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/source/scripts/java/NativeRoadDriving.java",
+      "sha256": "0d569eef3b41a11db54861aade08edfcce94d1e96fca050bce6e26e4029f08bd"
+    },
+    {
+      "path": "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/source/scripts/java/NativeMobil.java",
+      "sha256": "03edbdd27f30567a2738173524c87d3c48fea09e9c2161834166d56a9b311c68"
+    },
+    {
+      "path": "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/source/scripts/java/VinfastInfrastructure.java",
+      "sha256": "acaa25eff325714c1262a9eef0d65991c85e9f01eeda6f11e3906dcb6667d4f2"
+    },
+    {
+      "path": "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/source/scripts/java/GAMA_TRAFFIC_LICENSE.txt",
+      "sha256": "589ed823e9a84c56feb95ac58e7cf384626b9cbf4fda2a907bc36e103de1bad2"
+    },
+    {
+      "path": "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/source/scripts/java/GAMA_TRAFFIC_SOURCE.md",
+      "sha256": "12b32fd2d51f2942d0720f5c28e425fa26b8fcf28c632742640c33223f5d471b"
+    },
+    {
+      "path": "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/source/extensions/ranrkernel/evstation.ranrkernel_1.0.0.jar",
+      "sha256": "4f7da25a32ce1c8fd87d54a4aa277d3182ce97cf546f6c849efed472c0d180b0"
+    }
+  ]
+}

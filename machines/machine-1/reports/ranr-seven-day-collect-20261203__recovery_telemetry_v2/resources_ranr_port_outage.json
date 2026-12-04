@@ -1,0 +1,93 @@
+{
+  "model": "models/tests/RanrPortOutageTests.gaml",
+  "experiment": "ranr_port_outage",
+  "steps": 8,
+  "marker": "RANR_PORT_OUTAGE_PASS",
+  "parameters": {},
+  "seed": 42,
+  "resources": [
+    {
+      "cpu_user_seconds": 15.25,
+      "cpu_system_seconds": 0.81,
+      "max_rss_kib": 456164,
+      "wall_seconds": 3.1110037118196487,
+      "phase": "xml",
+      "pid": 516,
+      "exit_code": 0,
+      "started_at": 1796350988.3615878,
+      "finished_at": 1796350991.4725869,
+      "command": [
+        "/usr/bin/time",
+        "-q",
+        "-f",
+        "{\"cpu_user_seconds\":%U,\"cpu_system_seconds\":%S,\"max_rss_kib\":%M}",
+        "-o",
+        "/tmp/evstation-test-4_a75qn1/resources_0.json",
+        "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/recovery_telemetry_v2/source/.venv/bin/python",
+        "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/recovery_telemetry_v2/source/scripts/gama.py",
+        "-xml",
+        "ranr_port_outage",
+        "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/recovery_telemetry_v2/source/models/tests/RanrPortOutageTests.gaml",
+        "/tmp/evstation-test-4_a75qn1/plan.xml"
+      ]
+    },
+    {
+      "cpu_user_seconds": 16.05,
+      "cpu_system_seconds": 0.92,
+      "max_rss_kib": 470796,
+      "wall_seconds": 3.333548005204648,
+      "phase": "simulation",
+      "pid": 598,
+      "exit_code": 0,
+      "started_at": 1796350991.472813,
+      "finished_at": 1796350994.8063526,
+      "command": [
+        "/usr/bin/time",
+        "-q",
+        "-f",
+        "{\"cpu_user_seconds\":%U,\"cpu_system_seconds\":%S,\"max_rss_kib\":%M}",
+        "-o",
+        "/tmp/evstation-test-4_a75qn1/resources_1.json",
+        "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/recovery_telemetry_v2/source/.venv/bin/python",
+        "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/recovery_telemetry_v2/source/scripts/gama.py",
+        "/tmp/evstation-test-4_a75qn1/plan.xml",
+        "/tmp/evstation-test-4_a75qn1/results"
+      ]
+    }
+  ],
+  "python_execution": {
+    "ranr": {
+      "path": "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/recovery_telemetry_v2/source/src/ranr/__init__.py",
+      "sha256": "02a1d59477cd1ff18b3e2ede39509986d2e4ce01e7bf189bed580d902b8f5369"
+    },
+    "ranr.gama": {
+      "path": "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/recovery_telemetry_v2/source/src/ranr/gama/__init__.py",
+      "sha256": "9742901ed2a742c326da2b7193c9049a13d3f1f0f2fa366c3253f54546404e25"
+    },
+    "ranr.paths": {
+      "path": "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/recovery_telemetry_v2/source/src/ranr/paths.py",
+      "sha256": "37e82a2a63e9b564138e7e594e01a4b0f36b880cff8db423d506f401ce1c8693"
+    },
+    "ranr.gama.validation": {
+      "path": "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/recovery_telemetry_v2/source/src/ranr/gama/validation.py",
+      "sha256": "64b00757c9464f6d87e68405d039935b97374ab476196cae056cf41762b0b40a"
+    },
+    "ranr.gama.infrastructure": {
+      "path": "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/recovery_telemetry_v2/source/src/ranr/gama/infrastructure.py",
+      "sha256": "0ee7f2fbbdd9580febf35ac5ed824147ff757d588f9cb4168d9fbd03334d0b5e"
+    },
+    "ranr.gama.native_kernel": {
+      "path": "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/recovery_telemetry_v2/source/src/ranr/gama/native_kernel.py",
+      "sha256": "f240b188ea37d5b04053239ea403090ce7b1b7a980be9cbb325b964d01ab52d9"
+    },
+    "ranr.gama.execution": {
+      "path": "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/recovery_telemetry_v2/source/src/ranr/gama/execution.py",
+      "sha256": "2e3b3fd4315c2fc28a9855e52a5b58c1c606a0d0137bf9ffce4070c7aa684f29"
+    },
+    "ranr.gama.monitoring": {
+      "path": "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/recovery_telemetry_v2/source/src/ranr/gama/monitoring.py",
+      "sha256": "0c6fafd5768cd04f85683c5fed355347c3fe0c0d80f7085f86e70c07d8d438f3"
+    }
+  },
+  "model_sha256": "2d77225ee1ca76723cb2fc98d48e75bdae9b79e1d0aed90ae06b8b8c6f1e8121"
+}

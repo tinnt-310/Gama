@@ -1,0 +1,37 @@
+[
+  {
+    "pid": 3000123,
+    "pgrp": 3000123,
+    "start_ticks": 213665834,
+    "comm": "python3",
+    "command": "/usr/bin/python3 -u /home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/recovery_telemetry_v2/campaign.py worker mobile_robot "
+  },
+  {
+    "pid": 3000124,
+    "pgrp": 3000123,
+    "start_ticks": 213665839,
+    "comm": "python",
+    "command": "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/recovery_telemetry_v2/source/.venv/bin/python -B /home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/recovery_telemetry_v2/source/scripts/run_session.py --config /home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/recovery_telemetry_v2/registered_configs/mobile_robot.json --kind collection --output /home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/recovery_telemetry_v2/source/outputs/gama_ranr/collection/mobile_robot/seven_day_seed800001_telemetry_v2 "
+  },
+  {
+    "pid": 3000254,
+    "pgrp": 3000123,
+    "start_ticks": 213666160,
+    "comm": "time",
+    "command": "/usr/bin/time -q -f {\"cpu_user_seconds\":%U,\"cpu_system_seconds\":%S,\"max_rss_kib\":%M} -o /tmp/evstation-test-t0ttfamy/resources_1.json /home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/recovery_telemetry_v2/source/.venv/bin/python /home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/recovery_telemetry_v2/source/scripts/gama.py /tmp/evstation-test-t0ttfamy/plan.xml /tmp/evstation-test-t0ttfamy/results "
+  },
+  {
+    "pid": 3000255,
+    "pgrp": 3000123,
+    "start_ticks": 213666160,
+    "comm": "python",
+    "command": "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/recovery_telemetry_v2/source/.venv/bin/python /home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/recovery_telemetry_v2/source/scripts/gama.py /tmp/evstation-test-t0ttfamy/plan.xml /tmp/evstation-test-t0ttfamy/results "
+  },
+  {
+    "pid": 3000256,
+    "pgrp": 3000123,
+    "start_ticks": 213666162,
+    "comm": "java",
+    "command": "/opt/gama-platform/jdk/bin/java -Xms128m -Xmx8192m -XX:+UseSerialGC -Djava.awt.headless=true -Djava.util.prefs.userRoot=/tmp/evstation-gama-e2vswvps/prefs -Djava.util.prefs.systemRoot=/tmp/evstation-gama-e2vswvps/systemprefs -cp /opt/gama-platform/plugins/org.eclipse.equinox.launcher_1.6.500.v20230717-2134.jar org.eclipse.core.launcher.Main -install /opt/gama-platform -configuration /tmp/evstation-gama-e2vswvps/configuration -application msi.gama.headless.product -data /tmp/evstation-gama-e2vswvps/workspace /tmp/evstation-test-t0ttfamy/plan.xml /tmp/evstation-test-t0ttfamy/results "
+  }
+]

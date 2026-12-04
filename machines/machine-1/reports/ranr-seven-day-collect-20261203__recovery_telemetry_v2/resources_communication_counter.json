@@ -1,0 +1,93 @@
+{
+  "model": "models/tests/RanrCommunicationCounterTests.gaml",
+  "experiment": "communication_counter",
+  "steps": 1,
+  "marker": "RANR_COMMUNICATION_COUNTER_PASS",
+  "parameters": {},
+  "seed": 42,
+  "resources": [
+    {
+      "cpu_user_seconds": 14.34,
+      "cpu_system_seconds": 0.79,
+      "max_rss_kib": 434116,
+      "wall_seconds": 2.9567769402638078,
+      "phase": "xml",
+      "pid": 860,
+      "exit_code": 0,
+      "started_at": 1796351000.9598172,
+      "finished_at": 1796351003.91659,
+      "command": [
+        "/usr/bin/time",
+        "-q",
+        "-f",
+        "{\"cpu_user_seconds\":%U,\"cpu_system_seconds\":%S,\"max_rss_kib\":%M}",
+        "-o",
+        "/tmp/evstation-test-pfzs6e2o/resources_0.json",
+        "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/recovery_telemetry_v2/source/.venv/bin/python",
+        "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/recovery_telemetry_v2/source/scripts/gama.py",
+        "-xml",
+        "communication_counter",
+        "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/recovery_telemetry_v2/source/models/tests/RanrCommunicationCounterTests.gaml",
+        "/tmp/evstation-test-pfzs6e2o/plan.xml"
+      ]
+    },
+    {
+      "cpu_user_seconds": 15.8,
+      "cpu_system_seconds": 0.89,
+      "max_rss_kib": 458236,
+      "wall_seconds": 3.2599597675725818,
+      "phase": "simulation",
+      "pid": 942,
+      "exit_code": 0,
+      "started_at": 1796351003.9168441,
+      "finished_at": 1796351007.176796,
+      "command": [
+        "/usr/bin/time",
+        "-q",
+        "-f",
+        "{\"cpu_user_seconds\":%U,\"cpu_system_seconds\":%S,\"max_rss_kib\":%M}",
+        "-o",
+        "/tmp/evstation-test-pfzs6e2o/resources_1.json",
+        "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/recovery_telemetry_v2/source/.venv/bin/python",
+        "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/recovery_telemetry_v2/source/scripts/gama.py",
+        "/tmp/evstation-test-pfzs6e2o/plan.xml",
+        "/tmp/evstation-test-pfzs6e2o/results"
+      ]
+    }
+  ],
+  "python_execution": {
+    "ranr": {
+      "path": "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/recovery_telemetry_v2/source/src/ranr/__init__.py",
+      "sha256": "02a1d59477cd1ff18b3e2ede39509986d2e4ce01e7bf189bed580d902b8f5369"
+    },
+    "ranr.gama": {
+      "path": "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/recovery_telemetry_v2/source/src/ranr/gama/__init__.py",
+      "sha256": "9742901ed2a742c326da2b7193c9049a13d3f1f0f2fa366c3253f54546404e25"
+    },
+    "ranr.paths": {
+      "path": "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/recovery_telemetry_v2/source/src/ranr/paths.py",
+      "sha256": "37e82a2a63e9b564138e7e594e01a4b0f36b880cff8db423d506f401ce1c8693"
+    },
+    "ranr.gama.validation": {
+      "path": "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/recovery_telemetry_v2/source/src/ranr/gama/validation.py",
+      "sha256": "64b00757c9464f6d87e68405d039935b97374ab476196cae056cf41762b0b40a"
+    },
+    "ranr.gama.infrastructure": {
+      "path": "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/recovery_telemetry_v2/source/src/ranr/gama/infrastructure.py",
+      "sha256": "0ee7f2fbbdd9580febf35ac5ed824147ff757d588f9cb4168d9fbd03334d0b5e"
+    },
+    "ranr.gama.native_kernel": {
+      "path": "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/recovery_telemetry_v2/source/src/ranr/gama/native_kernel.py",
+      "sha256": "f240b188ea37d5b04053239ea403090ce7b1b7a980be9cbb325b964d01ab52d9"
+    },
+    "ranr.gama.execution": {
+      "path": "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/recovery_telemetry_v2/source/src/ranr/gama/execution.py",
+      "sha256": "2e3b3fd4315c2fc28a9855e52a5b58c1c606a0d0137bf9ffce4070c7aa684f29"
+    },
+    "ranr.gama.monitoring": {
+      "path": "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/recovery_telemetry_v2/source/src/ranr/gama/monitoring.py",
+      "sha256": "0c6fafd5768cd04f85683c5fed355347c3fe0c0d80f7085f86e70c07d8d438f3"
+    }
+  },
+  "model_sha256": "b7eb489fe20f12415a62a5dfda04643c7bd3d3154847d3c8b295be073bafd561"
+}

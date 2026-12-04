@@ -1,0 +1,126 @@
+{
+  "top_factors": [
+    {
+      "request": "ranr_3430",
+      "leg": 0,
+      "model": "Herio Green",
+      "factor": 13.443826220506935,
+      "base_eta_min": 0.01735617,
+      "realized_travel_min": 0.23333333333357587,
+      "distance_m": 8.67808517,
+      "issued_min": 4799.0,
+      "arrival_min": 4799.233333333334,
+      "sid": 0
+    },
+    {
+      "request": "ranr_1989",
+      "leg": 0,
+      "model": "Limo Green",
+      "factor": 13.443826220480734,
+      "base_eta_min": 0.01735617,
+      "realized_travel_min": 0.23333333333312112,
+      "distance_m": 8.67808517,
+      "issued_min": 2628.0,
+      "arrival_min": 2628.233333333333,
+      "sid": 0
+    },
+    {
+      "request": "ranr_2671",
+      "leg": 0,
+      "model": "Limo Green",
+      "factor": 13.443826220480734,
+      "base_eta_min": 0.01735617,
+      "realized_travel_min": 0.23333333333312112,
+      "distance_m": 8.67808517,
+      "issued_min": 3642.0,
+      "arrival_min": 3642.233333333333,
+      "sid": 0
+    },
+    {
+      "request": "ranr_2667",
+      "leg": 0,
+      "model": "Limo Green",
+      "factor": 4.580386760988559,
+      "base_eta_min": 0.08732887,
+      "realized_travel_min": 0.40000000000009095,
+      "distance_m": 43.66443474,
+      "issued_min": 3636.0,
+      "arrival_min": 3636.4,
+      "sid": 0
+    },
+    {
+      "request": "ranr_3666",
+      "leg": 0,
+      "model": "Limo Green",
+      "factor": 4.580386760983352,
+      "base_eta_min": 0.08732887,
+      "realized_travel_min": 0.3999999999996362,
+      "distance_m": 43.66443474,
+      "issued_min": 5071.0,
+      "arrival_min": 5071.4,
+      "sid": 0
+    },
+    {
+      "request": "ranr_4092",
+      "leg": 0,
+      "model": "Limo Green",
+      "factor": 4.580386760983352,
+      "base_eta_min": 0.08732887,
+      "realized_travel_min": 0.3999999999996362,
+      "distance_m": 43.66443474,
+      "issued_min": 5539.0,
+      "arrival_min": 5539.4,
+      "sid": 0
+    },
+    {
+      "request": "ranr_6449",
+      "leg": 0,
+      "model": "VF 3",
+      "factor": 4.580386760983352,
+      "base_eta_min": 0.08732887,
+      "realized_travel_min": 0.3999999999996362,
+      "distance_m": 43.66443474,
+      "issued_min": 9369.0,
+      "arrival_min": 9369.4,
+      "sid": 0
+    },
+    {
+      "request": "ranr_1360",
+      "leg": 0,
+      "model": "VF 3",
+      "factor": 3.809256384177903,
+      "base_eta_min": 0.1225086,
+      "realized_travel_min": 0.466666666666697,
+      "distance_m": 61.25429788,
+      "issued_min": 1963.0,
+      "arrival_min": 1963.4666666666667,
+      "sid": 2
+    },
+    {
+      "request": "ranr_2717",
+      "leg": 0,
+      "model": "VF 3",
+      "factor": 3.809256384177903,
+      "base_eta_min": 0.1225086,
+      "realized_travel_min": 0.466666666666697,
+      "distance_m": 61.25429788,
+      "issued_min": 3682.0,
+      "arrival_min": 3682.4666666666667,
+      "sid": 2
+    },
+    {
+      "request": "ranr_5628",
+      "leg": 0,
+      "model": "VF 3",
+      "factor": 3.5124231244731807,
+      "base_eta_min": 0.14235187,
+      "realized_travel_min": 0.5,
+      "distance_m": 71.17593391,
+      "issued_min": 7997.0,
+      "arrival_min": 7997.5,
+      "sid": 9
+    }
+  ],
+  "clipping_applied": false,
+  "scope": "Read-only label diagnostics, no calibration fitting."
+}

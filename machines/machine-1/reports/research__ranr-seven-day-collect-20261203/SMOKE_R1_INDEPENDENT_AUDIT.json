@@ -1,0 +1,65 @@
+{
+  "fixed_station": {
+    "payloads": {
+      "json_files": 27,
+      "csv_rows": {
+        "activity_events.csv": 1229,
+        "calibration_contexts.csv": 142,
+        "calibration_fractions.csv": 0,
+        "calibration_snapshots.csv": 11,
+        "daily_statistics.csv": 0,
+        "demand.csv": 154,
+        "demand_energy_updates.csv": 284,
+        "driver_responses.csv": 154,
+        "events.csv": 876,
+        "intent_events.csv": 450,
+        "messages.csv": 8458,
+        "population_population.csv": 361,
+        "recommendations.csv": 154,
+        "traffic.csv": 363,
+        "vehicles.csv": 38316
+      },
+      "logged_packet_bytes": 29797300,
+      "sent_payload_bytes": 29798630.0,
+      "byte_unit": "UTF-8 serialized JSON payload, excluding network framing"
+    },
+    "coverage": {
+      "measurement_minutes": 1.0,
+      "snapshot_interval_minutes": 5.0,
+      "station_snapshots": 11,
+      "measurement_days": 0.0006944444444444445
+    }
+  },
+  "mobile_robot": {
+    "payloads": {
+      "json_files": 28,
+      "csv_rows": {
+        "activity_events.csv": 1229,
+        "calibration_contexts.csv": 142,
+        "calibration_fractions.csv": 0,
+        "calibration_snapshots.csv": 11,
+        "daily_statistics.csv": 0,
+        "demand.csv": 154,
+        "demand_energy_updates.csv": 284,
+        "driver_responses.csv": 154,
+        "events.csv": 876,
+        "intent_events.csv": 450,
+        "messages.csv": 8528,
+        "population_population.csv": 361,
+        "recommendations.csv": 154,
+        "robot_events.csv": 994,
+        "traffic.csv": 363,
+        "vehicles.csv": 38316
+      },
+      "logged_packet_bytes": 92333582,
+      "sent_payload_bytes": 92553890.0,
+      "byte_unit": "UTF-8 serialized JSON payload, excluding network framing"
+    },
+    "coverage": {
+      "measurement_minutes": 1.0,
+      "snapshot_interval_minutes": 5.0,
+      "station_snapshots": 11,
+      "measurement_days": 0.0006944444444444445
+    }
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "scope": "Deterministic observers and post-sealing analysis; no simulation/source/input changes",
+  "programs": [
+    {
+      "path": "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/finalize_when_complete.py",
+      "sha256": "ff732cf54007d4174b3703e9a7bf46da5059eb21f39cea3185d5fb80c8aca1a9"
+    },
+    {
+      "path": "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/observe_resources.py",
+      "sha256": "8c2b25811b665326d5c75aadc8af15cbf7aab009eff996101f1585c62f13dbd7"
+    },
+    {
+      "path": "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/audit_consumer_schema.py",
+      "sha256": "561a22d0183c5293864fa8a85330b5ee8c556337774a1b0e9f89c807e1673f2e",
+      "scope": "Read-only consumer schema/label diagnostics, no BUILD or calibration fitting"
+    },
+    {
+      "path": "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/audit_state_coverage.py",
+      "sha256": "98b5d636c16722e31d1b02545d40121b46955e0899f948419a82700a4915a88c",
+      "scope": "Read-only sealed snapshot state coverage and telemetry identity checks"
+    }
+  ]
+}

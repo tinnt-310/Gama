@@ -1,0 +1,20 @@
+{
+  "recommendation_method": "Shortest Path",
+  "development": false,
+  "warmup_minutes": 0,
+  "measure_minutes": 10,
+  "deadline_minutes": 10,
+  "initial_hour": 5.5,
+  "step_seconds": 60,
+  "coupled_physics": true,
+  "physical_substep_seconds": 1.0,
+  "prediction_physical_clock": true,
+  "seed": 810041,
+  "background_cars": 31,
+  "private_evs": 17,
+  "electric_taxis": 11,
+  "charging_system_mode": "mobile_robot",
+  "trace": true,
+  "render": false,
+  "samples": 4
+}

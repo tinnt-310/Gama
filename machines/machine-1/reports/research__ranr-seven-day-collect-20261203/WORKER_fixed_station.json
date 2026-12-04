@@ -1,0 +1,29 @@
+{
+  "mode": "fixed_station",
+  "worker": {
+    "pid": 1813388,
+    "start_ticks": 209326431,
+    "state": "R"
+  },
+  "child": {
+    "pid": 1813390,
+    "start_ticks": 209326436,
+    "state": "R"
+  },
+  "started_at": 1796308932.3762128,
+  "command": [
+    "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/source/.venv/bin/python",
+    "-B",
+    "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/source/scripts/run_session.py",
+    "--config",
+    "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/registered_configs/fixed_station.json",
+    "--kind",
+    "collection",
+    "--output",
+    "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/source/outputs/gama_ranr/collection/fixed_station/seven_day_seed800001"
+  ],
+  "output": "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/source/outputs/gama_ranr/collection/fixed_station/seven_day_seed800001",
+  "status": "EXITED",
+  "returncode": 0,
+  "finished_at": 1796338008.932578
+}

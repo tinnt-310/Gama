@@ -1,0 +1,68 @@
+{
+  "observed_at": 1796353624.1629834,
+  "status": "BOUNDED_RUNTIME_OBSERVATIONS_NOT_A_COMPLETE_PROFILE",
+  "scientific_acceptance": false,
+  "producer_changed": false,
+  "observed_progress": {
+    "schema": 1,
+    "phase": "request_complete",
+    "cycle": 601,
+    "simulated_minutes": 601.0,
+    "step_seconds": 60.0,
+    "coupled_physics": true,
+    "physical_substep_seconds": 1.0,
+    "decision_clock": "world_tick",
+    "p2p_clock": "world_tick_epoch",
+    "event_clock": "physical_boundary",
+    "request_id": "ranr_441",
+    "completed_requests": 441,
+    "queue_calls": 0,
+    "scenario_generations": 0
+  },
+  "jvm_pid": 3000256,
+  "observations": [
+    {
+      "evidence": "JVM_GC_EARLY.log",
+      "finding": "3GC shared-counter samples: last totalGC88.187sec; thread dump JVM elapsed1255sec, about7percent cumulative elapsed spent in GC at that early point. Heap can expand toward8192MiB; observed oldgen utilization is not total heap utilization. Sampling counters are not an atomic heap snapshot."
+    },
+    {
+      "evidence": "JVM_THREADS_EARLY.log",
+      "finding": "One sample of active simulation thread at msi.gaml.operators.Strings.opPlus /GAML assignment; RUNNABLE. This does not establish frequency, a precise GAML line, dominant cost, deadlock absence at all times or a leak."
+    },
+    {
+      "source": "scripts/java/VinfastInfrastructure.java:84,139-145,182,244",
+      "finding": "Static cost: robot job lookup scans lifetime jobs; settle copies/sorts lifetime jobs; each input state is deep-copied and snapshots include completed jobs. Original failed robot snapshot CSV was2580941257bytes. Candidate optimization requires separate semantic/native verification; no frozen producer change."
+    }
+  ],
+  "canonical_gui_project": {
+    "path": "/home/tinnt/Gama_Workspace/Nha Trang CSs planning",
+    "head": "57b25929289fa3380ae03f337e7f2c8d0454e503",
+    "has_user_changes": true,
+    "gui_jvm_observed": 855603,
+    "modified_in_this_check": false
+  },
+  "evidence_hashes": {
+    "JVM_GC_EARLY.log": "4cfe89f5dcdab59632fd7465066313a1da58eb872870157a7c56f5aa3cd7e885",
+    "JVM_THREADS_EARLY.log": "ccde7646e2ec7d47d706493366aa1da959d09dfdc2d5ea7ea0809269e43272e0",
+    "DAY2_RUNTIME_CHECK.json": "eb55f09f92ddbef212c8892b10668c7bcf39c71f749baa48e91ee17401dbad38",
+    "JVM_GC_DAY1.log": "2de5b7bd9065f0251a26454b90b21ac8391808b058e93f2f64bb0415bf010439",
+    "JVM_THREADS_DAY1.log": "b57a9491fdcf74ca46fe1e43d4ba38b8bc94e2b8048c82d784917620701a9327",
+    "JVM_GC_DAY2.log": "b6457aa0d776faee4869e7de37a6fd91c39e74dd06460e0a2b7ef38599859021",
+    "JVM_THREADS_DAY2.log": "a3b8dc45c011a785ec302b33e83cca44b86fa840592aa3ffe7151d6cea770d8a"
+  },
+  "followup": {
+    "progress_minutes": 3247,
+    "jvm_elapsed_seconds_approximately": 7740,
+    "gc_cumulative_seconds": 514.934,
+    "gc_fraction_elapsed_approximately": 0.06652894056847544,
+    "host_memavailable_gib": 18.192649841308594,
+    "worker_rss_gib": 4.014461517333984,
+    "memory_pressure_avg10": 0.0,
+    "source_freeze_still_matches": true,
+    "sample_findings": [
+      "DAY1 active worker sample in GamlAgent.getAgents /global variable lookup.",
+      "DAY2 active worker sample in native traffic findNeighborOnCurrentRoad/findFollower, called by NativeMobil.chooseLane / NativeRoadDriving.driveInterval.",
+      "Three isolated stack observations are insufficient for a frequency-ranked cost breakdown. No heavy profiler, heap mutation or source/runtime parameter change."
+    ]
+  }
+}

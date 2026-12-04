@@ -1,0 +1,310 @@
+{
+  "fixed_station": {
+    "manifests": [
+      "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/preflight/fixed_station_r1/collection/fixed_station/collection_1.796307572409E12_800001/manifest.json",
+      "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/preflight/fixed_station_r2/collection/fixed_station/collection_1.796308269797E12_800001/manifest.json"
+    ],
+    "artifact_comparison": {
+      "activity_plan.json": {
+        "first": "3ef1af8cf9f913c3cf42e2c8a3f56895a33353f241e179f6f914bbbddc52f1ab",
+        "second": "3ef1af8cf9f913c3cf42e2c8a3f56895a33353f241e179f6f914bbbddc52f1ab",
+        "identical": true
+      },
+      "traffic_plan.json": {
+        "first": "4e24cd7bd781b90362c7c7b994529b3322e7fb6afd8f7afdc1b9d88d8f3174e8",
+        "second": "4e24cd7bd781b90362c7c7b994529b3322e7fb6afd8f7afdc1b9d88d8f3174e8",
+        "identical": true
+      },
+      "initial_fleet.json": {
+        "first": "2d67bed4232dc01bb0f13975a65ca5af66d556e21fa3f8cf9c51949e1ee4bc72",
+        "second": "2d67bed4232dc01bb0f13975a65ca5af66d556e21fa3f8cf9c51949e1ee4bc72",
+        "identical": true
+      },
+      "vehicle_traits.json": {
+        "first": "1270d3d115b4796b6c8f190ea5c5abd00101b29ddfe8b8c5979469e9d0e5708d",
+        "second": "1270d3d115b4796b6c8f190ea5c5abd00101b29ddfe8b8c5979469e9d0e5708d",
+        "identical": true
+      },
+      "planned_exposure.json": {
+        "first": "05d31c07dea1269e7c28f4b7500728e918b4c18b16fb31a728dbdc27eb29e939",
+        "second": "05d31c07dea1269e7c28f4b7500728e918b4c18b16fb31a728dbdc27eb29e939",
+        "identical": true
+      },
+      "road_graph.json": {
+        "first": "1f13c55baa8c8d0cb2d54d271feeef2c174eceb6c2c7b75e55e2f29e6811ef06",
+        "second": "1f13c55baa8c8d0cb2d54d271feeef2c174eceb6c2c7b75e55e2f29e6811ef06",
+        "identical": true
+      },
+      "charging_needs.json": {
+        "first": "3ce50403d99a24bc1e476399799a555be958408c8feb54ff6c51263fcd12f941",
+        "second": "3ce50403d99a24bc1e476399799a555be958408c8feb54ff6c51263fcd12f941",
+        "identical": true
+      },
+      "charging_intents.json": {
+        "first": "8bbcd2a73b5f237ddaf53cab350eef4a2419f521b22db14279127f7419693d23",
+        "second": "8bbcd2a73b5f237ddaf53cab350eef4a2419f521b22db14279127f7419693d23",
+        "identical": true
+      },
+      "request_attempts.json": {
+        "first": "efe76a599905f5970ad29e79634d29229ddf0d4f8698ef3bb9ee9df316a858cd",
+        "second": "efe76a599905f5970ad29e79634d29229ddf0d4f8698ef3bb9ee9df316a858cd",
+        "identical": true
+      },
+      "intent_outcomes.json": {
+        "first": "bc8bac5630663fc5247e5410b28e2a309541fc0ef1536e7300fbf41d94d0c662",
+        "second": "bc8bac5630663fc5247e5410b28e2a309541fc0ef1536e7300fbf41d94d0c662",
+        "identical": true
+      },
+      "outcomes.json": {
+        "first": "f506edf773ea0b812c663cec928bfcdfc61ea41bf03ed447f1a84c3f958f5597",
+        "second": "f506edf773ea0b812c663cec928bfcdfc61ea41bf03ed447f1a84c3f958f5597",
+        "identical": true
+      },
+      "intent_time_intervals.json": {
+        "first": "8124d5b60421348ca05c195de504fe83927f562c2a1cbf900c171d1a1191ee4b",
+        "second": "8124d5b60421348ca05c195de504fe83927f562c2a1cbf900c171d1a1191ee4b",
+        "identical": true
+      },
+      "mobility_outcomes.json": {
+        "first": "c18b43bacd65462d0ac45052b5c2c02b11314fe9357094f29377bf1617e8235a",
+        "second": "c18b43bacd65462d0ac45052b5c2c02b11314fe9357094f29377bf1617e8235a",
+        "identical": true
+      },
+      "queue_history.json": {
+        "first": "0a7ad05bee0889b9a61e33ae3e011b52059e9efd63af95309200c1ea72bed5a4",
+        "second": "0a7ad05bee0889b9a61e33ae3e011b52059e9efd63af95309200c1ea72bed5a4",
+        "identical": true
+      },
+      "events.csv": {
+        "first": "ef08bece00fadcea4b8c7f7058941fa67b81f8e9adbec2dadfe68edc3b13520c",
+        "second": "ef08bece00fadcea4b8c7f7058941fa67b81f8e9adbec2dadfe68edc3b13520c",
+        "identical": true
+      },
+      "demand.csv": {
+        "first": "f5070d6691ad12a186ac56b51f2453c40dac33055c12d90b4ba6b08c023999e8",
+        "second": "f5070d6691ad12a186ac56b51f2453c40dac33055c12d90b4ba6b08c023999e8",
+        "identical": true
+      },
+      "driver_responses.csv": {
+        "first": "6b71649cda0417a5f977197a317ca64c591a1b8ee647dd250306c10ebdf977c6",
+        "second": "6b71649cda0417a5f977197a317ca64c591a1b8ee647dd250306c10ebdf977c6",
+        "identical": true
+      },
+      "recommendations.csv": {
+        "first": "b23ebdfd9da38e575a3f2e0209f8685f43512664ef7833c57217679cabf1132c",
+        "second": "b23ebdfd9da38e575a3f2e0209f8685f43512664ef7833c57217679cabf1132c",
+        "identical": true
+      },
+      "activity_events.csv": {
+        "first": "78149f0f619f567bf0944c73979b73e9eebe603b3999977837d503b71c8aef29",
+        "second": "78149f0f619f567bf0944c73979b73e9eebe603b3999977837d503b71c8aef29",
+        "identical": true
+      },
+      "traffic.csv": {
+        "first": "6d860fca390095c547a47e156aeefe89bcfef677a93614cac220825ed636dc89",
+        "second": "6d860fca390095c547a47e156aeefe89bcfef677a93614cac220825ed636dc89",
+        "identical": true
+      },
+      "vehicles.csv": {
+        "first": "eff4fbccac35e6e063af73c8b00a6dcdbd5ed008a76db59c27f7a8aa5c220a2d",
+        "second": "eff4fbccac35e6e063af73c8b00a6dcdbd5ed008a76db59c27f7a8aa5c220a2d",
+        "identical": true
+      },
+      "messages.csv": {
+        "first": "68eb8952c635a7f24a11ce474300b092e8a0679b99c7cd7c4a75235a8b715e31",
+        "second": "68eb8952c635a7f24a11ce474300b092e8a0679b99c7cd7c4a75235a8b715e31",
+        "identical": true
+      },
+      "calibration_contexts.csv": {
+        "first": "07c91d3e82e70185a1a2d02215873a47dddbfae9ea1542841cb96e152a3b5b18",
+        "second": "07c91d3e82e70185a1a2d02215873a47dddbfae9ea1542841cb96e152a3b5b18",
+        "identical": true
+      },
+      "calibration_snapshots.csv": {
+        "first": "f30626cdb34f5acafb7b399f36199b2105ee21b029e4c8c7d3413528a6a16c16",
+        "second": "f30626cdb34f5acafb7b399f36199b2105ee21b029e4c8c7d3413528a6a16c16",
+        "identical": true
+      },
+      "calibration_fractions.csv": {
+        "first": "43e08b91c5e2cb8f10e08fa9a657c4853cd7f8889730bc7a8e7d833a036e78d8",
+        "second": "43e08b91c5e2cb8f10e08fa9a657c4853cd7f8889730bc7a8e7d833a036e78d8",
+        "identical": true
+      },
+      "demand_energy_updates.csv": {
+        "first": "ac193e6bb2731e74c4c59ab42fc0465dd82bace2e65ff320f384e2173ce861ea",
+        "second": "ac193e6bb2731e74c4c59ab42fc0465dd82bace2e65ff320f384e2173ce861ea",
+        "identical": true
+      },
+      "daily_statistics.csv": {
+        "first": "9916a2329863a2bc759ee1dc77f718fa71df850eddc7bd31eb6872271898a086",
+        "second": "9916a2329863a2bc759ee1dc77f718fa71df850eddc7bd31eb6872271898a086",
+        "identical": true
+      },
+      "population_population.csv": {
+        "first": "392d55d55701f8d8a1de10fb5405607a0d16a47df213e79874719db86a67cfc1",
+        "second": "392d55d55701f8d8a1de10fb5405607a0d16a47df213e79874719db86a67cfc1",
+        "identical": true
+      }
+    },
+    "identical": true
+  },
+  "mobile_robot": {
+    "manifests": [
+      "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/preflight/mobile_robot_r1/collection/mobile_robot/collection_1.796307573696E12_800001/manifest.json",
+      "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/preflight/mobile_robot_r2/collection/mobile_robot/collection_1.796308271209E12_800001/manifest.json"
+    ],
+    "artifact_comparison": {
+      "activity_plan.json": {
+        "first": "3ef1af8cf9f913c3cf42e2c8a3f56895a33353f241e179f6f914bbbddc52f1ab",
+        "second": "3ef1af8cf9f913c3cf42e2c8a3f56895a33353f241e179f6f914bbbddc52f1ab",
+        "identical": true
+      },
+      "traffic_plan.json": {
+        "first": "4e24cd7bd781b90362c7c7b994529b3322e7fb6afd8f7afdc1b9d88d8f3174e8",
+        "second": "4e24cd7bd781b90362c7c7b994529b3322e7fb6afd8f7afdc1b9d88d8f3174e8",
+        "identical": true
+      },
+      "initial_fleet.json": {
+        "first": "2d67bed4232dc01bb0f13975a65ca5af66d556e21fa3f8cf9c51949e1ee4bc72",
+        "second": "2d67bed4232dc01bb0f13975a65ca5af66d556e21fa3f8cf9c51949e1ee4bc72",
+        "identical": true
+      },
+      "vehicle_traits.json": {
+        "first": "1270d3d115b4796b6c8f190ea5c5abd00101b29ddfe8b8c5979469e9d0e5708d",
+        "second": "1270d3d115b4796b6c8f190ea5c5abd00101b29ddfe8b8c5979469e9d0e5708d",
+        "identical": true
+      },
+      "planned_exposure.json": {
+        "first": "05d31c07dea1269e7c28f4b7500728e918b4c18b16fb31a728dbdc27eb29e939",
+        "second": "05d31c07dea1269e7c28f4b7500728e918b4c18b16fb31a728dbdc27eb29e939",
+        "identical": true
+      },
+      "road_graph.json": {
+        "first": "1f13c55baa8c8d0cb2d54d271feeef2c174eceb6c2c7b75e55e2f29e6811ef06",
+        "second": "1f13c55baa8c8d0cb2d54d271feeef2c174eceb6c2c7b75e55e2f29e6811ef06",
+        "identical": true
+      },
+      "charging_needs.json": {
+        "first": "3ce50403d99a24bc1e476399799a555be958408c8feb54ff6c51263fcd12f941",
+        "second": "3ce50403d99a24bc1e476399799a555be958408c8feb54ff6c51263fcd12f941",
+        "identical": true
+      },
+      "charging_intents.json": {
+        "first": "f30e67d55092a9ba2bfcc0a4360cb407b0651999ec28dc7fe539db6b9686eb35",
+        "second": "f30e67d55092a9ba2bfcc0a4360cb407b0651999ec28dc7fe539db6b9686eb35",
+        "identical": true
+      },
+      "request_attempts.json": {
+        "first": "efe76a599905f5970ad29e79634d29229ddf0d4f8698ef3bb9ee9df316a858cd",
+        "second": "efe76a599905f5970ad29e79634d29229ddf0d4f8698ef3bb9ee9df316a858cd",
+        "identical": true
+      },
+      "intent_outcomes.json": {
+        "first": "de85346c4a96580b2c59f8fe9e38b4c3b14b277b58b4c1a0f34f3b718bcaa87e",
+        "second": "de85346c4a96580b2c59f8fe9e38b4c3b14b277b58b4c1a0f34f3b718bcaa87e",
+        "identical": true
+      },
+      "outcomes.json": {
+        "first": "00ca83beebbeb845cede60036e33fb4cc4afd4e45ac8924f2eaeaf55abab837f",
+        "second": "00ca83beebbeb845cede60036e33fb4cc4afd4e45ac8924f2eaeaf55abab837f",
+        "identical": true
+      },
+      "intent_time_intervals.json": {
+        "first": "cbde49d0e46370b4d8adc3da3ba53f68c997d43b29f85489b83bb5191e540e38",
+        "second": "cbde49d0e46370b4d8adc3da3ba53f68c997d43b29f85489b83bb5191e540e38",
+        "identical": true
+      },
+      "mobility_outcomes.json": {
+        "first": "c18b43bacd65462d0ac45052b5c2c02b11314fe9357094f29377bf1617e8235a",
+        "second": "c18b43bacd65462d0ac45052b5c2c02b11314fe9357094f29377bf1617e8235a",
+        "identical": true
+      },
+      "queue_history.json": {
+        "first": "18881adddc86d906a1199d1bceeb30a8865c27c1c2a60c13a52d1999699b858b",
+        "second": "18881adddc86d906a1199d1bceeb30a8865c27c1c2a60c13a52d1999699b858b",
+        "identical": true
+      },
+      "events.csv": {
+        "first": "a0b3c528db4032d58602849aa8bdb19e172b90bc59b1b1715f36e7879dd8edc3",
+        "second": "a0b3c528db4032d58602849aa8bdb19e172b90bc59b1b1715f36e7879dd8edc3",
+        "identical": true
+      },
+      "demand.csv": {
+        "first": "f5070d6691ad12a186ac56b51f2453c40dac33055c12d90b4ba6b08c023999e8",
+        "second": "f5070d6691ad12a186ac56b51f2453c40dac33055c12d90b4ba6b08c023999e8",
+        "identical": true
+      },
+      "driver_responses.csv": {
+        "first": "e1e86f8940f9535fe3174d6724b0264cb2afaaeb7b193e918e4134af0f2a66d7",
+        "second": "e1e86f8940f9535fe3174d6724b0264cb2afaaeb7b193e918e4134af0f2a66d7",
+        "identical": true
+      },
+      "recommendations.csv": {
+        "first": "b23ebdfd9da38e575a3f2e0209f8685f43512664ef7833c57217679cabf1132c",
+        "second": "b23ebdfd9da38e575a3f2e0209f8685f43512664ef7833c57217679cabf1132c",
+        "identical": true
+      },
+      "activity_events.csv": {
+        "first": "57515c59ccdc6ef72d75c82ce0d8e79da6fad18836b6c2a6ae8f92fb37a61cbd",
+        "second": "57515c59ccdc6ef72d75c82ce0d8e79da6fad18836b6c2a6ae8f92fb37a61cbd",
+        "identical": true
+      },
+      "traffic.csv": {
+        "first": "6d860fca390095c547a47e156aeefe89bcfef677a93614cac220825ed636dc89",
+        "second": "6d860fca390095c547a47e156aeefe89bcfef677a93614cac220825ed636dc89",
+        "identical": true
+      },
+      "vehicles.csv": {
+        "first": "4a7206f0ac1f2ff1d2aa029120326a0524c691cc15fddc138b1e284ce340bc05",
+        "second": "4a7206f0ac1f2ff1d2aa029120326a0524c691cc15fddc138b1e284ce340bc05",
+        "identical": true
+      },
+      "messages.csv": {
+        "first": "33d742e411a19a639d0daba1ca860f54bcf881031f4c118627b8898e67894a9b",
+        "second": "33d742e411a19a639d0daba1ca860f54bcf881031f4c118627b8898e67894a9b",
+        "identical": true
+      },
+      "calibration_contexts.csv": {
+        "first": "07c91d3e82e70185a1a2d02215873a47dddbfae9ea1542841cb96e152a3b5b18",
+        "second": "07c91d3e82e70185a1a2d02215873a47dddbfae9ea1542841cb96e152a3b5b18",
+        "identical": true
+      },
+      "calibration_snapshots.csv": {
+        "first": "f17f6c944eaf417d086b212f0dd86143ea81c9effecf1572b4f4490d4c4f3451",
+        "second": "f17f6c944eaf417d086b212f0dd86143ea81c9effecf1572b4f4490d4c4f3451",
+        "identical": true
+      },
+      "calibration_fractions.csv": {
+        "first": "43e08b91c5e2cb8f10e08fa9a657c4853cd7f8889730bc7a8e7d833a036e78d8",
+        "second": "43e08b91c5e2cb8f10e08fa9a657c4853cd7f8889730bc7a8e7d833a036e78d8",
+        "identical": true
+      },
+      "demand_energy_updates.csv": {
+        "first": "916946ac15fd5c16c70e12364e47b32a284790fb23586e0c0b8c7d5253103601",
+        "second": "916946ac15fd5c16c70e12364e47b32a284790fb23586e0c0b8c7d5253103601",
+        "identical": true
+      },
+      "daily_statistics.csv": {
+        "first": "9916a2329863a2bc759ee1dc77f718fa71df850eddc7bd31eb6872271898a086",
+        "second": "9916a2329863a2bc759ee1dc77f718fa71df850eddc7bd31eb6872271898a086",
+        "identical": true
+      },
+      "population_population.csv": {
+        "first": "392d55d55701f8d8a1de10fb5405607a0d16a47df213e79874719db86a67cfc1",
+        "second": "392d55d55701f8d8a1de10fb5405607a0d16a47df213e79874719db86a67cfc1",
+        "identical": true
+      },
+      "robot_ledger.json": {
+        "first": "758e5e4ced1e21e174b4f546d5cb466ee403463ee94aaaefc1b07b3d434f95e1",
+        "second": "758e5e4ced1e21e174b4f546d5cb466ee403463ee94aaaefc1b07b3d434f95e1",
+        "identical": true
+      },
+      "robot_events.csv": {
+        "first": "96623590ef9b4db1976ad1d1f80c58d799a56210bee951a7708b81e81a61d3dd",
+        "second": "96623590ef9b4db1976ad1d1f80c58d799a56210bee951a7708b81e81a61d3dd",
+        "identical": true
+      }
+    },
+    "identical": true
+  }
+}

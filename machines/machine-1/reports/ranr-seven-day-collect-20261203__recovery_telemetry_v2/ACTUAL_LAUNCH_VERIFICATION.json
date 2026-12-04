@@ -1,0 +1,39 @@
+{
+  "verified_at": 1796352610.953188,
+  "robot_folder": "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/recovery_telemetry_v2/source/outputs/gama_ranr/collection/mobile_robot/seven_day_seed800001_telemetry_v2/collection/mobile_robot/collection_1.796352333296E12_800001",
+  "source_freeze_match": true,
+  "configuration_match": true,
+  "exogenous": {
+    "activity_plan.json": {
+      "fixed": "a8305395ecc43e58cb9591aac2edc6fb11b5ade8dd1fad038bf07c0fe2f8090a",
+      "new_robot": "a8305395ecc43e58cb9591aac2edc6fb11b5ade8dd1fad038bf07c0fe2f8090a",
+      "identical": true
+    },
+    "traffic_plan.json": {
+      "fixed": "393338d8fd0400c920bce3d03461338425d3358380b9d21205057574ad1301a6",
+      "new_robot": "393338d8fd0400c920bce3d03461338425d3358380b9d21205057574ad1301a6",
+      "identical": true
+    },
+    "initial_fleet.json": {
+      "fixed": "2d67bed4232dc01bb0f13975a65ca5af66d556e21fa3f8cf9c51949e1ee4bc72",
+      "new_robot": "2d67bed4232dc01bb0f13975a65ca5af66d556e21fa3f8cf9c51949e1ee4bc72",
+      "identical": true
+    },
+    "vehicle_traits.json": {
+      "fixed": "dbb5bc52a093f7d0f89fc9e4b92638c3a5c96a7523446e3aad5eb740b943c8f6",
+      "new_robot": "dbb5bc52a093f7d0f89fc9e4b92638c3a5c96a7523446e3aad5eb740b943c8f6",
+      "identical": true
+    },
+    "planned_exposure.json": {
+      "fixed": "6f63eef95a80a0828737134a3b6483f41bfab8f9806d22f80879853c97b8a75c",
+      "new_robot": "6f63eef95a80a0828737134a3b6483f41bfab8f9806d22f80879853c97b8a75c",
+      "identical": true
+    },
+    "road_graph.json": {
+      "fixed": "1f13c55baa8c8d0cb2d54d271feeef2c174eceb6c2c7b75e55e2f29e6811ef06",
+      "new_robot": "1f13c55baa8c8d0cb2d54d271feeef2c174eceb6c2c7b75e55e2f29e6811ef06",
+      "identical": true
+    }
+  },
+  "scientific_acceptance": false
+}

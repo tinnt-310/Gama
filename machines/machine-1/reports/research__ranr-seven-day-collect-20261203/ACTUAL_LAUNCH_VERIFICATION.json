@@ -1,0 +1,17 @@
+{
+  "verified_at": 1796309800.67939,
+  "same_exogenous": {
+    "activity_plan.json": true,
+    "traffic_plan.json": true,
+    "initial_fleet.json": true,
+    "vehicle_traits.json": true,
+    "planned_exposure.json": true,
+    "road_graph.json": true
+  },
+  "source_freeze_matched": true,
+  "configuration_matched": true,
+  "actual_outputs": {
+    "fixed_station": "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/source/outputs/gama_ranr/collection/fixed_station/seven_day_seed800001/collection/fixed_station/collection_1.796308940142E12_800001",
+    "mobile_robot": "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/source/outputs/gama_ranr/collection/mobile_robot/seven_day_seed800001/collection/mobile_robot/collection_1.796308940172E12_800001"
+  }
+}

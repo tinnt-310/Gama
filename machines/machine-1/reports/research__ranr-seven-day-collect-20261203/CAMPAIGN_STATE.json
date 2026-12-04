@@ -1,0 +1,129 @@
+{
+  "status": "FAILED",
+  "jobs": {
+    "fixed_station": {
+      "status": "COMPLETED",
+      "worker": {
+        "pid": 1813388,
+        "start_ticks": 209326431,
+        "state": "R"
+      },
+      "owned_processes": [
+        {
+          "pid": 1813388,
+          "comm": "python3",
+          "rss_kib": 15360,
+          "cpu_ticks": 4
+        },
+        {
+          "pid": 1813390,
+          "comm": "python",
+          "rss_kib": 23476,
+          "cpu_ticks": 13
+        },
+        {
+          "pid": 1813672,
+          "comm": "time",
+          "rss_kib": 1280,
+          "cpu_ticks": 0
+        },
+        {
+          "pid": 1813673,
+          "comm": "python",
+          "rss_kib": 15872,
+          "cpu_ticks": 1
+        },
+        {
+          "pid": 1813675,
+          "comm": "java",
+          "rss_kib": 4571224,
+          "cpu_ticks": 2910256
+        }
+      ],
+      "native_progress": {
+        "schema": 1,
+        "phase": "tick_begin",
+        "cycle": 10800,
+        "simulated_minutes": 10800.0,
+        "step_seconds": 60.0,
+        "coupled_physics": true,
+        "physical_substep_seconds": 1.0,
+        "decision_clock": "world_tick",
+        "p2p_clock": "world_tick_epoch",
+        "event_clock": "physical_boundary",
+        "request_id": "ranr_7108",
+        "completed_requests": 7108,
+        "queue_calls": 8970187,
+        "scenario_generations": 0
+      },
+      "progress_observed_at": 1796337977.1192584,
+      "result": {
+        "folder": "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/source/outputs/gama_ranr/collection/fixed_station/seven_day_seed800001/collection/fixed_station/collection_1.796308940142E12_800001",
+        "manifest_sha256": "1fd594fbeb4ec0d7c27983da03378488b42c8436019b016a4a4608e77dfe2672",
+        "source_sha256": "fbd827a6758a02a513141d07b070557044d0fea68470cc3b1b5d4db40e6e0846",
+        "artifact_count": 44,
+        "bytes": 477847303
+      }
+    },
+    "mobile_robot": {
+      "status": "FAILED",
+      "worker": {
+        "pid": 1813389,
+        "start_ticks": 209326435,
+        "state": "R"
+      },
+      "owned_processes": [
+        {
+          "pid": 1813389,
+          "comm": "python3",
+          "rss_kib": 15464,
+          "cpu_ticks": 4
+        },
+        {
+          "pid": 1813391,
+          "comm": "python",
+          "rss_kib": 23772,
+          "cpu_ticks": 15
+        },
+        {
+          "pid": 1813674,
+          "comm": "time",
+          "rss_kib": 1280,
+          "cpu_ticks": 0
+        },
+        {
+          "pid": 1813676,
+          "comm": "python",
+          "rss_kib": 16128,
+          "cpu_ticks": 1
+        },
+        {
+          "pid": 1813692,
+          "comm": "java",
+          "rss_kib": 4581200,
+          "cpu_ticks": 4058660
+        }
+      ],
+      "native_progress": {
+        "schema": 1,
+        "phase": "tick_complete",
+        "cycle": 10790,
+        "simulated_minutes": 10790.0,
+        "step_seconds": 60.0,
+        "coupled_physics": true,
+        "physical_substep_seconds": 1.0,
+        "decision_clock": "world_tick",
+        "p2p_clock": "world_tick_epoch",
+        "event_clock": "physical_boundary",
+        "request_id": "ranr_6985",
+        "completed_requests": 6985,
+        "queue_calls": 0,
+        "scenario_generations": 0
+      },
+      "progress_observed_at": 1796349455.3810768,
+      "worker_receipt": "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/WORKER_mobile_robot.json"
+    }
+  },
+  "updated_at": 1796349455.3810787,
+  "blocker": "mobile_robot native worker failed"
+}

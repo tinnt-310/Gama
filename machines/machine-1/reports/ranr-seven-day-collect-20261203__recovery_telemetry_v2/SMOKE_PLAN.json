@@ -1,0 +1,14 @@
+{
+  "fixed_station": {
+    "configuration": "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/recovery_telemetry_v2/smoke_configs/fixed_station.json",
+    "sha256": "693ebd953e33d92ef6aafd6fd1af9ce668382dc36cf012c76c3fbb4edeb81a85",
+    "old_reference": "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/preflight/fixed_station_r2/collection/fixed_station/collection_1.796308269797E12_800001",
+    "output": "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/recovery_telemetry_v2/smoke_fixed_station"
+  },
+  "mobile_robot": {
+    "configuration": "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/recovery_telemetry_v2/smoke_configs/mobile_robot.json",
+    "sha256": "34975137ef76420a9d51ef87c463684444d80f98aaf07bfd10b43768e40e8d83",
+    "old_reference": "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/preflight/mobile_robot_r2/collection/mobile_robot/collection_1.796308271209E12_800001",
+    "output": "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/recovery_telemetry_v2/smoke_mobile_robot"
+  }
+}

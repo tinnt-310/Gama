@@ -1,0 +1,21 @@
+{
+  "at": 1796309781.1171265,
+  "original_plan_sha256": "e5f88d412879f410d33a303ff5a602794c4b0f5ee997b40ba3021ccfc74e3043",
+  "revised_plan_sha256": "82c4bda169bda7ca67207dbb687b98e7688a75902c2e06aa35ce3ad49d9a51fb",
+  "changes": {
+    "fixed_station": {
+      "observed_manifest_timeout": 21600,
+      "registered_driver_wall_timeout": null
+    },
+    "mobile_robot": {
+      "observed_manifest_timeout": 21600,
+      "registered_driver_wall_timeout": null
+    }
+  },
+  "source_changed": false,
+  "physical_configuration_changed": false,
+  "expected_native_jvms": [
+    1813675,
+    1813692
+  ]
+}

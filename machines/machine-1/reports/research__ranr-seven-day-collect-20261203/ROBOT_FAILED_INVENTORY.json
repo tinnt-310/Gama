@@ -1,0 +1,222 @@
+{
+  "status": "PRESERVED_ORIGINAL_VERIFICATION_FAILURE",
+  "recorded_at": 1796349610.6995394,
+  "folder": "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/source/outputs/gama_ranr/collection/mobile_robot/seven_day_seed800001/collection/mobile_robot/collection_1.796308940172E12_800001",
+  "files": [
+    {
+      "name": "activity_events.csv",
+      "bytes": 35866571,
+      "sha256": "29700e9285a74aaf5c10f13eca46796585151a5b6b492230d2e056bc2beedaa9"
+    },
+    {
+      "name": "activity_plan.json",
+      "bytes": 43684596,
+      "sha256": "a8305395ecc43e58cb9591aac2edc6fb11b5ade8dd1fad038bf07c0fe2f8090a"
+    },
+    {
+      "name": "bridge_status.json",
+      "bytes": 116,
+      "sha256": "3220a82c7e5d9c11df5d2c374033396d658f228009537f942c35b0f5a67d329c"
+    },
+    {
+      "name": "calibration_contexts.csv",
+      "bytes": 6449404,
+      "sha256": "63340309a4aa7e177f0a482699ba0951361e6c4737cd2a7022853523d6f6d7ed"
+    },
+    {
+      "name": "calibration_fractions.csv",
+      "bytes": 94119839,
+      "sha256": "5793f40fde2756f0b7958363054b837c2a1e1039fe4962e7d335679c53113467"
+    },
+    {
+      "name": "calibration_snapshots.csv",
+      "bytes": 2580941257,
+      "sha256": "d99d478865c212fedd3ee0993a0a8d9f52005aad4bdbbf3b2aedf72688e338ef"
+    },
+    {
+      "name": "charging_intents.json",
+      "bytes": 6986143,
+      "sha256": "e5e3961ea57e712d832fd6b393f06192ae024179a090c5f280626146e7155780"
+    },
+    {
+      "name": "charging_needs.json",
+      "bytes": 926057,
+      "sha256": "92f85d516dc3007c3e9e99dd1e044b717f685e8a2c248e4d11b76485b71b965a"
+    },
+    {
+      "name": "completion.json",
+      "bytes": 150,
+      "sha256": "e9a8f8582a0fd10dffd7bb69dbec41f9df1fad1fa3a26bdcae99ea7331173d7c"
+    },
+    {
+      "name": "configuration.json",
+      "bytes": 2430,
+      "sha256": "ae736d5d64169d84d61267dd2f4a08c74243cdcc5c09d3fee74e9ccb372beeed"
+    },
+    {
+      "name": "daily_statistics.csv",
+      "bytes": 6033,
+      "sha256": "66770fcf65e57282fb9f2447981c19746a301bb2ee869e329ea9e67d6bf26611"
+    },
+    {
+      "name": "demand.csv",
+      "bytes": 626473,
+      "sha256": "b8630c6495212d650091f18f6fce78086f79330bb255cbaa1961f114a73fd784"
+    },
+    {
+      "name": "demand_energy_updates.csv",
+      "bytes": 1016495,
+      "sha256": "991ed18c3e02c4dbe751ca26612fb5f0d7b9a813062245ea81986279bf19c77d"
+    },
+    {
+      "name": "driver_responses.csv",
+      "bytes": 3434527,
+      "sha256": "7e17ad4a288acbf0ee88882e41e827155af3f3387cb566f656ffed60ca0bd1d6"
+    },
+    {
+      "name": "events.csv",
+      "bytes": 5090062,
+      "sha256": "85850ad78137401164e890fab1a336bbeae68f9f6c4228ca5700826004f2a834"
+    },
+    {
+      "name": "failure.json",
+      "bytes": 189,
+      "sha256": "bed9a74a4a15cbba6f2b0851c3ee2b13870761e788f920ec9dc8aa23a69a6835"
+    },
+    {
+      "name": "gateway_validation.json",
+      "bytes": 1303,
+      "sha256": "24ffe18f4d6d2a06c0c0a311c161961bbe3149cd30128918db31d18522d8525c"
+    },
+    {
+      "name": "initial_fleet.json",
+      "bytes": 1491176,
+      "sha256": "2d67bed4232dc01bb0f13975a65ca5af66d556e21fa3f8cf9c51949e1ee4bc72"
+    },
+    {
+      "name": "intent_events.csv",
+      "bytes": 1510201,
+      "sha256": "e3396a535b360147b0184fa828d44c6658040cb5ebfab25f63e29953cdbe7922"
+    },
+    {
+      "name": "intent_outcomes.json",
+      "bytes": 12096480,
+      "sha256": "dec30ba3f7695a621c9d7c9abbcac715992a969543dd96aa745d38ca8f790a4e"
+    },
+    {
+      "name": "intent_time_intervals.json",
+      "bytes": 2994758,
+      "sha256": "89089c31a6c1126865ff9dfbebd1a7d99942e6495e3bea30191fecf55351d11d"
+    },
+    {
+      "name": "manifest.json",
+      "bytes": 36076,
+      "sha256": "ff13698c7e1d43adbb1dd19c5a4cf7888f0561d90394bacc78daa376bd3a0007"
+    },
+    {
+      "name": "messages.csv",
+      "bytes": 10631685,
+      "sha256": "c73b38ac2eba112807edd0a0c5c68eec9d760db6faecc7ff9140fe0cc61bdc59"
+    },
+    {
+      "name": "metrics.json",
+      "bytes": 5630,
+      "sha256": "868767d65cfc83065bfcd0bb064a37f406fce46a3358d59ce29c301edf75441a"
+    },
+    {
+      "name": "mobility_outcomes.json",
+      "bytes": 62371564,
+      "sha256": "6974c53ea6f81b9b9858e78f330b85f7c1029758a9e57435256e5378eb3ca1dd"
+    },
+    {
+      "name": "native_progress.json",
+      "bytes": 396,
+      "sha256": "45135729dae5b017c85a958715e30a1dbdcacca1030b1657e704a6c5017a6c2b"
+    },
+    {
+      "name": "outcomes.json",
+      "bytes": 8391301,
+      "sha256": "1604205d5d41eb0aaa0996f989377dd1e7e43f68a11aa9501f6c6a7ab59f8173"
+    },
+    {
+      "name": "planned_exposure.json",
+      "bytes": 99,
+      "sha256": "6f63eef95a80a0828737134a3b6483f41bfab8f9806d22f80879853c97b8a75c"
+    },
+    {
+      "name": "population_population.csv",
+      "bytes": 722341,
+      "sha256": "aa94dfa4130634c06d91d7f0d4d33da43d697a2c5c2608987767275886c9f197"
+    },
+    {
+      "name": "queue_history.json",
+      "bytes": 4871749,
+      "sha256": "8d99786804dbe2a31a42af9b3a8fb0669b41bc8690744aceb6db760174bc977b"
+    },
+    {
+      "name": "recommendations.csv",
+      "bytes": 1071225,
+      "sha256": "f3e3a7f4ac3eef773a4c452b2236172dec4a4db2f395a114c15c25633a552ff2"
+    },
+    {
+      "name": "request_attempts.json",
+      "bytes": 2808943,
+      "sha256": "804d61e5cabb69a5409c5656ad5a5287d3062d7dfda3fcd3713d7272c14da90c"
+    },
+    {
+      "name": "road_graph.json",
+      "bytes": 12522498,
+      "sha256": "1f13c55baa8c8d0cb2d54d271feeef2c174eceb6c2c7b75e55e2f29e6811ef06"
+    },
+    {
+      "name": "robot_events.csv",
+      "bytes": 23686409,
+      "sha256": "4b5bd994c8099ed2b7c4fd44bc7a38eb63c2ab66820aaa80ceaa20933eca5f5c"
+    },
+    {
+      "name": "robot_ledger.json",
+      "bytes": 3427606,
+      "sha256": "13954c1f63b29db390c4467b897308c2483f91b83078e051015941fc330b2a85"
+    },
+    {
+      "name": "session_request.json",
+      "bytes": 3555,
+      "sha256": "b890f24656a09fcd903256e035a0bc77dc10d68eff39a530692beadaa11a66be"
+    },
+    {
+      "name": "station_inventory.json",
+      "bytes": 10136,
+      "sha256": "3875ea63b2d706064f119f86de26a1a668009e811f7cb2a52e186d8ab64fcf44"
+    },
+    {
+      "name": "station_reachability.json",
+      "bytes": 11456,
+      "sha256": "34596baa547ed6fbca4cf631c3596b94d6917f8aee5e7c7cf2234a6de6f8124c"
+    },
+    {
+      "name": "stranded_ev_ids.json",
+      "bytes": 6,
+      "sha256": "f1632ea82f9437bab32e55ce244ffdcd1f54f563a45c310ffacf82541ac15c0b"
+    },
+    {
+      "name": "traffic.csv",
+      "bytes": 2629548,
+      "sha256": "ae2a422adb1c6d6c4f603820f8d6aea52882af0010633f6906db1759b1348500"
+    },
+    {
+      "name": "traffic_plan.json",
+      "bytes": 2985325,
+      "sha256": "393338d8fd0400c920bce3d03461338425d3358380b9d21205057574ad1301a6"
+    },
+    {
+      "name": "vehicle_traits.json",
+      "bytes": 2869669,
+      "sha256": "dbb5bc52a093f7d0f89fc9e4b92638c3a5c96a7523446e3aad5eb740b943c8f6"
+    },
+    {
+      "name": "vehicles.csv",
+      "bytes": 133899750,
+      "sha256": "5176607213e1c19eb6419e1deac85a5268779232f3b7031cf83c28fc8e846c72"
+    }
+  ]
+}

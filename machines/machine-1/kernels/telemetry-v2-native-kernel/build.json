@@ -1,0 +1,45 @@
+{
+  "kind": "canonical_native_GAMA_operator_build",
+  "artifacts": [
+    {
+      "path": "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/recovery_telemetry_v2/source/scripts/java/RanrKernel.java",
+      "sha256": "eab7d6169932ed6f230d8ef81c40fa2ed8b818d3ac99c4fe23a3e6713e878a1d"
+    },
+    {
+      "path": "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/recovery_telemetry_v2/source/scripts/java/RanrGamlAdditions.java",
+      "sha256": "de01404e256157c6b41f4bbabc886a2ee04bdebac4e6f723a1d58f9f84ae0850"
+    },
+    {
+      "path": "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/recovery_telemetry_v2/source/scripts/java/NativeRoadDriving.java",
+      "sha256": "0d569eef3b41a11db54861aade08edfcce94d1e96fca050bce6e26e4029f08bd"
+    },
+    {
+      "path": "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/recovery_telemetry_v2/source/scripts/java/NativeMobil.java",
+      "sha256": "03edbdd27f30567a2738173524c87d3c48fea09e9c2161834166d56a9b311c68"
+    },
+    {
+      "path": "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/recovery_telemetry_v2/source/scripts/java/VinfastInfrastructure.java",
+      "sha256": "33853486f1f01d249a0a48359d8ee88f62303d238d6ec25e95611f5596a1ae3d"
+    },
+    {
+      "path": "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/recovery_telemetry_v2/source/scripts/java/GAMA_TRAFFIC_LICENSE.txt",
+      "sha256": "589ed823e9a84c56feb95ac58e7cf384626b9cbf4fda2a907bc36e103de1bad2"
+    },
+    {
+      "path": "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/recovery_telemetry_v2/source/scripts/java/GAMA_TRAFFIC_SOURCE.md",
+      "sha256": "12b32fd2d51f2942d0720f5c28e425fa26b8fcf28c632742640c33223f5d471b"
+    },
+    {
+      "path": "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/recovery_telemetry_v2/kernel/ranrkernel.jar",
+      "sha256": "b0dcf03a9222bbd37363d62b552a3e468f49778eeaae1ac5139df3d5c0529465"
+    },
+    {
+      "path": "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/recovery_telemetry_v2/kernel/MANIFEST.MF",
+      "sha256": "ab77feadb60844b8ef1f83fd1c98e74efbf71c842c7a1a96a9b455c659405393"
+    },
+    {
+      "path": "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/recovery_telemetry_v2/kernel/classes/plugin.xml",
+      "sha256": "ad6809b5f08dbc7335d46a739c4c8e52f28567ca6a59165a6bcc9ca6d18529f6"
+    }
+  ]
+}
