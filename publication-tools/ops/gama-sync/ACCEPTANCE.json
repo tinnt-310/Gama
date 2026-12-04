@@ -1,5 +1,5 @@
 {
-  "validated_at": "2026-12-04T14:30:52+07:00",
+  "validated_at": "2026-12-04T14:38:57+07:00",
   "repository": "https://github.com/tinnt-310/Gama",
   "public": true,
   "branch_policy": {
@@ -16,7 +16,7 @@
   "windows_initial_commit": "ee6853578dbae60dde0cf47e9428884324a410b3",
   "old_branches_archived_and_removed": 19,
   "archive_tags_verified": 19,
-  "tests_passed": 18,
+  "tests_passed": 19,
   "global_bash_commands_verified_from": "/tmp",
   "dataset_release": {
     "url": "https://github.com/tinnt-310/Gama/releases/tag/linux-machine-1-fixed_station-seed800001-collection_1.796308940142E12_800001-adee2a05600a",
@@ -57,5 +57,11 @@
   "user_linger_verified": true,
   "windows_installer_prepared": true,
   "windows_runtime_tested": false,
-  "implementation_sha256": "b40374d1ead902e7229a123b462ddb501490edaa06ba7e42e769abdb95aa7481"
+  "implementation_sha256": "f7dc586cb65319e17c1428d7345fdd9ee72a4b894ff97993c7e6e8296a6456c2",
+  "linux_documentation_templates": [
+    "README.md",
+    "README_GAMA.md",
+    "README_LENH.md"
+  ],
+  "documentation_republication_test_passed": true
 }

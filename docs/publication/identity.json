@@ -4,6 +4,20 @@
   "branch": "linux",
   "repository": "tinnt-310/Gama",
   "scientific_acceptance": false,
+  "documentation_overlays": {
+    "README.md": {
+      "template": "ops/gama-sync/linux/README.md",
+      "sha256": "01b6c2b57fd0512168161e0755034b03c241444ed4494b5e70fe77a501b2bc63"
+    },
+    "README_GAMA.md": {
+      "template": "ops/gama-sync/linux/README_GAMA.md",
+      "sha256": "724b6cec76ec7b3c4ac78ef6071d7975f9a98e7294499c4bd5c9c77ba9bb91c8"
+    },
+    "README_LENH.md": {
+      "template": "ops/gama-sync/linux/README_LENH.md",
+      "sha256": "81465bdba24bb3d51bd4afd10f4dd550a814a2ed6f040f1062b1f4d1351966a4"
+    }
+  },
   "source_inputs": {
     "project": {
       "path": "/home/tinnt/Gama_Workspace/Nha Trang CSs planning",

@@ -513,12 +513,28 @@ class Sync:
                 target.parent.mkdir(parents=True,exist_ok=True)
                 shutil.copyfile(p,target)
                 require(before==file_signature(p) and digest(target)==sha,'Report changed while copying: '+str(p))
+        overlays={}
+        for relative,template in self.c.get('documentation_overlays',{}).items():
+            name=Path(relative)
+            require(not name.is_absolute() and '..' not in name.parts and name.suffix=='.md'
+                    and not set(name.parts)&BLOCKED,'Unsafe documentation overlay: '+relative)
+            source=Path(template)
+            if not source.is_absolute():source=ROOT/source
+            require(source.is_file() and not source.is_symlink(),'Missing documentation overlay: '+str(source))
+            sha=digest(source,scan=True)
+            target=destination/name
+            target.parent.mkdir(parents=True,exist_ok=True)
+            shutil.copyfile(source,target)
+            require(digest(target)==sha,'Documentation changed while copying: '+relative)
+            overlays[relative]=dict(template=template,sha256=sha)
         target = destination/'publication-tools'
         for name in ('scripts/gama_sync.py','scripts/gama_sync_install.py','scripts/test_gama_sync.py',
                      'scripts/gama_archive_branches.py',
                      'scripts/tests/test_ranr_push_commands.py','docs/PUSH_COMMANDS_VI.md',
                      'pushgama','pullgama','statusgama','ops/gama-sync/README.md',
                      'ops/gama-sync/ACCEPTANCE.json',
+                     'ops/gama-sync/linux/README.md','ops/gama-sync/linux/README_GAMA.md',
+                     'ops/gama-sync/linux/README_LENH.md',
                      'ops/gama-sync/Install-GamaSync.ps1'):
             p = ROOT/name
             if p.exists():
@@ -529,7 +545,8 @@ class Sync:
         save(destination/'docs/publication/source-manifest.json', manifests)
         save(destination/'docs/publication/identity.json', dict(machine_id=self.machine,
              os=platform.system(), branch=self.branch, repository=REPOSITORY,
-             scientific_acceptance=False, source_inputs={k:dict(path=v['path'],commit=v['commit'],branch=v['branch'])
+             scientific_acceptance=False,documentation_overlays=overlays,
+             source_inputs={k:dict(path=v['path'],commit=v['commit'],branch=v['branch'])
                                                        for k,v in manifests.items()}))
         receipts=read(self.state/'datasets.json') if (self.state/'datasets.json').exists() else {}
         save(destination/'docs/publication/datasets.json',

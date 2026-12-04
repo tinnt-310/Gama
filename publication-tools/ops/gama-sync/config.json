@@ -6,6 +6,11 @@
   "project": "/home/tinnt/Gama_Workspace/Nha Trang CSs planning",
   "state": "/home/tinnt/Vinuni/outputs/gama_sync/production",
   "quiet_seconds": 120,
+  "documentation_overlays": {
+    "README.md": "ops/gama-sync/linux/README.md",
+    "README_GAMA.md": "ops/gama-sync/linux/README_GAMA.md",
+    "README_LENH.md": "ops/gama-sync/linux/README_LENH.md"
+  },
   "source_snapshots": {
     "seven-day-original": "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/source",
     "seven-day-telemetry-v2": "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/recovery_telemetry_v2/source"

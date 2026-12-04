@@ -1,13 +1,37 @@
-**Windows / GAMA 1.9.3:** tải toàn bộ project, đóng GAMA, chạy `CAI_DAT_WINDOWS.cmd` một lần rồi mở lại `models/main.gaml`. Xem [hướng dẫn Windows](HUONG_DAN_WINDOWS.txt). Plugin native được kèm tại `extensions/ranrkernel/`; chỉ tải GAML sẽ thiếu các operator `ranr_kernel_*`.
+# Chạy GAMA trên Linux — machine-1
 
-> Objective hiện hành: `intent-service-5`, fitness lexicographic. Xem [báo cáo refactor](docs/GAMA_EVALUATION_REFACTOR_VI.md) để biết kiểm chứng và điều kiện thu lại dữ liệu.
+Nhánh `linux` lưu bản chụp project và các source nghiên cứu đã đóng băng.
+Project đang làm việc trên máy này:
 
-# GAMA research entry point
+```bash
+cd "/home/tinnt/Gama_Workspace/Nha Trang CSs planning"
+```
 
-Mở `models/main.gaml`, chọn **Run me** hoặc **Collect training data**. GUI và Headless dùng chung mô hình **persistent-soc-activity-6**: ngưỡng pin/mục tiêu sạc riêng cho từng EV, lịch cá nhân và ca taxi; không còn lịch sạc ngẫu nhiên hoặc quota request/ngày.
+Máy đã có GAMA Platform tại `/opt/gama-platform`. Launcher Bash của project gọi
+`scripts/gama_gui.py`:
 
-**Run me** mặc định **1 phút/cycle, 72 giờ mô phỏng**; **Collect training data** dùng **72 giờ/seed, 1 phút/cycle**, vừa hiển thị xe vừa thu dữ liệu. Fleet thường trực 4700 xe, tối đa 1410 inbound đồng thời, 11 trạm và 125 cổng. Xem [Run Guide](docs/GAMA_RANR_RUN_GUIDE_VI.md), [Settings](docs/GAMA_SETTINGS_REFERENCE_VI.md), [thiết kế sạc](docs/GAMA_ENERGY_CHARGING_VI.md) và [trạng thái nghiệm thu/bộ dữ liệu](docs/GAMA_RANR_STATUS_VI.md).
+```bash
+bash MO_GAMA_RANR.sh
+```
 
-Thu dữ liệu **72 giờ/seed**, chạy nền và tự giám sát: xem [README_LENH.md](README_LENH.md), dùng profile `configs/gama/calibration.json`. Lệnh `status` trong hướng dẫn cho biết đang kiểm tra, đang thu hay dữ liệu đã được kiểm chứng đầy đủ.
+Trong GAMA, mở `models/main.gaml` và chọn experiment phù hợp như **Run me**,
+**Quick Preview** hoặc **Collect training data**. Cấu hình thời gian, seed và
+charging system phải được kiểm tra trong preset/configuration của experiment đó.
 
-Checkpoint trước thay đổi SOC/activity: `e8f70f35`. Nguồn legacy trước tái cấu trúc ban đầu nằm trong Git `5800181`. Output và calibration lịch sử được giữ nguyên, nhưng không dùng làm dữ liệu cho môi trường mới.
+Chiến dịch Collect 7 ngày dùng các source và cấu hình đóng băng riêng trong
+`machines/machine-1/sources/`. Tổng thời lượng đăng ký là 10.800 phút: 360 phút
+warm-up, 10.080 phút measurement và 360 phút drain. Các hướng dẫn/preset 72 giờ
+trong tài liệu nghiên cứu lịch sử không thay thế cấu hình của chiến dịch này.
+
+Khi một lượt Collect đang chạy, giữ nguyên source, plugin native, cấu hình và
+supervisor của lượt đó. Dùng `statusgama` để xem trạng thái xuất bản; không mở thêm
+worker cho cùng một lượt. `pushgama` đọc source và xuất bản qua worktree riêng.
+
+Nếu tải từ GitHub sang một môi trường Linux mới, cần chuẩn bị GAMA, Java và môi
+trường Python theo project trước khi chạy. `.venv`, output, cache và thông tin xác
+thực không được đưa vào Git. Các đường dẫn tuyệt đối trong cấu hình publisher là
+cấu hình của `machine-1`, cần được đối chiếu khi phục hồi sang môi trường khác.
+
+[README Linux](README.md) · [Các lệnh Linux](README_LENH.md) ·
+[Thiết lập và tham số mô hình](docs/GAMA_SETTINGS_REFERENCE_VI.md) ·
+[Hướng dẫn GAMA chi tiết](docs/GAMA_RANR_RUN_GUIDE_VI.md).

@@ -140,6 +140,19 @@ class Fixture(unittest.TestCase):
         reconciled=s.push_source()
         self.assertEqual(self.git(remote,'rev-parse','linux'),reconciled)
 
+    def test_branch_readme_survives_republication_without_changing_source(self):
+        project,remote,s=self.setup_remote()
+        (project/'README.md').write_text('Original simulation documentation\n')
+        template=self.root/'linux-readme.md'
+        template.write_text('# Linux machine-1\nUse Bash pushgama.\n')
+        s.c['documentation_overlays']={'README.md':str(template)}
+        before=self.git(project,'status','--porcelain')
+        first=s.push_source()
+        self.assertEqual(self.git(remote,'show','linux:README.md'),template.read_text().strip())
+        self.assertEqual((project/'README.md').read_text(),'Original simulation documentation\n')
+        self.assertEqual(self.git(project,'status','--porcelain'),before)
+        self.assertEqual(s.push_source(),first)
+
     def test_pull_blocked_while_simulation_running(self):
         _,_,s=self.setup_remote()
         with patch.object(g,'simulation_running',return_value=True):

@@ -13,6 +13,11 @@ Installation updates only Git metadata in the main GAMA input checkout: its exis
 local branch tracks `origin/linux`, and a pre-push guard rejects other Gama branches,
 deletions and non-fast-forward updates. The checked-out branch, source files and
 index are preserved. Frozen Collect repositories keep their original Git metadata.
+Root `README.md`, `README_GAMA.md`, and `README_LENH.md` use the Linux-specific
+templates in `ops/gama-sync/linux/`, configured through `documentation_overlays`.
+Every publication reapplies these templates after reading source, so automatic
+pushes keep the Linux instructions. Original source documents and frozen snapshots
+remain unchanged; template hashes are recorded in `docs/publication/identity.json`.
 
 `pushgama` reads dirty and untracked GAMA source without changing its branch,
 index, worktree or running supervisor. It includes the main GAMA project,
