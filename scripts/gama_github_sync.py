@@ -70,6 +70,16 @@ REQUIRED_DATASET_ARTIFACTS = (
     "demand.csv",
 )
 
+REQUIRED_VERIFICATION_RECEIPTS = (
+    "verification_receipt.json",
+    "physical_validation.json",
+    "measurement_validation.json",
+    "payload_validation.json",
+    "collection_audit.json",
+    "day_validation.json",
+    "gateway_validation.json",
+)
+
 TRANSIENT_DATASET_PATTERNS = (
     "gc.log",
     "gc.log.",
@@ -82,12 +92,17 @@ TRANSIENT_DATASET_PATTERNS = (
     ".lock",
 )
 
+GAMA_KNOWN_MEMORY_WARNING = (
+    "Runtime error: Memory is low (0 megabytes). You should close the experiment, "
+    "exit GAMA and give it more memory"
+)
+
 FAILURE_LOG_MARKERS = (
-    "Runtime error: Memory is low",
     "OutOfMemoryError",
     "GC overhead limit exceeded",
     "A fatal error has been detected",
     "Assert failed",
+    "RANR_ERROR",
 )
 
 SECRET_PATTERNS: tuple[tuple[str, re.Pattern[str]], ...] = (
@@ -842,22 +857,34 @@ def evaluate_dataset_candidate(
         info["source_commit_sha"] = src_obj
 
     # 1. Check required artifacts exist and are non-empty
-    missing = [name for name in REQUIRED_DATASET_ARTIFACTS if not (run_dir / name).is_file() or (run_dir / name).stat().st_size == 0]
+    required_list = list(REQUIRED_DATASET_ARTIFACTS)
+    if not cfg.skip_contract_import:
+        required_list.extend(REQUIRED_VERIFICATION_RECEIPTS)
+    missing = [name for name in required_list if not (run_dir / name).is_file() or (run_dir / name).stat().st_size == 0]
     if missing:
         info["reasons"].append(f"Missing or empty required artifacts: {', '.join(missing)}")
 
-    # 2. Check launch/console logs for fatal OOM / runtime errors
+    # 2. Check launch/console logs for fatal OOM / runtime errors (exempting GAMA 1.9.3 known MemoryUtils display warning per monitoring.py)
+    memory_warning_count = 0
     for log_name in ("launch.log", "stderr.log", "console.log"):
         lp = run_dir / log_name
         if lp.is_file():
-            tail_text = lp.read_text(encoding="utf-8", errors="ignore")[-32768:]
-            for marker in FAILURE_LOG_MARKERS:
-                if marker in tail_text:
-                    info["status"] = "failed"
-                    info["reasons"].append(f"Fatal failure marker in {log_name}: {marker}")
+            tail_text = lp.read_text(encoding="utf-8", errors="ignore")[-65536:]
+            for line in tail_text.splitlines():
+                clean = line.strip()
+                if clean == GAMA_KNOWN_MEMORY_WARNING:
+                    memory_warning_count += 1
+                    continue
+                for marker in FAILURE_LOG_MARKERS:
+                    if marker in clean:
+                        info["status"] = "failed"
+                        info["reasons"].append(f"Fatal failure marker in {log_name}: {marker}")
+                        break
+                if info["status"] == "failed":
                     break
+    info["known_memory_warning_count"] = memory_warning_count
 
-    # 3. Validate completion.json duration/horizon (not just status == complete)
+    # 3. Validate completion.json duration/horizon (reading finished_min first, matching Linux gama_sync.py)
     if (run_dir / "completion.json").is_file():
         try:
             comp = json.loads((run_dir / "completion.json").read_text(encoding="utf-8"))
@@ -866,19 +893,48 @@ def evaluate_dataset_candidate(
                 for k in ("warmup_minutes", "measure_minutes", "deadline_minutes")
             )
             actual_min = float(
-                comp.get("simulated_minutes")
-                or comp.get("final_minute")
-                or comp.get("cycle")
-                or comp.get("completed_minutes")
-                or 0
+                comp.get("finished_min")
+                if comp.get("finished_min") is not None
+                else (
+                    comp.get("simulated_minutes")
+                    or comp.get("final_minute")
+                    or comp.get("cycle")
+                    or comp.get("completed_minutes")
+                    or 0
+                )
             )
-            if expected_min > 0 and actual_min + 1e-6 < expected_min:
-                info["reasons"].append(f"Incomplete horizon: simulated {actual_min} min < expected {expected_min} min.")
+            step_min = float(config_data.get("step_seconds", cfg_block.get("step_seconds", 60)) or 60) / 60.0
+            if expected_min > 0 and actual_min + step_min + 1e-6 < expected_min:
+                info["reasons"].append(f"Incomplete horizon: finished {actual_min} min < expected {expected_min} min.")
+            if comp.get("status") not in (None, "complete", "VERIFIED", "SEALED"):
+                info["reasons"].append(f"completion.json status is not complete: {comp.get('status')}")
             if comp.get("error") or comp.get("failed") is True:
                 info["status"] = "failed"
                 info["reasons"].append(f"completion.json reports error: {comp.get('error')}")
         except (OSError, json.JSONDecodeError, ValueError) as exc:
             info["reasons"].append(f"Invalid completion.json: {exc}")
+
+    # 3b. Validate verification_receipt.json & non-negative communication_bytes (int32 overflow guard)
+    if not cfg.skip_contract_import:
+        if manifest_data.get("status") not in {"complete", "VERIFIED", "SEALED"} or manifest_data.get("dataset_verified") is not True:
+            info["reasons"].append("manifest.json is not complete and dataset_verified=True")
+        receipt_path = run_dir / "verification_receipt.json"
+        if receipt_path.is_file():
+            try:
+                rec = json.loads(receipt_path.read_text(encoding="utf-8"))
+                if rec.get("status") != "NATIVE_SESSION_VERIFIED" or rec.get("dataset_verified") is not True:
+                    info["reasons"].append(f"verification_receipt.json not NATIVE_SESSION_VERIFIED: {rec.get('status')}")
+            except (OSError, json.JSONDecodeError) as exc:
+                info["reasons"].append(f"Invalid verification_receipt.json: {exc}")
+    metrics_path = run_dir / "metrics.json"
+    if metrics_path.is_file():
+        try:
+            mdata = json.loads(metrics_path.read_text(encoding="utf-8"))
+            if float(mdata.get("communication_bytes", 0) or 0) < 0:
+                info["status"] = "failed"
+                info["reasons"].append("Invalid negative communication_bytes (int32 overflow)")
+        except (OSError, json.JSONDecodeError, ValueError):
+            pass
 
     # 4. Validate manifest artifact_hashes if present
     artifact_hashes = manifest_data.get("artifact_hashes")

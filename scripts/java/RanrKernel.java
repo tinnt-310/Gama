@@ -9,6 +9,10 @@ import msi.gaml.operators.Containers;
 
 /** Experimental GAMA operator. It is not an independent simulator or fitness evaluator. */
 public final class RanrKernel {
+    public static Integer utf8Bytes(IScope scope, IMap<String,Object> input) {
+        String payload = (String) input.get("payload");
+        return payload.getBytes(java.nio.charset.StandardCharsets.UTF_8).length;
+    }
     public static IMap<String,Object> fleet(IScope scope,IMap<String,Object> input) { return gamaMap(VinfastInfrastructure.fleet(input)); }
     public static IMap<String,Object> robot(IScope scope,IMap<String,Object> input) { return gamaMap(VinfastInfrastructure.robot(input)); }
     private static IMap<String,Object> gamaMap(Map<?,?> source) {

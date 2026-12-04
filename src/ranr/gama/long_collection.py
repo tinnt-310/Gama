@@ -28,12 +28,12 @@ HEAPS = (12288, 16384, 16384)
 
 
 def collection_lock():
-    import fcntl
+    from ._compat import flock_exclusive_nb
 
     COLLECTION_ROOT.mkdir(parents=True, exist_ok=True)
-    lock = (COLLECTION_ROOT / ".active.lock").open("a")
+    lock = (COLLECTION_ROOT / ".active.lock").open("a+")
     try:
-        fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+        flock_exclusive_nb(lock)
     except BlockingIOError:
         lock.close()
         raise RuntimeError("Another long collection is active; use status/resume instead of starting a duplicate")

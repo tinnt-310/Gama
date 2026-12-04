@@ -27,8 +27,44 @@ def durable_replace(path, data):
             os.close(descriptor)
 
 
+def _windows_boot_id():
+    import ctypes
+    uptime_ms = ctypes.windll.kernel32.GetTickCount64()
+    boot_epoch = int((time.time() - uptime_ms / 1000.0) // 60)
+    return f"win-boot-{boot_epoch}"
+
+
+def _windows_process_start_ticks(pid):
+    import ctypes
+    from ctypes import wintypes
+
+    class FILETIME(ctypes.Structure):
+        _fields_ = [("dwLowDateTime", wintypes.DWORD), ("dwHighDateTime", wintypes.DWORD)]
+
+    PROCESS_QUERY_LIMITED_INFORMATION = 0x1000
+    STILL_ACTIVE = 259
+    handle = ctypes.windll.kernel32.OpenProcess(PROCESS_QUERY_LIMITED_INFORMATION, False, int(pid))
+    if not handle:
+        raise ProcessLookupError(f"Process {pid} not accessible")
+    try:
+        exit_code = wintypes.DWORD()
+        if not ctypes.windll.kernel32.GetExitCodeProcess(handle, ctypes.byref(exit_code)) or exit_code.value != STILL_ACTIVE:
+            raise ProcessLookupError(f"Process {pid} is not active")
+        creation, exit_t, kernel_t, user_t = FILETIME(), FILETIME(), FILETIME(), FILETIME()
+        if not ctypes.windll.kernel32.GetProcessTimes(
+            handle, ctypes.byref(creation), ctypes.byref(exit_t), ctypes.byref(kernel_t), ctypes.byref(user_t)
+        ):
+            raise OSError(f"GetProcessTimes failed for PID {pid}")
+        ticks = (creation.dwHighDateTime << 32) | creation.dwLowDateTime
+        return str(ticks)
+    finally:
+        ctypes.windll.kernel32.CloseHandle(handle)
+
+
 def owner_token(pid=None):
     pid = os.getpid() if pid is None else pid
+    if os.name == 'nt':
+        return dict(pid=pid, start_ticks=_windows_process_start_ticks(pid), boot_id=_windows_boot_id())
     fields = (Path('/proc') / str(pid) / 'stat').read_text().rsplit(')', 1)[1].split()
     return dict(pid=pid, start_ticks=fields[19],
                 boot_id=Path('/proc/sys/kernel/random/boot_id').read_text().strip())
@@ -36,6 +72,8 @@ def owner_token(pid=None):
 
 def still_alive(owner):
     try:
+        if os.name == 'nt':
+            return owner_token(owner['pid']) == owner
         fields = (Path('/proc') / str(owner['pid']) / 'stat').read_text().rsplit(')', 1)[1].split()
         return fields[0] not in ('Z', 'X') and owner_token(owner['pid']) == owner
     except (OSError, KeyError):

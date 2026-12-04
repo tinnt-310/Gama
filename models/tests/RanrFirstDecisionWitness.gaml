@@ -30,7 +30,7 @@ global {
             to:ranr_output+"/prefix_vehicles.json" format:"json";
         vehicle observed_actor <- ranr_city_vehicles first_with (each.ranr_lifetime_metres>0.0);
         if observed_actor!=nil {
-            save ranr_clock_state(observed_actor) to:ranr_output+"/prefix_rng_usage.json" format:"json";
+            save ranr_kernel_clock_state(observed_actor) to:ranr_output+"/prefix_rng_usage.json" format:"json";
         }
         save ["scope"::"Diagnostic first-tick prefix; never an accuracy result or fitness",
             "step"::step,"prediction_physical_clock"::ranr_prediction_physical_clock,"physical_seconds"::ranr_physics_until,

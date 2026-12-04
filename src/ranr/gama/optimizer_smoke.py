@@ -1,7 +1,7 @@
 """Isolated real-GAMA CMA-ES smoke and controlled SIGTERM/resume acceptance."""
 from pathlib import Path
 from dataclasses import asdict,replace
-import fcntl
+from ._compat import flock_exclusive_nb, flock_unlock
 import hashlib
 import json
 import os
@@ -65,8 +65,8 @@ def execute(config,folder,model_proof,status):
                 if checkpoint.exists() and complete:
                     before=read_checkpoint();slot=before['slots'][0]
                     if slot['pending'] is None or slot['generation']!=0:raise ValueError('Smoke interruption missed pending first generation')
-                    with (training/'.lock').open() as lock:
-                        try:fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+                    with (training/'.lock').open('a+') as lock:
+                        try:flock_exclusive_nb(lock)
                         except BlockingIOError:pass
                         else:raise ValueError('Smoke trainer does not own exclusive lock')
                     pending=fingerprint(slot['pending']);rng=fingerprint(slot['rng'])

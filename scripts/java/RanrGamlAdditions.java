@@ -6,6 +6,11 @@ import msi.gama.util.IMap;
 /** Same registration signature emitted by the installed GAMA1.9.3 processor. */
 public class RanrGamlAdditions extends AbstractGamlAdditions {
     @Override public void initialize() throws SecurityException, NoSuchMethodException {
+        System.out.println("RANR_KERNEL_ABI=utf8-counter-v1 " +
+            evstation.ranrkernel.RanrKernel.class.getProtectionDomain().getCodeSource().getLocation());
+        _operator(S("ranr_kernel_utf8_bytes"), evstation.ranrkernel.RanrKernel.class.getMethod("utf8Bytes",SC,GM),
+                  null,AI,Integer.class,F,1,0,0,-13,
+                  (scope,args)->evstation.ranrkernel.RanrKernel.utf8Bytes(scope,(IMap)args[0]),F);
         _operator(S("ranr_kernel_fleet"), evstation.ranrkernel.RanrKernel.class.getMethod("fleet",SC,GM),
                   null,AI,GM,F,10,0,4,-13,
                   (scope,args)->evstation.ranrkernel.RanrKernel.fleet(scope,(IMap)args[0]),F);

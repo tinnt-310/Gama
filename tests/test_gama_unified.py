@@ -98,6 +98,8 @@ class GuiCollection(unittest.TestCase):
                 "run_id": self.folder.name,
                 "all_demand_count": 1,
                 "all_outcome_count": 1,
+                "communication_bytes": 0,
+                "messages": 0,
                 "objective": 0.0,
                 "objective_components": {"version":"intent-service-5","time_component":0.0,"tail_component":0.0,"queue_component":0.0,"failure_component":0.0,"energy_component":0.0},
             },

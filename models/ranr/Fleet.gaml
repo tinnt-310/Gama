@@ -105,84 +105,9 @@ global {
         assert length(values)=length(probabilities) and min(probabilities)>=0.0 and abs(sum(probabilities)-1.0)<1e-8;
         return values[ranr_categorical(probabilities,ranr_uniform(domain,id,0))];
     }
-    map<string,list<int>> ranr_fleet_roster_cache <- [];
-    map<string,unknown> ranr_fleet_profile(map<string,unknown> inp) {
-        map<string,unknown> cfg <- inp["config"];
-        list<map<string,unknown>> profiles <- cfg["profiles"];
-        string category <- "category" in inp.keys ? string(inp["category"]) : "private";
-        assert category = "private" or category = "taxi";
-        int count <- "count" in inp.keys ? int(inp["count"]) : (category = "taxi" ? 700 : 1000);
-        int stable_id <- "id" in inp.keys ? int(inp["id"]) : 0;
-        assert count >= 0;
-        int base <- category = "taxi" ? 20000 : 10000;
-        string field_name <- category + "_count";
-        int total <- 0;
-        loop p over: profiles { total <- total + int(p[field_name]); }
-        assert total > 0;
-        float seed_val <- "seed" in inp.keys ? float(inp["seed"]) : 42.0;
-        int cat_domain <- category = "taxi" ? 751 : 750;
-        string cache_key <- category + ":" + string(count) + ":" + string(seed_val);
-        list<int> roster <- [];
-        if cache_key in ranr_fleet_roster_cache.keys {
-            roster <- ranr_fleet_roster_cache[cache_key];
-        } else {
-            list<int> counts <- [];
-            list<int> fractions <- [];
-            int assigned <- 0;
-            loop i from: 0 to: length(profiles) - 1 {
-                int w <- int(profiles[i][field_name]);
-                int c_i <- int(floor(float(count) * float(w) / float(total)));
-                int rem_i <- count * w - c_i * total;
-                counts << c_i;
-                fractions << rem_i;
-                assigned <- assigned + c_i;
-            }
-            loop while: assigned < count {
-                int best <- 0;
-                loop i from: 1 to: length(counts) - 1 {
-                    if fractions[i] > fractions[best] { best <- i; }
-                }
-                counts[best] <- counts[best] + 1;
-                fractions[best] <- -1;
-                assigned <- assigned + 1;
-            }
-            loop i from: 0 to: length(counts) - 1 {
-                if counts[i] > 0 {
-                    loop j from: 1 to: counts[i] { roster << i; }
-                }
-            }
-            if count > 1 {
-                loop step_i from: 0 to: count - 2 {
-                    int i <- count - 1 - step_i;
-                    int j <- min(i, int(keyed_uniform(seed_val, cat_domain, i, 0) * (i + 1)));
-                    int tmp <- roster[i];
-                    roster[i] <- roster[j];
-                    roster[j] <- tmp;
-                }
-            }
-            ranr_fleet_roster_cache[cache_key] <- roster;
-        }
-        int idx <- stable_id - base;
-        int chosen <- 0;
-        if idx >= 0 and idx < count {
-            chosen <- roster[idx];
-        } else {
-            int draw <- min(total - 1, int(keyed_uniform(seed_val, cat_domain + 2, stable_id, 0) * total));
-            int c <- 0;
-            loop i from: 0 to: length(profiles) - 1 {
-                c <- c + int(profiles[i][field_name]);
-                if draw < c { chosen <- i; break; }
-            }
-        }
-        map<string,unknown> result <- ranr_record(profiles[chosen]);
-        string pkey <- string(result["key"]);
-        result["vehicle_model"] <- (category = "taxi" and pkey = "vf5") ? "Herio Green" : (pkey = "vf5" ? "VF 5" : string(result["name"]));
-        result["charging_efficiency"] <- 0.9;
-        return result;
-    }
     map<string,unknown> ranr_ev_traits(int stable_id,string kind) {
         float soc <- float(ranr_environment["initial_soc_low"])+(float(ranr_environment["initial_soc_high"])-float(ranr_environment["initial_soc_low"]))*ranr_uniform(712,stable_id,0);
-        map<string,unknown> technical <- ranr_fleet_profile(["config"::ranr_fleet_config,"id"::stable_id,"category"::kind,
+        map<string,unknown> technical <- ranr_kernel_fleet(["config"::ranr_fleet_config,"id"::stable_id,"category"::kind,
             "count"::(kind="taxi" ? taxis : privates),"seed"::(ranr_master_seed>=0.0 ? ranr_master_seed : float(seed))]);
         float max_kw <- float(technical["max_kw"]);
         list<float> probabilities <- list<float>(ranr_environment[kind="taxi" ? "taxi_threshold_probabilities" : "private_threshold_probabilities"]);
@@ -335,7 +260,7 @@ global {
         do ranr_register_activities;
         save ranr_inbound_plan to:ranr_output+"/traffic_plan.json" format:"json";
         save ranr_activity_plan to:ranr_output+"/activity_plan.json" format:"json";
-        // Free duplicate multi-day activity plan list after persistence; each EV retains its own activity_schedule.
+        // Release initialization-only activity plan copies after saving to reduce live heap.
         ranr_activity_plan <- [];
         loop ev over:ev_population { remove key:ev.mobility_id from:ranr_mobility_plans; }
         list<map<string,unknown>> traits <- ev_population collect ranr_ev_traits(each.mobility_id,each.ranr_vehicle_kind);

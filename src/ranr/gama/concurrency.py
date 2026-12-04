@@ -6,13 +6,16 @@ from pathlib import Path
 
 @contextmanager
 def output_lock(folder):
-    import fcntl
+    from ._compat import flock_exclusive_nb, flock_unlock
 
     folder=Path(folder)
     folder.parent.mkdir(parents=True,exist_ok=True)
-    with (folder.parent/('.'+folder.name+'.lock')).open('a') as stream:
-        fcntl.flock(stream,fcntl.LOCK_EX|fcntl.LOCK_NB)
-        yield
+    with (folder.parent/('.'+folder.name+'.lock')).open('a+') as stream:
+        flock_exclusive_nb(stream)
+        try:
+            yield
+        finally:
+            flock_unlock(stream)
 
 
 def ordered_results(fn,items,workers=2,before_launch=lambda:None,*,standing_authority=None):

@@ -2,7 +2,7 @@
 from contextlib import ExitStack
 from dataclasses import asdict
 import hashlib
-import fcntl
+from ranr.gama._compat import flock_exclusive_nb, flock_unlock
 import json
 from pathlib import Path
 import pickle
@@ -149,7 +149,7 @@ class OptimizerTests(unittest.TestCase):
     def test_existing_optimizer_lock_refuses_duplicate_trainer(self):
         self.out.mkdir()
         with (self.out/'.lock').open('a') as owner:
-            fcntl.flock(owner,fcntl.LOCK_EX|fcntl.LOCK_NB)
+            flock_exclusive_nb(owner)
             with self.assertRaises(BlockingIOError):self.run_train()
         self.assertFalse((self.out/'checkpoint.pkl').exists())
 

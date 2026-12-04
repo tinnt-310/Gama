@@ -1,6 +1,5 @@
 model ranr_math
 import "../Mobility.gaml"
-import "RobotEngine.gaml"
 
 global {
     float ranr_route_metres(path route,intersection origin,intersection target) {
@@ -39,8 +38,7 @@ global {
     bool ranr_managed_session <- false;
     string ranr_experiment_kind <- "manual";
     string ranr_data_split <- "development";
-    string ranr_project_prefix <- file_exists("../configs/gama/environment.json") ? "../" : "../../";
-    string ranr_output_root <- ranr_project_prefix + "outputs/gama_ranr";
+    string ranr_output_root <- "../outputs/gama_ranr";
     string ranr_session_status <- "Not started";
     string ranr_recommendation_method <- "";
     float ranr_robot_capacity_kwh <- 200.0;
@@ -60,10 +58,10 @@ global {
         return ["robot_registry_file"::ranr_robot_registry_file,"recommendation_method"::ranr_effective_method,"robot_capacity_kwh"::ranr_robot_capacity_kwh,"robot_ev_power_kw"::ranr_robot_ev_power_kw,"robot_dock_power_kw"::ranr_robot_dock_power_kw,"robot_speed_mps"::ranr_robot_speed_mps,"robot_initial_soc"::ranr_robot_initial_soc,"robot_reserve_soc"::ranr_robot_reserve_soc,"robot_recharge_target_soc"::ranr_robot_recharge_target_soc,"charging_trigger_soc"::ranr_charging_trigger_soc,"charging_target_soc"::ranr_charging_target_soc,"snapshot_interval_minutes"::ranr_snapshot_interval_minutes];
     }
     bool ranr_enabled <- true;
-    // Pure standalone GAML execution; native Java plugin is not required.
-    bool ranr_compiled_scheduler <- false;
-    bool ranr_compiled_future <- false;
-    bool ranr_compiled_estimate <- false;
+    // Experimental only; requires an explicitly registered local GAMA plugin.
+    bool ranr_compiled_scheduler <- true;
+    bool ranr_compiled_future <- true;
+    bool ranr_compiled_estimate <- true;
     // Opt-in research hypothesis only; default preserves registered forecasts.
     bool ranr_prediction_physical_clock <- false;
     // Experimental shared-prefix queue DES; default preserves the registered kernel.
@@ -71,6 +69,7 @@ global {
     float charge_efficiency <- 0.9;
     list<float> zero_vector(int count) { list<float> result <- []; if count>0 { loop k from:0 to:count-1 { result << 0.0; } } return result; }
     string ranr_method <- "RANR-AW";
+    string ranr_project_prefix <- file_exists("../configs/gama/environment.json") ? "../" : "../../";
     map<string,unknown> ranr_environment <- json_file(ranr_project_prefix+"configs/gama/environment.json").contents;
     map<string,unknown> ranr_fleet_config <- json_file(ranr_project_prefix+"configs/gama/vinfast_fleet.json").contents;
     string ranr_robot_registry_file <- "";
@@ -86,7 +85,7 @@ global {
     int privates <- int(ranr_environment["private_evs"]);
     string ranr_case <- "normal";
     string ranr_run_id <- "gui";
-    string ranr_output <- ranr_project_prefix + "outputs/gama_ranr/gui";
+    string ranr_output <- "../outputs/gama_ranr/gui";
     string ranr_parameter_file <- "";
     string ranr_calibration_file <- "";
     bool ranr_development <- false;
@@ -198,187 +197,15 @@ global {
     float ranr_information_ms <- 0.0;
     int ranr_route_hits <- 0;
     string ranr_gui_bridge(string operation) {
-        // Standalone GAMA 1.9.3 session, manifest, and artifact validation (no Python/.venv required).
-        if operation = "session_prepare" or operation = "prepare" {
-            string req_path <- ranr_output + "/session_request.json";
-            string manifest_path <- ranr_output + "/manifest.json";
-            if file_exists(manifest_path) {
-                string msg <- "SESSION REJECTED: Output identity already exists; choose a new run";
-                save ["status"::"error","message"::msg] to: ranr_output + "/bridge_status.json" format: "json";
-                return msg;
-            }
-            if !(ranr_experiment_kind in ["manual","preview","collection","scientific_evaluation"]) {
-                string msg <- "SESSION REJECTED: Unknown session kind: " + ranr_experiment_kind;
-                save ["status"::"error","message"::msg] to: ranr_output + "/bridge_status.json" format: "json";
-                return msg;
-            }
-            if ranr_experiment_kind = "collection" and !ranr_calibrating {
-                string msg <- "SESSION REJECTED: Collection requires calibrating=true";
-                save ["status"::"error","message"::msg] to: ranr_output + "/bridge_status.json" format: "json";
-                return msg;
-            }
-            if ranr_experiment_kind = "collection" and ranr_data_split != "train" {
-                string msg <- "SESSION REJECTED: Collection must be train-only";
-                save ["status"::"error","message"::msg] to: ranr_output + "/bridge_status.json" format: "json";
-                return msg;
-            }
-            if !(ranr_data_split in ["train","development"]) {
-                string msg <- "SESSION REJECTED: Held-out execution is not enabled in standalone GUI";
-                save ["status"::"error","message"::msg] to: ranr_output + "/bridge_status.json" format: "json";
-                return msg;
-            }
-            if ranr_experiment_kind = "scientific_evaluation" and (ranr_development or ranr_baseline) {
-                string msg <- "SESSION REJECTED: Scientific evaluation requires trained research artifacts; use Run me for development or baselines";
-                save ["status"::"error","message"::msg] to: ranr_output + "/bridge_status.json" format: "json";
-                return msg;
-            }
-            if !ranr_baseline and !ranr_development {
-                string param_path <- ranr_parameter_file;
-                if param_path = "" {
-                    string published <- "../outputs/gama_ranr/models/" + charging_system_mode + "/" + ranr_method + "/parameters.json";
-                    if file_exists(published) { param_path <- published; }
-                }
-                if param_path = "" or !file_exists(param_path) {
-                    string msg <- "SESSION REJECTED: Trained parameters required for " + ranr_effective_method + "; select Shortest Path/Original/Legacy or supply a valid parameters file";
-                    save ["status"::"error","message"::msg] to: ranr_output + "/bridge_status.json" format: "json";
-                    return msg;
-                }
-            }
-            if ranr_calibration_file != "" {
-                if !file_exists(ranr_calibration_file) {
-                    string msg <- "SESSION REJECTED: Calibration file not found: " + ranr_calibration_file;
-                    save ["status"::"error","message"::msg] to: ranr_output + "/bridge_status.json" format: "json";
-                    return msg;
-                }
-                map<string,unknown> cal <- json_file(ranr_calibration_file).contents;
-                if string(cal["charging_system_mode"]) != charging_system_mode or string(cal["fleet_identity"]) != string(ranr_fleet_config["identity"]) {
-                    string msg <- "SESSION REJECTED: Calibration infrastructure/fleet identity mismatch";
-                    save ["status"::"error","message"::msg] to: ranr_output + "/bridge_status.json" format: "json";
-                    return msg;
-                }
-                if string(cal["environment_version"]) != ranr_environment_version or string(cal["objective_version"]) != ranr_objective_version or string(cal["objective_config_hash"]) != ranr_objective_config_hash {
-                    string msg <- "SESSION REJECTED: Calibration environment/objective mismatch";
-                    save ["status"::"error","message"::msg] to: ranr_output + "/bridge_status.json" format: "json";
-                    return msg;
-                }
-            }
-            if ranr_robot_registry_file != "" and !file_exists(ranr_robot_registry_file) {
-                string msg <- "SESSION REJECTED: Robot registry file not found: " + ranr_robot_registry_file;
-                save ["status"::"error","message"::msg] to: ranr_output + "/bridge_status.json" format: "json";
-                return msg;
-            }
-            map<string,unknown> req_cfg <- [];
-            if file_exists(req_path) {
-                map<string,unknown> req_doc <- json_file(req_path).contents;
-                if "configuration" in req_doc.keys and req_doc["configuration"] != nil {
-                    req_cfg <- req_doc["configuration"];
-                }
-            }
-            map<string,unknown> manifest <- [
-                "schema"::"standalone-session-manifest-v1",
-                "status"::"running",
-                "backend"::"GAMA",
-                "origin"::"GAMA_GUI_STANDALONE",
-                "execution_mode"::"standalone_gaml_1.9.3",
-                "run_id"::ranr_run_id,
-                "experiment_kind"::ranr_experiment_kind,
-                "data_split"::ranr_data_split,
-                "effective_recommendation_method"::ranr_effective_method,
-                "charging_system_mode"::charging_system_mode,
-                "seed"::int(seed),
-                "started_at_ms"::machine_time,
-                "config"::req_cfg,
-                "simulation_completed"::false,
-                "internal_checks_passed"::false,
-                "dataset_verified"::false,
-                "verification_scope"::"PARTIAL_STANDALONE_NO_CRYPTO_HASH",
-                "calibration_acceptance"::false,
-                "scientific_acceptance"::false
-            ];
-            save manifest to: manifest_path format: "json";
-            string ok_msg <- operation = "prepare" ? "COLLECTION REGISTERED: Play to collect the full episode." : "SESSION REGISTERED";
-            save ["status"::"ok","message"::ok_msg] to: ranr_output + "/bridge_status.json" format: "json";
-            return ok_msg;
-        }
-        if operation = "session_configure" {
-            string manifest_path <- ranr_output + "/manifest.json";
-            string cfg_path <- ranr_output + "/configuration.json";
-            if !file_exists(manifest_path) or !file_exists(cfg_path) {
-                string msg <- "SESSION REJECTED: Missing manifest or configuration.json";
-                save ["status"::"error","message"::msg] to: ranr_output + "/bridge_status.json" format: "json";
-                return msg;
-            }
-            map<string,unknown> manifest <- json_file(manifest_path).contents;
-            map<string,unknown> actual <- json_file(cfg_path).contents;
-            if string(actual["run_id"]) != string(manifest["run_id"]) or string(actual["charging_system_mode"]) != charging_system_mode {
-                string msg <- "SESSION REJECTED: Configuration identity mismatch";
-                save ["status"::"error","message"::msg] to: ranr_output + "/bridge_status.json" format: "json";
-                return msg;
-            }
-            manifest["configuration_verified"] <- true;
-            save manifest to: manifest_path format: "json";
-            string ok_msg <- "SESSION CONFIGURATION VERIFIED";
-            save ["status"::"ok","message"::ok_msg] to: ranr_output + "/bridge_status.json" format: "json";
-            return ok_msg;
-        }
-        if operation = "session_complete" or operation = "complete" {
-            string manifest_path <- ranr_output + "/manifest.json";
-            string comp_path <- ranr_output + "/completion.json";
-            string met_path <- ranr_output + "/metrics.json";
-            if !file_exists(comp_path) or !file_exists(met_path) {
-                string msg <- "SESSION REJECTED: Missing completion.json or metrics.json";
-                save ["status"::"error","message"::msg] to: ranr_output + "/bridge_status.json" format: "json";
-                return msg;
-            }
-            map<string,unknown> comp <- json_file(comp_path).contents;
-            map<string,unknown> met <- json_file(met_path).contents;
-            bool internal_ok <- string(comp["status"]) = "complete" and string(comp["run_id"]) = ranr_run_id and string(met["run_id"]) = ranr_run_id and float(comp["finished_min"]) + 1e-8 >= ranr_warmup + ranr_measure + ranr_deadline;
-            map<string,unknown> manifest <- file_exists(manifest_path) ? ranr_record(json_file(manifest_path).contents) : ranr_record(["run_id"::ranr_run_id]);
-            manifest["status"] <- internal_ok ? "complete" : "verification_failed";
-            manifest["finished_at_ms"] <- machine_time;
-            manifest["simulation_completed"] <- true;
-            manifest["internal_checks_passed"] <- internal_ok;
-            manifest["dataset_verified"] <- false;
-            manifest["verification_scope"] <- "PARTIAL_STANDALONE_NO_CRYPTO_HASH";
-            manifest["verification_note"] <- "Standalone GAMA 1.9.3 completed internal ledger and horizon checks; full cryptographic SHA-256 dataset verification requires the offline research verifier.";
-            manifest["calibration_acceptance"] <- false;
-            manifest["scientific_acceptance"] <- false;
-            save manifest to: manifest_path format: "json";
-            string ok_msg <- internal_ok ? (operation = "complete" ? "COLLECTION COMPLETE (standalone internal checks passed; offline cryptographic verification pending)" : "SESSION COMPLETE") : "SESSION REJECTED: Internal completion check failed";
-            save ["status"::(internal_ok ? "ok" : "error"),"message"::ok_msg] to: ranr_output + "/bridge_status.json" format: "json";
-            return ok_msg;
-        }
-        if operation = "model" {
-            if !file_exists(ranr_parameter_file) { return "MODEL INVALID: file not found"; }
-            map<string,unknown> mdl <- json_file(ranr_parameter_file).contents;
-            if !bool(mdl["training_completed"]) or string(mdl["profile"]) != "research" {
-                return "MODEL INVALID: Official runs require completed GAMA research training";
-            }
-            if !("config" in mdl.keys) or !(mdl["config"] is map) {
-                return "MODEL INVALID: Missing locked model config";
-            }
-            map<string,unknown> mcfg <- mdl["config"];
-            if bool(mcfg["development"]) or bool(mcfg["calibrating"]) {
-                return "MODEL INVALID: Published models require completed research training";
-            }
-            return "MODEL VALID (standalone metadata checked; cryptographic source hash unverified)";
-        }
-        if operation = "candidate" {
-            string manifest_path <- ranr_output + "/manifest.json";
-            string cand_path <- ranr_output + "/candidate.json";
-            if !file_exists(manifest_path) or !file_exists(cand_path) {
-                return "CANDIDATE INVALID: Missing manifest.json or candidate.json";
-            }
-            map<string,unknown> cand <- json_file(cand_path).contents;
-            if string(cand["schema"]) != "gama-ranr-v4" or string(cand["environment_version"]) != ranr_environment_version or string(cand["method"]) != ranr_method {
-                return "CANDIDATE INVALID: Schema/environment/method mismatch";
-            }
-            return "CANDIDATE VALID";
-        }
-        if operation = "session_build" or operation = "build" {
-            return "CALIBRATION NOT READY: Building verified multi-seed calibration.json with SHA-256 provenance requires the offline research verifier after collecting seeds 800001, 800002, and 800003.";
-        }
-        return "UNKNOWN BRIDGE OPERATION: " + operation;
+        // Resolve a child resource: GAMA's GUI workspace lookup rejects a bare project root.
+        file scripts_directory <- folder(ranr_project_prefix+"scripts");
+        string project_directory <- scripts_directory.path+"/..";
+        bool windows_python <- file_exists(project_directory+"/.venv/Scripts/python.exe");
+        string python_command <- windows_python ? ".venv\\Scripts\\python.exe" : "./.venv/bin/python";
+        // Pass paths through the process environment, not cmd.exe/bash quoting.
+        return command(python_command+" scripts/gui_calibration.py --environment-request",project_directory,
+            ["RANR_BRIDGE_OPERATION"::operation,"RANR_BRIDGE_ARGUMENT"::(operation="model" ? ranr_parameter_file : ranr_output),
+             "PYTHONUTF8"::"1"]);
     }
     action ranr_load_candidate {
         if ranr_candidate_loaded { return nil; }
@@ -621,6 +448,13 @@ global {
         return ranr_service_schedule_clock(powers,source_jobs,aggregate_kw,until_min,false);
     }
     map<string,unknown> ranr_service_schedule_clock(list<float> powers,list<map<string,unknown>> source_jobs,float aggregate_kw,float until_min,bool physical_clearance) {
+        if ranr_compiled_scheduler {
+            map<string,unknown> result <- ranr_kernel_schedule(["step"::step,"efficiency"::charge_efficiency,
+                "capacity"::18.64,"powers"::powers,"jobs"::source_jobs,
+                "aggregate"::aggregate_kw,"until"::until_min,"taper_soc"::ranr_taper_soc,"taper_factors"::ranr_taper_factors,"physical_clearance"::physical_clearance]);
+            ranr_queue_calls <- ranr_queue_calls+1;
+            return result;
+        }
         float tick <- step/60.0; float eta <- charge_efficiency;
         float capacity <- 18.64; // Legacy fixture fallback only; production jobs carry individual capacity.
         list<map<string,unknown>> jobs <- []; list<int> owner <- powers collect -1;
@@ -747,7 +581,7 @@ global {
     }
     map<string,unknown> ranr_shadow_observed(map<string,unknown> snapshot,list<float> releases,list<map<string,unknown>> jobs,float aggregate_kw) {
         if "robot_state" in snapshot.keys {
-            map<string,unknown> result <- ranr_robot_engine(["action"::"shadow","state"::snapshot["robot_state"],"jobs"::jobs]);
+            map<string,unknown> result <- ranr_kernel_robot(["action"::"shadow","state"::snapshot["robot_state"],"jobs"::jobs]);
             return ["waits"::result["waits"],"nominal_services"::result["services"],"total"::result["total"]];
         }
         // Legacy release-only fixtures retain their explicit approximation. Native

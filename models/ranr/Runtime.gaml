@@ -315,23 +315,13 @@ global {
         string failure_run_id <- "run_id" in ranr_locked_settings.keys ? string(ranr_locked_settings["run_id"]) : ranr_run_id;
         if folder_exists(failure_output) {
             save ["run_id"::failure_run_id,"status"::"failed","reason"::reason,"at_min"::(time/60.0)] to:failure_output+"/failure.json" format:"json";
-            string manifest_path <- failure_output+"/manifest.json";
-            if file_exists(manifest_path) {
-                map<string,unknown> m <- ranr_record(json_file(manifest_path).contents);
-                m["status"] <- "failed";
-                m["failure_reason"] <- reason;
-                m["finished_at_ms"] <- machine_time;
-                m["simulation_completed"] <- false;
-                m["internal_checks_passed"] <- false;
-                m["dataset_verified"] <- false;
-                save m to:manifest_path format:"json";
-            }
         }
         do pause;
     }
     action ranr_initialize {
         float started <- machine_time;
         assert charge_efficiency=0.9;
+        if charging_system_mode="mobile_robot" { assert ranr_compiled_estimate; }
         assert charging_system_mode in ["fixed_station","mobile_robot"]; ranr_episode_mode <- charging_system_mode;
         ranr_master_seed <- mobility_seed; mobility_master_seed <- ranr_master_seed;
         // Native RNG is seeded once at startup; mobility never restores or reseeds it.
@@ -359,7 +349,7 @@ global {
             if charging_system_mode="mobile_robot" { ask station { do ranr_initialize_robots; } }
             ask station { do ranr_capture(time/60.0); ranr_local_rate <- ranr_prior_rate; }
             map<string,unknown> prior <- ranr_record(["sid"::sid,"issued"::0.0,"powers"::copy(station.ranr_local_snapshot["powers"]),"release_lo"::zero_vector(length(list<float>(station.ranr_local_snapshot["powers"]))),"release_hi"::zero_vector(length(list<float>(station.ranr_local_snapshot["powers"]))),"queue"::[],"source"::"prior","operational"::true,"connectors"::["generic-public"]]);
-            if charging_system_mode="mobile_robot" { prior["robot_state"] <- ranr_robot_engine(["action"::"initialize","config"::station.robot_config,"at"::(time)]); }
+            if charging_system_mode="mobile_robot" { prior["robot_state"] <- ranr_kernel_robot(["action"::"initialize","config"::station.robot_config,"at"::(time)]); }
             prior["source"] <- "prior"; prior["issued"] <- 0.0;
             prior["busy"] <- [];
             // Installed aggregate capacity is public metadata, independent of live peers/outages.
@@ -506,9 +496,10 @@ global {
         sender.ranr_last_send <- at; sender.ranr_next_broadcast <- at+ranr_broadcast_period; sender.ranr_last_workload <- workload; sender.ranr_last_capacity <- capacity;
         sender.ranr_last_exposure <- count; sender.ranr_last_resolution <- length(sender.ranr_resolutions); sender.ranr_dirty <- false; sender.ranr_critical <- false;
         if heartbeat { ranr_periodic_broadcasts <- ranr_periodic_broadcasts+1; } else { ranr_event_broadcasts <- ranr_event_broadcasts+1; }
+        int bytes <- ranr_kernel_utf8_bytes(["payload"::to_json(packet)]);
         loop receiver over:ranr_stations where (each!=sender) {
             int entity <- sender.ranr_sid*100000+sender.ranr_sequence;
-            int bytes <- length(to_json(packet)); ranr_message_count <- ranr_message_count+1; ranr_message_bytes <- ranr_message_bytes+bytes;
+            ranr_message_count <- ranr_message_count+1; ranr_message_bytes <- ranr_message_bytes+bytes;
             bool partition <- at>=ranr_partition_begin and at<ranr_partition_end and sender.ranr_sid mod 2 != receiver.ranr_sid mod 2;
             if partition or ranr_uniform(401,entity,receiver.ranr_sid)<ranr_loss {
                 ranr_message_buffer <- ranr_message_buffer+sender.ranr_sid+","+receiver.ranr_sid+","+sender.ranr_sequence+","+at+",-1,"+bytes+","+(partition ? "partition" : "lost")+"\n";
@@ -746,7 +737,7 @@ global {
     }
     action ranr_finish {
         if charging_system_mode="mobile_robot" {
-            save (ranr_stations collect ["sid"::each.ranr_sid,"name"::each.name,"state"::each.robot_state]) to:ranr_output+"/robot_ledger.json" format:"json";
+            save (ranr_stations collect ["sid"::each.ranr_sid,"name"::each.name,"state"::ranr_kernel_robot(["action"::"export_telemetry","state"::each.robot_state])]) to:ranr_output+"/robot_ledger.json" format:"json";
         }
         do ranr_finish_intents(time/60.0);
         do ranr_before_finish;

@@ -4,7 +4,7 @@ from .native_dispatch import NativeDispatcher
 from .checkpoint_receipt_snapshot import seal_snapshot
 from dataclasses import asdict, replace
 from pathlib import Path
-import fcntl
+from ._compat import flock_exclusive_nb, flock_unlock
 import json
 import pickle
 import time
@@ -113,8 +113,8 @@ def train(config:RunConfig,folder:Path,budget_file:Path,*,resume=False,smoke=Fal
     dispatcher = NativeDispatcher(source=identity['source'], native_runner=native_runner,
         standing_authority=authority, before_launch=before_launch)
     folder.mkdir(parents=True,exist_ok=True)
-    with (folder/'.lock').open('a') as lock:
-        fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+    with (folder/'.lock').open('a+') as lock:
+        flock_exclusive_nb(lock)
         checkpoint=folder/'checkpoint.pkl'
         if checkpoint.exists():
             if not resume: raise ValueError('Existing training: use --resume')

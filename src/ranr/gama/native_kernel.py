@@ -6,7 +6,10 @@ from ranr.paths import ROOT, digest
 
 
 def registration():
-    """Retain the kernel identity of an explicitly source-bound development build."""
+    """Retain the kernel identity of an explicitly source-bound build (in-repo portable preferred)."""
+    portable_folder = ROOT / 'extensions/ranrkernel'
+    if (portable_folder / 'build.json').is_file() and (portable_folder / 'evstation.ranrkernel_1.0.0.jar').is_file():
+        return portable_registration()
     legacy = ROOT.parent / 'kernel/build.json'
     if legacy.is_file():
         inventory = json.loads(legacy.read_text(encoding='utf-8'))
@@ -71,30 +74,42 @@ def bind_private_bundle(info, kernel):
     # Isolated launches must not let p2 reconcile unrelated global dropins later.
     excluded = {"evstation.ranrkernel", "org.eclipse.equinox.p2.reconciler.dropins"}
     rows = [row for row in info.splitlines() if row.split(",", 1)[0] not in excluded]
-    return "\n".join(rows).rstrip() + "\nevstation.ranrkernel,1.0.0,file:" + str(kernel) + ",4,false\n"
+    kernel_uri = f"file:/{Path(kernel).resolve().as_posix()}" if os.name == "nt" else ("file:" + str(kernel))
+    return "\n".join(rows).rstrip() + "\nevstation.ranrkernel,1.0.0," + kernel_uri + ",4,false\n"
+
+
+def _default_gama_home():
+    if os.name == 'nt':
+        return 'C:/Program Files/Gama'
+    return '/opt/gama-platform'
 
 
 def build():
     """Compile the authoritative Java source in this checkout into its own bundle."""
     import subprocess
     from ranr.paths import write_json
-    installation = Path(os.environ.get('GAMA_HOME', '/opt/gama-platform')).resolve()
+    installation = Path(os.environ.get('GAMA_HOME', _default_gama_home())).resolve()
     folder = ROOT.parent / 'kernel'
     classes = folder / 'classes'
     classes.mkdir(parents=True, exist_ok=True)
     api = ROOT / 'scripts/java/RanrGamlAdditions.java'
     generated = folder / 'gaml/additions/ranrkernel/GamlAdditions.java'
     generated.parent.mkdir(parents=True, exist_ok=True)
-    generated.write_text(api.read_text().replace('class RanrGamlAdditions ', 'class GamlAdditions '))
-    subprocess.run([str(installation/'jdk/bin/javac'), '-proc:none', '-cp', str(installation/'plugins/*'),
+    generated.write_text(
+        api.read_text(encoding='utf-8').replace('class RanrGamlAdditions ', 'class GamlAdditions '),
+        encoding='utf-8',
+    )
+    javac_bin = installation / ('jdk/bin/javac.exe' if os.name == 'nt' else 'jdk/bin/javac')
+    jar_bin = installation / ('jdk/bin/jar.exe' if os.name == 'nt' else 'jdk/bin/jar')
+    subprocess.run([str(javac_bin), '-encoding', 'UTF-8', '-proc:none', '-cp', str(installation/'plugins/*'),
         '-d', str(classes), str(ROOT/'scripts/java/RanrKernel.java'), str(ROOT/'scripts/java/NativeRoadDriving.java'), str(ROOT/'scripts/java/NativeMobil.java'), str(ROOT/'scripts/java/VinfastInfrastructure.java'), str(generated)], check=True)
-    (classes/'plugin.xml').write_text('<plugin><extension point="gaml.extension"/></plugin>\n')
+    (classes/'plugin.xml').write_text('<plugin><extension point="gaml.extension"/></plugin>\n', encoding='utf-8')
     manifest = folder/'MANIFEST.MF'
     manifest.write_text('Manifest-Version: 1.0\nBundle-ManifestVersion: 2\n'
         'Bundle-SymbolicName: evstation.ranrkernel;singleton:=true\n'
-        'Bundle-Version: 1.0.0\nDynamicImport-Package: *\n\n')
+        'Bundle-Version: 1.0.0\nDynamicImport-Package: *\n\n', encoding='utf-8')
     jar = folder/'ranrkernel.jar'
-    subprocess.run([str(installation/'jdk/bin/jar'), 'cfm', str(jar), str(manifest), '-C', str(classes), '.'], check=True)
+    subprocess.run([str(jar_bin), 'cfm', str(jar), str(manifest), '-C', str(classes), '.'], check=True)
     files = [ROOT/'scripts/java/RanrKernel.java',api,ROOT/'scripts/java/NativeRoadDriving.java', ROOT/'scripts/java/NativeMobil.java', ROOT/'scripts/java/VinfastInfrastructure.java',
         ROOT/'scripts/java/GAMA_TRAFFIC_LICENSE.txt',ROOT/'scripts/java/GAMA_TRAFFIC_SOURCE.md',jar,manifest,classes/'plugin.xml']
     write_json(folder/'build.json', dict(kind='canonical_native_GAMA_operator_build',

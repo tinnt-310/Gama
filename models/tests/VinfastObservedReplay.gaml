@@ -17,7 +17,7 @@ global {
     do ranr_initialize_robots;
     // Registered adversarial fixture, separate from the installed station registry.
     robot_config["robots"] <- 1; robot_config["docks"] <- 1; robot_config["parking"] <- 2;
-    robot_state <- world.ranr_robot_engine(["action"::"initialize","config"::robot_config,"at"::0.0]);
+    robot_state <- ranr_kernel_robot(["action"::"initialize","config"::robot_config,"at"::0.0]);
    }
   }
   ranr_stations <- list(charging_station);

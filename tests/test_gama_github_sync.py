@@ -137,19 +137,32 @@ class GamaGitHubSyncEdgeCaseTests(unittest.TestCase):
 
     def test_2_incomplete_and_failed_datasets_rejected(self) -> None:
         cfg = self._make_cfg()
-        # Case A: missing completion.json + OOM in launch.log
+        # Case A: missing completion.json + real OutOfMemoryError in launch.log
         oom_dir = self.ds_root / "collect7d_fixed_station_800001_20261204_121016"
         _create_complete_dataset(oom_dir)
         (oom_dir / "completion.json").unlink()
-        (oom_dir / "launch.log").write_text("Runtime error: Memory is low (0 megabytes)\n", encoding="utf-8")
+        (oom_dir / "launch.log").write_text("java.lang.OutOfMemoryError: Java heap space\n", encoding="utf-8")
         old_ts = time.time() - 600
         os.utime(oom_dir / "launch.log", (old_ts, old_ts))
 
-        # Case B: claims status=complete in JSON, but simulated_minutes < expected horizon
+        # Case B: claims status=complete in JSON, but finished_min < expected horizon
         short_dir = self.ds_root / "collect7d_mobile_robot_800001_20261204_130000"
         _create_complete_dataset(short_dir, mode="mobile_robot")
-        (short_dir / "completion.json").write_text(json.dumps({"status": "complete", "simulated_minutes": 12.0}), encoding="utf-8")
+        (short_dir / "completion.json").write_text(json.dumps({"status": "complete", "finished_min": 12.0}), encoding="utf-8")
         os.utime(short_dir / "completion.json", (old_ts, old_ts))
+
+        # Case C: GAMA 1.9.3 known MemoryUtils display warning on a complete dataset with finished_min is exempt (per monitoring.py)
+        ok_warn_dir = self.ds_root / "collect7d_fixed_station_800001_20261204_131500"
+        _create_complete_dataset(ok_warn_dir)
+        (ok_warn_dir / "completion.json").write_text(json.dumps({"status": "complete", "finished_min": 35.0}), encoding="utf-8")
+        (ok_warn_dir / "launch.log").write_text(ggs.GAMA_KNOWN_MEMORY_WARNING + "\n", encoding="utf-8")
+        for fn in ("completion.json", "launch.log"):
+            os.utime(ok_warn_dir / fn, (old_ts, old_ts))
+        # Re-hash completion.json in manifest.json so artifact_hashes remain valid
+        m = json.loads((ok_warn_dir / "manifest.json").read_text(encoding="utf-8"))
+        m["artifact_hashes"]["completion.json"] = ggs.sha256_file(ok_warn_dir / "completion.json")
+        (ok_warn_dir / "manifest.json").write_text(json.dumps(m), encoding="utf-8")
+        os.utime(ok_warn_dir / "manifest.json", (old_ts, old_ts))
 
         results = ggs.discover_datasets(cfg, [])
         by_name = {r["run_name"]: r for r in results}
@@ -157,6 +170,14 @@ class GamaGitHubSyncEdgeCaseTests(unittest.TestCase):
         self.assertEqual(by_name[oom_dir.name]["status"], "failed")
         self.assertFalse(by_name[short_dir.name]["eligible"])
         self.assertIn("Incomplete horizon", " ".join(by_name[short_dir.name]["reasons"]))
+        self.assertTrue(by_name[ok_warn_dir.name]["eligible"])
+        self.assertEqual(by_name[ok_warn_dir.name]["known_memory_warning_count"], 1)
+
+        # Case D: strict mode (skip_contract_import=False) MUST require verification_receipt.json
+        strict_cfg = self._make_cfg(skip_contract_import=False)
+        strict_ev = ggs.evaluate_dataset_candidate(strict_cfg, ok_warn_dir, [])
+        self.assertFalse(strict_ev["eligible"])
+        self.assertIn("verification_receipt.json", " ".join(strict_ev["reasons"]))
 
     def test_3_already_uploaded_dataset_deduplicated(self) -> None:
         cfg = self._make_cfg()

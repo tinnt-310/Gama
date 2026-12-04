@@ -61,7 +61,7 @@ global {
       max_speed <- (mobility_nominal_speed #km / #h)*world.road_speed_factor(road(current_road));
       map<string,unknown> input <- [];
       input["vehicle"] <- self; input["seconds"] <- physical_dt; input["physical_begin_seconds"] <- time+step-left;
-      bool completed <- ranr_drive_for(input);
+      bool completed <- ranr_kernel_drive_for(input);
       ranr_lifetime_metres <- ranr_lifetime_metres+max(0.0,before-remaining_trip_metres());
       if final_target=nil { do unregister; }
      }

@@ -20,13 +20,13 @@ global {
    }
    if string(specification["charging_system_mode"])="mobile_robot" {
     map<string,unknown> config <- station["robot_config"];
-    map<string,unknown> state <- ranr_robot_engine(["action"::"initialize","config"::config]);
+    map<string,unknown> state <- ranr_kernel_robot(["action"::"initialize","config"::config]);
     list<map<string,unknown>> arrivals <- [];
     loop job over:jobs {
      map<string,unknown> copy_job <- ranr_record(job); copy_job["at"] <- float(job["at"])*60.0; copy_job["stop"] <- float(job["service_until"])*60.0;
      arrivals << copy_job;
     }
-    state <- ranr_robot_engine(["state"::state,"jobs"::arrivals,"until"::60000000.0]);
+    state <- ranr_kernel_robot(["state"::state,"jobs"::arrivals,"until"::60000000.0]);
     loop job over:list<map<string,unknown>>(state["jobs"]) {
      float end_at <- float(job["finish"])>=0.0 ? float(job["finish"]) : float(state["clock"]);
      float service_at <- float(job["start"])>=0.0 ? float(job["start"]) : end_at;

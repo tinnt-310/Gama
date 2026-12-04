@@ -6,7 +6,7 @@ Only start/resume executes work. A failed gate never starts its successors.
 from dataclasses import asdict, replace
 from pathlib import Path
 import argparse
-import fcntl
+from ._compat import flock_exclusive_nb, flock_unlock
 import json
 import os
 import shutil
@@ -270,8 +270,8 @@ def main():
         subprocess.run(['systemctl','--user','stop' if args.command=='stop' else 'start',reg['service']],check=True);return
     # One release may own the global calibration/freeze/model pointers at a time.
     OUTPUT.mkdir(parents=True,exist_ok=True)
-    with (OUTPUT/'.release.lock').open('a') as lock:
-        fcntl.flock(lock,fcntl.LOCK_EX|fcntl.LOCK_NB)
+    with (OUTPUT/'.release.lock').open('a+') as lock:
+        flock_exclusive_nb(lock)
         from .long_collection import collection_lock
         def interrupted(signum,frame):raise KeyboardInterrupt(f'Signal {signum}')
         signal.signal(signal.SIGTERM,interrupted)

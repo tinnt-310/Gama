@@ -17,7 +17,8 @@ if (-not (Test-Path $SyncScript)) {
     throw "Sync engine script not found: $SyncScript"
 }
 
-$PythonExe = (Get-Command python -ErrorAction Stop).Source
+$VenvPy = Join-Path $ProjectDir '.venv\Scripts\python.exe'
+$PythonExe = if (Test-Path $VenvPy) { $VenvPy } else { (Get-Command python -ErrorAction Stop).Source }
 $BinDir = Join-Path $env:LOCALAPPDATA 'GamaSync\bin'
 New-Item -ItemType Directory -Path $BinDir -Force | Out-Null
 

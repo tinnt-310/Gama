@@ -6,7 +6,7 @@ The deliberately small fixture and optimizer budget are engineering inputs only.
 from dataclasses import asdict, replace
 from pathlib import Path
 import argparse
-import fcntl
+from ._compat import flock_exclusive_nb, flock_unlock
 import hashlib
 import json
 import os
@@ -78,8 +78,8 @@ def worker(resume):
     if reg != registration():
         raise ValueError('Rehearsal source/config identity changed')
     path = FOLDER/'checkpoint.pkl'
-    with (FOLDER/'.lock').open('a') as lock:
-        fcntl.flock(lock, fcntl.LOCK_EX|fcntl.LOCK_NB)
+    with (FOLDER/'.lock').open('a+') as lock:
+        flock_exclusive_nb(lock)
         if path.exists():
             if not resume:
                 raise ValueError('Existing rehearsal checkpoint requires resume')
@@ -176,8 +176,8 @@ def execute():
     # The rehearsal may not overlap the official controller or legacy workers.
     locks = []
     for path in (ROOT.parent.parent/'.end_to_end.lock', ROOT.parent.parent/'release/.worker.lock'):
-        stream = path.open('a')
-        fcntl.flock(stream, fcntl.LOCK_EX|fcntl.LOCK_NB)
+        stream = path.open('a+')
+        flock_exclusive_nb(stream)
         locks.append(stream)
     reg = registration()
     setting = FOLDER/'registration.json'
@@ -209,9 +209,9 @@ def execute():
         assert slot['generation']==0 and slot['evaluations']==0 and slot['pending'] is not None
         sealed = reference(FOLDER/'native'/METHODS[0]/'candidates/0/manifest.json')
         pending, rng = fingerprint(slot['pending']), fingerprint(slot['rng'])
-        with (FOLDER/'.lock').open() as test:
+        with (FOLDER/'.lock').open('a+') as test:
             try:
-                fcntl.flock(test,fcntl.LOCK_EX|fcntl.LOCK_NB)
+                flock_exclusive_nb(test)
             except BlockingIOError:
                 pass
             else:

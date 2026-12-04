@@ -23,9 +23,10 @@ global {
    loop ev over:station.waiting_queue { jobs << ["at"::0.0,"energy"::max(0.0,ev.requested_energy-ev.delivered_energy),"max_kw"::ev.ranr_max_kw,"soc"::ev.battery_level]; }
    // Direct native operator observes the original forecast without mutating
    // production pressure or queue-call/profiling counters.
-   int saved_q <- ranr_queue_calls;
-   map<string,unknown> forecast <- ranr_service_schedule(station.ranr_physical_powers(),jobs,station.ranr_aggregate_limit(),1e6);
-   ranr_queue_calls <- saved_q;
+   map<string,unknown> forecast <- ranr_kernel_schedule(["step"::step,"efficiency"::charge_efficiency,
+    "capacity"::60.0,"powers"::station.ranr_physical_powers(),"jobs"::jobs,
+    "aggregate"::station.ranr_aggregate_limit(),"until"::1e6,
+    "taper_soc"::ranr_taper_soc,"taper_factors"::ranr_taper_factors]);
    forecast_duration <- float(forecast["duration"]);
    float effective <- (queued+active)*60.0/forecast_duration;
    p <- queued/(queued+6.0*effective);

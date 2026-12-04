@@ -6,6 +6,8 @@ import java.util.*;
  * No GAMA, I/O, wall clock, global mutable state or random draws in the service engine.
  */
 public final class VinfastInfrastructure {
+    static final List<String> TELEMETRY_TOTALS=List.of("movement_kwh","movement_m","ev_kwh","transfer_loss_kwh","grid_kwh","dock_loss_kwh",
+        "travel_seconds","service_seconds","recharge_seconds","dock_wait_seconds","other_seconds");
     static double n(Map<?,?> m,String k,double d){Object v=m.get(k);if(v==null)return d;if(!(v instanceof Number))throw new IllegalArgumentException("Numeric field "+k+" received "+v+" ("+v.getClass().getSimpleName()+")");return ((Number)v).doubleValue();}
     static String text(Map<?,?> m,String k,String d){return m.containsKey(k)?String.valueOf(m.get(k)):d;}
     @SuppressWarnings("unchecked") static Map<String,Object> m(Object v){return (Map<String,Object>)v;}
@@ -14,6 +16,38 @@ public final class VinfastInfrastructure {
     static Object copy(Object v){if(v instanceof Map){Map<String,Object> r=new LinkedHashMap<>();((Map<?,?>)v).forEach((k,x)->r.put(String.valueOf(k),copy(x)));return r;}if(v instanceof List){List<Object> r=new ArrayList<>();for(Object x:(List<?>)v)r.add(copy(x));return r;}return v;}
     static double boundary(double now,double duration){double at=now+duration;return at-now<duration?Math.nextUp(at):at;}
     static void require(boolean condition,String reason){if(!condition)throw new IllegalArgumentException(reason);}
+
+    /** Station telemetry is a reduction of the authoritative per-robot ledgers.
+     * Independently accumulating the same increments at station and robot level
+     * drifts with their different addition orders over long physical episodes.
+     * These totals never drive event ordering, SOC, dispatch, power or RNG.
+     */
+    static void synchronizeTelemetry(Map<String,Object> state){
+        for(String key:TELEMETRY_TOTALS){
+            double sum=0.0,correction=0.0;
+            for(Map<String,Object> robot:rows(state.get("robots"))){
+                double value=n(robot,key,0.0);require(Double.isFinite(value),"nonfinite robot telemetry "+key);
+                double adjusted=value-correction,next=sum+adjusted;
+                correction=(next-sum)-adjusted;sum=next;
+            }
+            state.put(key,sum);
+        }
+    }
+    static Map<String,Object> exactTelemetry(Map<?,?> input){
+        Map<String,Object> state=m(copy(input.get("state")));
+        synchronizeTelemetry(state);
+        state.put("telemetry_encoding","binary64-hex-v1");
+        Map<String,Object> exact=new LinkedHashMap<>();
+        for(String key:TELEMETRY_TOTALS)exact.put(key,Double.toHexString(n(state,key,0.0)));
+        state.put("telemetry_binary64",exact);
+        for(Map<String,Object> robot:rows(state.get("robots"))){
+            Map<String,Object> fields=new LinkedHashMap<>();
+            for(String key:TELEMETRY_TOTALS)fields.put(key,Double.toHexString(n(robot,key,0.0)));
+            fields.put("energy",Double.toHexString(n(robot,"energy",0.0)));
+            robot.put("telemetry_binary64",fields);
+        }
+        return state;
+    }
 
     public static Map<String,Object> fleet(Map<?,?> input){
         Map<String,Object> cfg=m(input.get("config"));List<Map<String,Object>> profiles=rows(cfg.get("profiles"));
@@ -154,29 +188,26 @@ public final class VinfastInfrastructure {
                 for(Map<String,Object> r:robots){String st=state(r);
                     double observed=Math.max(0,Math.min(next,n(c,"metric_until_seconds",1e100))-Math.max(clock,n(c,"metric_from_seconds",0)));
                     String metric=st.equals("CHARGING_EV")?"service_seconds":(st.equals("RECHARGING")?"recharge_seconds":(st.equals("WAITING_FOR_DOCK")?"dock_wait_seconds":(st.startsWith("MOVING")?"travel_seconds":"other_seconds")));
-                    s.put(metric,n(s,metric,0)+observed);
                     r.put(metric,n(r,metric,0)+observed);r.put("lifetime_"+metric,n(r,"lifetime_"+metric,0)+dt);
                     if(st.equals("MOVING_TO_EV")||st.equals("MOVING_TO_DOCK")){
                         double remaining=n(r,"remaining_distance",0),d=Math.min(remaining,cfg("speed_mps")*dt),left=d;
                         double x=n(r,"x",0),y=n(r,"y",0),tx=n(r,"tx",0),ty=n(r,"ty",0),dx=Math.min(Math.abs(tx-x),left);x+=Math.signum(tx-x)*dx;left-=dx;y+=Math.signum(ty-y)*left;
                         r.put("x",x);r.put("y",y);r.put("remaining_distance",Math.max(0,remaining-d));r.put("energy",n(r,"energy",0)-d*cfg("movement_kwh_per_m"));
-                        s.put("movement_kwh",n(s,"movement_kwh",0)+d*cfg("movement_kwh_per_m"));s.put("movement_m",n(s,"movement_m",0)+d);
                         r.put("movement_m",n(r,"movement_m",0)+d);r.put("movement_kwh",n(r,"movement_kwh",0)+d*cfg("movement_kwh_per_m"));
                     }else if(st.equals("CHARGING_EV")){
                         Map<String,Object> j=job(r);double e=Math.min(n(j,"remaining",0),cfg("transfer_efficiency")*evPower(r)*dt/3600),out=e/cfg("transfer_efficiency");
                         j.put("remaining",Math.max(0,n(j,"remaining",0)-e));j.put("delivered",n(j,"delivered",0)+e);r.put("energy",n(r,"energy",0)-out);
-                        s.put("ev_kwh",n(s,"ev_kwh",0)+e);s.put("transfer_loss_kwh",n(s,"transfer_loss_kwh",0)+out-e);
                         r.put("ev_kwh",n(r,"ev_kwh",0)+e);r.put("transfer_loss_kwh",n(r,"transfer_loss_kwh",0)+out-e);
                     }else if(st.equals("RECHARGING")){
                         double grid=Math.min(gridRate(r,charging)*dt/3600,(cfg("capacity_kwh")*cfg("recharge_target_soc")-n(r,"energy",0))/cfg("dock_efficiency")),stored=cfg("dock_efficiency")*grid;
                         r.put("energy",Math.min(cfg("capacity_kwh")*cfg("recharge_target_soc"),n(r,"energy",0)+stored));
-                        s.put("grid_kwh",n(s,"grid_kwh",0)+grid);s.put("dock_loss_kwh",n(s,"dock_loss_kwh",0)+grid-stored);
                         r.put("grid_kwh",n(r,"grid_kwh",0)+grid);r.put("dock_loss_kwh",n(r,"dock_loss_kwh",0)+grid-stored);
                     }
                     require(n(r,"energy",0)>=-1e-8&&n(r,"energy",0)<=cfg("capacity_kwh")+1e-8,"robot battery bounds");
                 }
                 clock=next;s.put("clock",clock);
             }
+            synchronizeTelemetry(s);
         }
     }
     static Map<String,Object> initialize(Map<?,?> input){
@@ -191,6 +222,7 @@ public final class VinfastInfrastructure {
     }
     public static Map<String,Object> robot(Map<?,?> input){
         String action=text(input,"action","advance");if(action.equals("initialize"))return initialize(input);
+        if(action.equals("export_telemetry"))return exactTelemetry(input);
         if(action.equals("shadow")){
             Map<String,Object> state=m(copy(input.get("state")));Engine engine=new Engine(state);
             if(input.containsKey("resolutions"))for(Map<String,Object> resolution:rows(input.get("resolutions")))if(text(resolution,"status","").equals("cancelled")){

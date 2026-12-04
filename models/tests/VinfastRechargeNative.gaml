@@ -12,7 +12,7 @@ global {
    name <- "cs_1"; ranr_sid <- 0; closest_intersection <- intersection[0]; location <- intersection[0].location;
    do ranr_initialize_robots;
    robot_config["initial_soc"] <- 0.1;
-   robot_state <- world.ranr_robot_engine(["action"::"initialize","config"::robot_config]);
+   robot_state <- ranr_kernel_robot(["action"::"initialize","config"::robot_config]);
   }
   create private_ev number:1 {
    mobility_id <- 10000; location <- intersection[0].location; current_station <- charging_station[0];

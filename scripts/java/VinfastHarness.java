@@ -15,6 +15,8 @@ public final class VinfastHarness {
    else if(p[0].equals("I"))state=VinfastInfrastructure.robot(VinfastInfrastructure.record("action","initialize","config",config));
    else if(p[0].equals("J")){Map<String,Object> j=VinfastInfrastructure.record("id",p[1],"at",Double.valueOf(p[2]),"energy",Double.valueOf(p[3]),"max_kw",Double.valueOf(p[4]),"stop",Double.valueOf(p[5]),"capacity",p.length>6?Double.valueOf(p[6]):100.0);state=VinfastInfrastructure.robot(VinfastInfrastructure.record("state",state,"jobs",List.of(j),"until",state.get("clock")));}
    else if(p[0].equals("A"))state=VinfastInfrastructure.robot(VinfastInfrastructure.record("state",state,"until",Double.valueOf(p[1])));
+   else if(p[0].equals("T")){VinfastInfrastructure.Engine engine=new VinfastInfrastructure.Engine(state);double begin=engine.clock,dt=Double.parseDouble(p[2]);for(int i=1;i<=Integer.parseInt(p[1]);i++)engine.advance(begin+i*dt);}
+   else if(p[0].equals("E"))System.out.println(json(VinfastInfrastructure.robot(VinfastInfrastructure.record("action","export_telemetry","state",state))));
    else if(p[0].equals("O"))state=VinfastInfrastructure.robot(VinfastInfrastructure.record("state",state,"service_factor",Double.valueOf(p[1]),"grid_factor",Double.valueOf(p[2]),"until",state.get("clock")));
    else if(p[0].equals("S"))System.out.println(json(state));
    else if(p[0].equals("B"))System.out.println(json(VinfastInfrastructure.robot(VinfastInfrastructure.record("action","shadow","state",state,"jobs",List.of()))));

@@ -154,7 +154,7 @@ def verify_fixed_step_physics(config, native=None, energy=None, *, compatibility
         if 'RANR_ATTEMPT_ENERGY_PASS' not in row.get('console', ''):
             raise ValueError('Selected-step native energy fixture did not emit PASS')
         ledgers = row.get('raw_energy_ledgers', [])
-        names = [ref['path'].rsplit('/', 1)[-1] for ref in ledgers]
+        names = [Path(ref['path']).name for ref in ledgers]
         if names != ['charging_intents.json', 'request_attempts.json', 'outcomes.json', 'intent_outcomes.json']:
             raise ValueError('Selected-step energy fixture lacks its four raw ledgers')
         validate_charging_ledger(*[_load(ref) for ref in ledgers])

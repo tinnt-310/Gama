@@ -2,7 +2,22 @@
 from contextlib import contextmanager,ExitStack
 from dataclasses import asdict
 from pathlib import Path
-import argparse,fcntl,hashlib,json,os,signal,subprocess,sys,time,traceback
+import argparse,hashlib,json,os,signal,subprocess,sys,time,traceback
+from ._compat import flock_exclusive_nb, flock_unlock, kill_process_tree, subprocess_session_kwargs
+if os.name != 'nt':
+    import fcntl
+else:
+    class _FcntlCompat:
+        LOCK_EX = 2
+        LOCK_NB = 4
+        LOCK_UN = 8
+        @staticmethod
+        def flock(stream, op):
+            if op & 8:
+                flock_unlock(stream)
+            else:
+                flock_exclusive_nb(stream)
+    fcntl = _FcntlCompat()
 from ranr.paths import ROOT as SOURCE,digest,write_json
 from .headless import OUTPUT,RunConfig,provenance,native_progress,METHODS
 from .evidence import reference,verify_reference,read_evidence,verify_native

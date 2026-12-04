@@ -63,6 +63,8 @@ def tail(path: Path, limit: int = 32768) -> str:
 
 
 def process_group(pgid: int) -> list[dict]:
+    if os.name == "nt":
+        return [dict(pid=int(pgid), ppid=os.getpid(), cpu_percent=0.0, rss_kib=0, state="R", elapsed_seconds=0, command="windows-process")]
     result = subprocess.run(
         ["ps", "-eo", "pid=,ppid=,pgid=,pcpu=,rss=,stat=,etimes=,args="],
         text=True, capture_output=True, timeout=10, check=True,
@@ -83,10 +85,12 @@ def diagnose(folder: Path, pgid: int, reason: str) -> Path:
     processes = process_group(pgid)
     write_json(target / "processes.json", {"reason": reason, "at": time.time(),
                                           "pgid": pgid, "processes": processes})
-    (target / "meminfo.txt").write_text(Path("/proc/meminfo").read_text())
+    meminfo = Path("/proc/meminfo")
+    (target / "meminfo.txt").write_text(meminfo.read_text() if meminfo.is_file() else "windows-host\n")
     for p in [folder / "launch.log", *(folder / "headless").glob("console*.txt")]:
         (target / p.name).write_text(tail(p))
-    installation = Path(os.environ.get("GAMA_HOME", "/opt/gama-platform"))
+    default_home = "C:/Program Files/Gama" if os.name == "nt" else "/opt/gama-platform"
+    installation = Path(os.environ.get("GAMA_HOME", default_home))
     for row in processes:
         if row["command"].startswith(str(installation / "jdk/bin/java") + " "):
             try:

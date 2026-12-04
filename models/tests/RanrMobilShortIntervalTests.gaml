@@ -16,11 +16,11 @@ global {
    float physical <- 0.0;
    loop interval_seconds over:[0.0,0.25,0.5,0.25,0.0] {
     float previous_x <- location.x;
-    map<string,unknown> before <- world.ranr_clock_state(self);
+    map<string,unknown> before <- ranr_kernel_clock_state(self);
     map<string,unknown> input <- []; input["vehicle"] <- self; input["seconds"] <- interval_seconds; input["physical_begin_seconds"] <- physical;
-    bool completed <- ranr_drive_for(input);physical <- physical+interval_seconds;
+    bool completed <- ranr_kernel_drive_for(input);physical <- physical+interval_seconds;
     if interval_seconds=0.0 {
-     map<string,unknown> after <- world.ranr_clock_state(self);
+     map<string,unknown> after <- ranr_kernel_clock_state(self);
      assert location.x=previous_x; assert after["rng_usage"]=before["rng_usage"];
     }
     write "SHORT_STAGE_INTERVAL "+interval_seconds+" "+physical+" "+time_since_lane_change;
@@ -32,17 +32,17 @@ global {
    // not an artificial constant-speed trajectory.
    assert location.x>0.0 and location.x<=4.0+1e-7;
    write "SHORT_STAGE_MOVED "+location.x;
-   map<string,unknown> saved <- world.ranr_clock_state(self);
+   map<string,unknown> saved <- ranr_kernel_clock_state(self);
    save saved to:fixture_output+".clock.json" format:"json";
    map<string,unknown> loaded <- json_file(fixture_output+".clock.json").contents;
    ranr_last_lane_change_physical_seconds <- float(loaded["last_change"]);
    ranr_lane_clock_observed_seconds <- float(loaded["last_clock"]);
    ranr_physical_lane_changes <- int(loaded["lane_changes"]);
    map<string,unknown> zero <- [];zero["vehicle"] <- self;zero["seconds"] <- 0.0;zero["physical_begin_seconds"] <- 1.0;
-   bool completed <- ranr_drive_for(zero);assert time_since_lane_change=1.0;
+   bool completed <- ranr_kernel_drive_for(zero);assert time_since_lane_change=1.0;
    write "SHORT_STAGE_RESTORED";
    bool caught <- false;
-   try { zero["physical_begin_seconds"] <- 0.5; completed <- ranr_drive_for(zero); } catch {caught <- true;}
+   try { zero["physical_begin_seconds"] <- 0.5; completed <- ranr_kernel_drive_for(zero); } catch {caught <- true;}
    write "SHORT_STAGE_REJECTED "+caught;
    assert caught;assert time_since_lane_change=1.0;
    save ["physical_seconds"::physical,"metres"::location.x,"since_lc"::time_since_lane_change,

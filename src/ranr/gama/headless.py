@@ -273,7 +273,8 @@ def validate_calibration_binding(config):
 
 
 def provenance() -> dict[str, Any]:
-    installation = Path(os.environ.get("GAMA_HOME", "/opt/gama-platform"))
+    default_home = "C:/Program Files/Gama" if os.name == "nt" else "/opt/gama-platform"
+    installation = Path(os.environ.get("GAMA_HOME", default_home))
     from .native_kernel import registration as kernel_registration
     return {
         "native_kernel": kernel_registration(),
@@ -406,24 +407,31 @@ def _launch(
     arguments: list[str], log: Path, timeout: float | None, environment: dict[str, str]
 ) -> None:
     from .monitoring import check_training_cancelled
+    from ._compat import kill_process_tree, subprocess_session_kwargs, write_windows_resource_measurement
+
     check_training_cancelled()
-    with log.open("w") as stream:
+    res_file = log.with_suffix(".resources.json")
+    if os.name == "nt":
+        cmd = [sys.executable, str(ROOT / "scripts/gama.py"), *arguments]
+    else:
+        cmd = [
+            "/usr/bin/time",
+            "-f",
+            '{"user_seconds":%U,"system_seconds":%S,"max_rss_kib":%M}',
+            "-o",
+            str(res_file),
+            sys.executable,
+            str(ROOT / "scripts/gama.py"),
+            *arguments,
+        ]
+    with log.open("w", encoding="utf-8") as stream:
         process = subprocess.Popen(
-            [
-                "/usr/bin/time",
-                "-f",
-                '{"user_seconds":%U,"system_seconds":%S,"max_rss_kib":%M}',
-                "-o",
-                str(log.with_suffix(".resources.json")),
-                sys.executable,
-                str(ROOT / "scripts/gama.py"),
-                *arguments,
-            ],
+            cmd,
             cwd=ROOT,
             env=environment,
             stdout=stream,
             stderr=subprocess.STDOUT,
-            start_new_session=True,
+            **subprocess_session_kwargs(),
         )
         try:
             from .training_time import owner_token
@@ -434,18 +442,36 @@ def _launch(
             from .monitoring import wait_for_gama
 
             code = wait_for_gama(process, log, timeout, environment)
+            if os.name == "nt":
+                m = write_windows_resource_measurement(process, res_file)
+                write_json(res_file, {
+                    "user_seconds": m["cpu_user_seconds"],
+                    "system_seconds": m["cpu_system_seconds"],
+                    "max_rss_kib": m["max_rss_kib"],
+                })
         except (subprocess.TimeoutExpired, BaseException):
             import signal
 
-            try:
-                os.killpg(process.pid, signal.SIGTERM)
-            except ProcessLookupError:
-                pass
-            try:
-                process.wait(timeout=10)
-            except subprocess.TimeoutExpired:
-                os.killpg(process.pid, signal.SIGKILL)
-                process.wait()
+            if os.name == "nt":
+                try:
+                    process.terminate()
+                except OSError:
+                    pass
+                try:
+                    process.wait(timeout=10)
+                except subprocess.TimeoutExpired:
+                    kill_process_tree(process.pid)
+                    process.wait()
+            else:
+                try:
+                    os.killpg(process.pid, signal.SIGTERM)
+                except ProcessLookupError:
+                    pass
+                try:
+                    process.wait(timeout=10)
+                except subprocess.TimeoutExpired:
+                    os.killpg(process.pid, signal.SIGKILL)
+                    process.wait()
             raise
     if code:
         raise RuntimeError(f"GAMA launcher exited {code}: {log}")

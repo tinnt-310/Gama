@@ -2,6 +2,7 @@
 """Run GAMA fixtures, checking console assertions (launcher exit code alone is insufficient)."""
 import argparse
 import csv
+import os
 from pathlib import Path
 import subprocess
 import sys
@@ -41,12 +42,18 @@ def run_model(model, experiment, steps, marker=None, parameters=None, seed=42, r
 
         resources = []
         def launch(args):
+            from ._compat import write_windows_resource_measurement
             measurement = base / f"resources_{len(resources)}.json"
             started = time.perf_counter()
-            command = ["/usr/bin/time", "-q", "-f", '{"cpu_user_seconds":%U,"cpu_system_seconds":%S,"max_rss_kib":%M}', "-o", str(measurement), sys.executable, str(ROOT / "scripts/gama.py"), *map(str, args)]
+            if os.name == "nt":
+                command = [sys.executable, str(ROOT / "scripts/gama.py"), *map(str, args)]
+            else:
+                command = ["/usr/bin/time", "-q", "-f", '{"cpu_user_seconds":%U,"cpu_system_seconds":%S,"max_rss_kib":%M}', "-o", str(measurement), sys.executable, str(ROOT / "scripts/gama.py"), *map(str, args)]
             wall_started=time.time()
             process=subprocess.Popen(command,cwd=ROOT,text=True,stdout=subprocess.PIPE,stderr=subprocess.STDOUT)
             stdout=process.communicate()[0]
+            if os.name == "nt":
+                write_windows_resource_measurement(process, measurement)
             result=subprocess.CompletedProcess(command,process.returncode,stdout)
             resources.append({**json.loads(measurement.read_text().splitlines()[-1]), "wall_seconds":time.perf_counter()-started,"phase":"xml" if args[0]=="-xml" else "simulation","pid":process.pid,"exit_code":process.returncode,"started_at":wall_started,"finished_at":time.time(),"command":command})
             if result.returncode:
