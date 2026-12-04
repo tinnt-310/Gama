@@ -554,15 +554,18 @@ def detect_active_simulation_in_tree(project_dir: Path, live_procs: list[dict[st
     """Return live simulation processes actively referencing project_dir's source tree."""
     norm_proj = str(project_dir.resolve()).lower().replace("\\", "/")
     hits: list[dict[str, Any]] = []
-    my_pid = os.getpid()
+    ignore_pids = {os.getpid(), os.getppid()}
     for proc in live_procs:
-        if proc["pid"] == my_pid:
+        if proc["pid"] in ignore_pids:
             continue
         cmd = (proc.get("cmdline") or "").lower().replace("\\", "/")
         if not cmd:
             continue
+        # Never treat the sync engine itself (including uv python trampoline) as a running GAMA simulation
+        if "gama_github_sync.py" in cmd:
+            continue
         # Match actual simulation/gama/headless invocations pointing inside project_dir (not separate worktrees like Gama_native_work)
-        is_sim = any(k in cmd for k in ("gama", "main.gaml", "collect", "headless", "ranrkernel"))
+        is_sim = any(k in cmd for k in ("main.gaml", "headless", "ranrkernel", "gama-headless", "collect_7d", "ranr.gama", "gama.jar"))
         if not is_sim:
             continue
         # Ensure exact boundary so D:/DATA/code/Gama does not falsely match D:/DATA/code/Gama_native_work
