@@ -9,10 +9,15 @@ import pytest
 from ranr.paths import ROOT
 from ranr.gama.infrastructure import FLEET, allocation, station_config, validate_registry, validate_robot_state
 
+import os
+
 @pytest.fixture(scope='module')
 def bridge(tmp_path_factory):
     classes=tmp_path_factory.mktemp('vinfast_java')
-    subprocess.run(['/opt/gama-platform/jdk/bin/javac','-d',str(classes),
+    gama_home=Path(os.environ.get('GAMA_HOME', 'C:/Program Files/Gama' if os.name == 'nt' else '/opt/gama-platform'))
+    javac=str(gama_home/('jdk/bin/javac.exe' if os.name == 'nt' else 'jdk/bin/javac'))
+    java=str(gama_home/('jdk/bin/java.exe' if os.name == 'nt' else 'jdk/bin/java'))
+    subprocess.run([javac,'-encoding','UTF-8','-d',str(classes),
                     str(ROOT/'scripts/java/VinfastInfrastructure.java'),str(ROOT/'scripts/java/VinfastHarness.java')],check=True,capture_output=True)
     def run(commands, config=None, fleet=False):
         prefix=[]
@@ -20,7 +25,7 @@ def bridge(tmp_path_factory):
             prefix=['C,'+k+','+str(v) for k,v in config.items()]
         if fleet:
             prefix=['P,'+','.join(str(p[k]) for k in ('key','name','battery_capacity_kwh','consumption_kwh_km','max_kw','private_count','taxi_count')) for p in FLEET['profiles']]
-        result=subprocess.run(['/opt/gama-platform/jdk/bin/java','-cp',str(classes),'evstation.ranrkernel.VinfastHarness'],input='\n'.join(prefix+commands)+'\n',text=True,capture_output=True)
+        result=subprocess.run([java,'-cp',str(classes),'evstation.ranrkernel.VinfastHarness'],input='\n'.join(prefix+commands)+'\n',text=True,capture_output=True)
         if result.returncode:
             raise RuntimeError(result.stderr)
         return [json.loads(line) for line in result.stdout.splitlines()]

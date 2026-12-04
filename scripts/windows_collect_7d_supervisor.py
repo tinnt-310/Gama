@@ -1,13 +1,15 @@
 #!/usr/bin/env python3
 """Persistent, self-contained 7-day Collect Training Data Supervisor for Windows.
 
-Runs independently of Antigravity via Windows Task Scheduler (\\GamaCollect7D) with:
+Runs independently of Antigravity via Windows Task Scheduler (\\GamaCollect7D) using
+the EXACT canonical session entrypoint (scripts/run_session.py --kind collection)
+matching Linux campaign.py:
   - In-repo portable Native Java Kernel (extensions/ranrkernel/evstation.ranrkernel_1.0.0.jar)
   - OSGi-isolated launcher (src/ranr/gama/launcher.py)
   - Official 7-day Collect protocol (configs/gama/calibration_7day.json: 360/10080/360 = 10800 min)
-  - Sequential execution: fixed_station -> strict verify/seal -> publish -> mobile_robot -> verify/seal -> publish
-  - Continuous state files: MISSION_STATE.json, PROGRESS.json, HEALTH.json, ERRORS.json, VALIDATION.json
-  - Bounded retry & non-fatal classification of GAMA 1.9.3 known MemoryUtils display warning
+  - Official session_prepare -> session_configure -> session_complete -> verification_receipt.json
+  - Sequential execution: fixed_station -> verify/seal -> publish -> mobile_robot -> verify/seal -> publish
+  - Continuous state files: MISSION_STATE.json, PROGRESS.json, HEALTH.json, ERRORS.json
 """
 from __future__ import annotations
 
@@ -16,7 +18,6 @@ import ctypes
 from ctypes import wintypes
 from dataclasses import asdict, replace
 import datetime as dt
-import hashlib
 import json
 import os
 from pathlib import Path
@@ -25,7 +26,6 @@ import subprocess
 import sys
 import time
 from typing import Any
-import xml.etree.ElementTree as ET
 
 if os.name == "nt":
     import msvcrt
@@ -38,6 +38,7 @@ if str(SRC) not in sys.path:
 MISSION_DIR = ROOT / "outputs" / "gama_ranr" / "mission_windows"
 COLLECT_ROOT = ROOT / "outputs" / "gama_ranr" / "collection_7d"
 CALIBRATION_7D_CONFIG = ROOT / "configs" / "gama" / "calibration_7day.json"
+RUN_SESSION_SCRIPT = ROOT / "scripts" / "run_session.py"
 SYNC_SCRIPT = ROOT / "scripts" / "gama_github_sync.py"
 MAX_ATTEMPTS_PER_MODE = 2
 POLL_INTERVAL_SECONDS = 30.0
@@ -57,14 +58,6 @@ def atomic_write_json(path: Path, payload: dict[str, Any]) -> None:
     tmp = path.with_suffix(path.suffix + ".tmp")
     tmp.write_text(json.dumps(payload, indent=2, ensure_ascii=False), encoding="utf-8")
     tmp.replace(path)
-
-
-def sha256_file(path: Path) -> str:
-    h = hashlib.sha256()
-    with path.open("rb") as fh:
-        for chunk in iter(lambda: fh.read(1024 * 1024), b""):
-            h.update(chunk)
-    return h.hexdigest()
 
 
 class SingleInstanceLock:
@@ -109,7 +102,6 @@ class SingleInstanceLock:
 
 
 def query_process_stats(pid: int) -> dict[str, Any]:
-    """Read live CPU seconds and RAM working set MB for a child process on Windows."""
     if os.name != "nt" or pid <= 0:
         return {}
     try:
@@ -160,18 +152,24 @@ def log_line(msg: str) -> None:
     print(line, end="", flush=True)
 
 
+def _find_latest_progress(session_root: Path) -> tuple[Path | None, dict[str, Any]]:
+    matches = sorted(session_root.rglob("native_progress.json"), key=lambda p: p.stat().st_mtime, reverse=True)
+    if not matches:
+        return None, {}
+    try:
+        return matches[0].parent, json.loads(matches[0].read_text(encoding="utf-8"))
+    except Exception:
+        return matches[0].parent, {}
+
+
 def run_single_mode(
     mode: str,
     *,
     seed: int,
     heap_mib: int,
-    mission_state: dict[str, Any],
     errors_log: list[dict[str, Any]],
 ) -> dict[str, Any]:
-    from ranr.gama.headless import RunConfig, provenance
-    from ranr.gama.monitoring import classify_console
-    from ranr.gama.native_kernel import registration as kernel_reg
-    from ranr.gama.session import complete as session_complete, prepare as session_prepare
+    from ranr.gama.headless import RunConfig
 
     base_cfg = RunConfig.load(CALIBRATION_7D_CONFIG)
     cfg = replace(
@@ -179,6 +177,7 @@ def run_single_mode(
         charging_system_mode=mode,
         seed=seed,
         recommendation_method="Shortest Path",
+        collection_policy="shortest_path",
         development=False,
         calibrating=True,
         render=False,
@@ -187,105 +186,46 @@ def run_single_mode(
     total_minutes = int(cfg.warmup_minutes + cfg.measure_minutes + cfg.deadline_minutes)
 
     ts = dt.datetime.now().strftime("%Y%m%d_%H%M%S")
-    run_id = f"collect7d_{mode}_{seed}_{ts}"
-    run_dir = COLLECT_ROOT / mode / run_id
-    run_dir.mkdir(parents=True, exist_ok=True)
+    session_root = COLLECT_ROOT / mode / f"session_7d_{mode}_{seed}_{ts}"
+    cfg_file = MISSION_DIR / f"config_7d_{mode}_{seed}_{ts}.json"
+    atomic_write_json(cfg_file, asdict(cfg))
 
-    # Save session_request.json compatible with official session.prepare/complete
-    k_info = kernel_reg()
-    src_prov = provenance()
-    req_payload = {
-        "schema": 1,
-        "experiment_kind": "collection",
-        "run_id": run_id,
-        "config": asdict(cfg),
-        "native_kernel": k_info,
-        "source": src_prov,
-    }
-    atomic_write_json(run_dir / "session_request.json", req_payload)
+    venv_py = ROOT / ".venv" / "Scripts" / "python.exe"
+    py_exe = str(venv_py if venv_py.is_file() else Path(sys.executable))
 
-    # Build headless XML plan via OSGi-isolated scripts/gama.py
-    xml_path = run_dir / "plan.xml"
-    headless_out = run_dir / "headless_out"
     env = os.environ.copy()
     venv_scripts = str(ROOT / ".venv" / "Scripts")
     env["PATH"] = venv_scripts + os.pathsep + env.get("PATH", "")
     env["PYTHONPATH"] = str(SRC)
     env["RANR_WORKSPACE"] = str(ROOT)
+    env["PYTHONDONTWRITEBYTECODE"] = "1"
+    env["PYTHONUTF8"] = "1"
     env["RANR_JAVA_HEAP_MIB"] = str(heap_mib)
     env["RANR_JAVA_INITIAL_HEAP_MIB"] = "512"
     env["RANR_JAVA_GC"] = "g1"
     env["GAMA_HOME"] = env.get("GAMA_HOME", r"C:\Program Files\Gama")
 
     creationflags = subprocess.CREATE_NO_WINDOW if os.name == "nt" else 0
-    log_line(f"[{mode}] Generating headless XML plan -> {xml_path}")
-    xml_res = subprocess.run(
-        [sys.executable, str(ROOT / "scripts/gama.py"), "-xml", "Collect training data", str(ROOT / "models/main.gaml"), str(xml_path)],
-        cwd=str(ROOT),
-        env=env,
-        capture_output=True,
-        text=True,
-        encoding="utf-8",
-        errors="replace",
-        creationflags=creationflags,
-    )
-    if xml_res.returncode != 0 or not xml_path.is_file():
-        raise RuntimeError(f"XML generation failed ({xml_res.returncode}): {xml_res.stdout[-500:]} {xml_res.stderr[-500:]}")
-
-    # Inject exact official 7-day Collect parameters into XML
-    tree = ET.parse(xml_path)
-    params = {
-        "ranr_method": ("STRING", cfg.method),
-        "ranr_recommendation_method": ("STRING", cfg.recommendation_method),
-        "charging_system_mode": ("STRING", cfg.charging_system_mode),
-        "ranr_case": ("STRING", cfg.case),
-        "ranr_run_id": ("STRING", run_id),
-        "ranr_output": ("STRING", run_dir.as_posix()),
-        "ranr_warmup": ("FLOAT", str(float(cfg.warmup_minutes))),
-        "ranr_measure": ("FLOAT", str(float(cfg.measure_minutes))),
-        "ranr_deadline": ("FLOAT", str(float(cfg.deadline_minutes))),
-        "ranr_scenarios": ("INT", str(int(cfg.samples))),
-        "ranr_development": ("BOOLEAN", "false"),
-        "ranr_calibrating": ("BOOLEAN", "true"),
-        "ranr_trace": ("BOOLEAN", "true"),
-        "ranr_collection_seed": ("INT", str(int(cfg.seed))),
-        "ranr_coupled_physics": ("BOOLEAN", "true"),
-        "ranr_physical_substep": ("FLOAT", str(float(cfg.physical_substep_seconds))),
-        "ranr_agent_query_cache": ("BOOLEAN", "true"),
-        "initial_private_cars": ("INT", str(int(cfg.background_cars))),
-        "initial_private_evs": ("INT", str(int(cfg.private_evs))),
-        "initial_electric_taxis": ("INT", str(int(cfg.electric_taxis))),
-    }
-    for sim in tree.findall("Simulation"):
-        sim.set("finalStep", str(total_minutes + 1))
-        sim.set("seed", str(int(cfg.seed)))
-        outs = sim.find("Outputs")
-        if outs is not None:
-            outs.clear()
-        pnode = sim.find("Parameters")
-        if pnode is None:
-            pnode = ET.SubElement(sim, "Parameters")
-        pnode.clear()
-        for pname, (ptype, pval) in params.items():
-            ET.SubElement(pnode, "Parameter", name=pname, var=pname, type=ptype, value=pval)
-    tree.write(xml_path, encoding="utf-8", xml_declaration=True)
-
-    # Prepare official session manifest before launch
-    try:
-        session_prepare(run_dir)
-    except Exception as exc:
-        log_line(f"[{mode}] session_prepare note: {exc}")
-
-    # Launch headless simulation via OSGi-isolated scripts/gama.py (hidden window -> immune to console close 0xC000013A)
-    launch_log = run_dir / "launch.log"
+    cmd = [
+        py_exe,
+        "-B",
+        str(RUN_SESSION_SCRIPT),
+        "--config",
+        str(cfg_file),
+        "--kind",
+        "collection",
+        "--output",
+        str(session_root),
+    ]
+    run_log = MISSION_DIR / f"collect_{mode}_{ts}.log"
     started = time.monotonic()
     last_cycle = -1
     last_advance = time.monotonic()
-    log_line(f"[{mode}] Launching GAMA 1.9.3 Native Headless ({total_minutes} min, heap={heap_mib} MiB) -> {run_dir}")
+    log_line(f"[{mode}] Launching canonical run_session.py ({total_minutes} min, heap={heap_mib} MiB) -> {session_root}")
 
-    with launch_log.open("w", encoding="utf-8") as log_fh:
+    with run_log.open("w", encoding="utf-8") as log_fh:
         proc = subprocess.Popen(
-            [sys.executable, str(ROOT / "scripts/gama.py"), str(xml_path), str(headless_out)],
+            cmd,
             cwd=str(ROOT),
             env=env,
             stdout=log_fh,
@@ -295,13 +235,7 @@ def run_single_mode(
 
         while proc.poll() is None:
             elapsed = time.monotonic() - started
-            prog_path = run_dir / "native_progress.json"
-            progress: dict[str, Any] = {}
-            if prog_path.is_file():
-                try:
-                    progress = json.loads(prog_path.read_text(encoding="utf-8"))
-                except Exception:
-                    pass
+            run_dir, progress = _find_latest_progress(session_root) if session_root.exists() else (None, {})
             cycle = int(progress.get("cycle", 0) or 0)
             if cycle > last_cycle:
                 last_cycle = cycle
@@ -315,8 +249,8 @@ def run_single_mode(
             atomic_write_json(MISSION_DIR / "PROGRESS.json", {
                 "updated_at": utc_now_iso(),
                 "mode": mode,
-                "run_id": run_id,
-                "run_dir": str(run_dir),
+                "session_root": str(session_root),
+                "run_dir": str(run_dir) if run_dir else None,
                 "status": "RUNNING",
                 "pid": proc.pid,
                 "cycle": cycle,
@@ -341,11 +275,7 @@ def run_single_mode(
 
             if since_adv > STALL_TIMEOUT_SECONDS:
                 log_line(f"[{mode}] STALL detected ({since_adv:.0f}s without progress); terminating PID {proc.pid}")
-                proc.terminate()
-                try:
-                    proc.wait(timeout=15)
-                except subprocess.TimeoutExpired:
-                    proc.kill()
+                subprocess.run(["taskkill", "/F", "/T", "/PID", str(proc.pid)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL)
                 raise TimeoutError(f"{mode} stalled at cycle {cycle} for {since_adv:.0f}s")
 
             time.sleep(POLL_INTERVAL_SECONDS)
@@ -353,35 +283,31 @@ def run_single_mode(
         exit_code = proc.returncode
 
     elapsed = round(time.monotonic() - started, 1)
-    console_text = launch_log.read_text(encoding="utf-8", errors="replace")
-    failures, warning_meta = classify_console(console_text)
-    log_line(
-        f"[{mode}] Process exited code={exit_code} elapsed={elapsed}s "
-        f"known_mem_warnings={warning_meta['known_background_memory_warning_count']} fatal_markers={len(failures)}"
-    )
+    log_tail = run_log.read_text(encoding="utf-8", errors="replace")[-2000:]
+    log_line(f"[{mode}] run_session.py exited code={exit_code} elapsed={elapsed}s")
 
-    if exit_code != 0 or failures:
+    if exit_code != 0:
         err = {
             "timestamp": utc_now_iso(),
             "mode": mode,
-            "run_id": run_id,
+            "session_root": str(session_root),
             "exit_code": exit_code,
-            "fatal_markers": failures[:10],
-            "warning_meta": warning_meta,
+            "log_tail": log_tail,
         }
         errors_log.append(err)
         atomic_write_json(MISSION_DIR / "ERRORS.json", {"errors": errors_log})
-        raise RuntimeError(f"{mode} process failed (exit={exit_code}, fatal={len(failures)})")
+        raise RuntimeError(f"{mode} run_session.py failed (exit={exit_code}): {log_tail[-400:]}")
 
-    # Strict official dataset verification & sealing (never trust exit code 0 alone!)
-    log_line(f"[{mode}] Running strict official verification (session.complete) -> {run_dir}")
-    verified_record = session_complete(run_dir)
-    if verified_record.get("dataset_verified") is not True:
-        raise RuntimeError(f"{mode} finished but dataset_verified is not True")
+    manifests = list((session_root / "collection" / mode).glob("*/manifest.json"))
+    if len(manifests) != 1:
+        raise RuntimeError(f"{mode} expected 1 sealed manifest under {session_root}, found {len(manifests)}")
+    manifest = json.loads(manifests[0].read_text(encoding="utf-8"))
+    if manifest.get("status") != "complete" or manifest.get("dataset_verified") is not True:
+        raise RuntimeError(f"{mode} manifest not complete/verified: status={manifest.get('status')} verified={manifest.get('dataset_verified')}")
 
-    # Trigger GitHub Release auto-publish immediately for this verified dataset
+    # Immediately publish this verified dataset to GitHub Releases
     pub_res = subprocess.run(
-        [sys.executable, "-u", str(SYNC_SCRIPT), "auto-publish", "--json"],
+        [py_exe, "-u", str(SYNC_SCRIPT), "auto-publish", "--json"],
         cwd=str(ROOT),
         capture_output=True,
         text=True,
@@ -394,11 +320,10 @@ def run_single_mode(
     return {
         "mode": mode,
         "status": "SEALED",
-        "run_id": run_id,
-        "run_dir": str(run_dir),
+        "run_dir": str(manifests[0].parent),
         "elapsed_seconds": elapsed,
-        "warning_meta": warning_meta,
         "dataset_verified": True,
+        "collection_protocol": manifest.get("collection_protocol"),
         "publish_exit_code": pub_res.returncode,
         "completed_at": utc_now_iso(),
     }
@@ -437,7 +362,7 @@ def main() -> int:
             succeeded = False
             for attempt in range(1, MAX_ATTEMPTS_PER_MODE + 1):
                 try:
-                    res = run_single_mode(mode, seed=args.seed, heap_mib=args.heap_mib, mission_state=state, errors_log=errors_log)
+                    res = run_single_mode(mode, seed=args.seed, heap_mib=args.heap_mib, errors_log=errors_log)
                     state["results"][mode] = res
                     succeeded = True
                     break
