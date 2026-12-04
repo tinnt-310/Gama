@@ -448,7 +448,7 @@ class Sync:
                               ('core.hooksPath',str(self.bare/'hooks')),
                               ('remote.origin.fetch',f'refs/heads/{self.branch}:refs/remotes/origin/{self.branch}'),
                               (f'branch.{self.branch}.remote','origin'),
-                              (f'branch.{self.branch}.merge','refs/heads/{self.branch}')]:
+                              (f'branch.{self.branch}.merge',f'refs/heads/{self.branch}')]:
             git(self.bare, 'config', option, value)
         require(git(self.bare,'remote','get-url','--push','origin').stdout.strip()==URL,
                 'Publication push URL mismatch')

@@ -116,6 +116,7 @@ class Fixture(unittest.TestCase):
         self.assertEqual(first,second)
         self.assertEqual(self.git(remote,'rev-parse','refs/heads/main'),main)
         self.assertEqual(self.git(remote,'rev-parse','refs/heads/linux'),first)
+        self.assertEqual(self.git(s.work,'rev-parse','--abbrev-ref','@{upstream}'),'origin/linux')
         self.assertEqual(self.git(project,'rev-parse','HEAD'),head)
         self.assertEqual(self.git(project,'status','--porcelain'),before)
         self.assertEqual(self.git(project,'branch','--show-current'),'simulation-keep')

@@ -25,7 +25,7 @@ class CommandRegression(unittest.TestCase):
         self.addCleanup(self.temporary.cleanup)
         self.root = Path(self.temporary.name) / 'workspace'
         self.root.mkdir()
-        names = ['pushvinuni', 'pushgama', 'pullgama', 'statusgama', 'push-gama.sh',
+        names = ['.gitignore', 'pushvinuni', 'pushgama', 'pullgama', 'statusgama', 'push-gama.sh',
                  'scripts/ranr-push-common.sh', 'scripts/ranr-push-gama.py',
                  'scripts/gama_sync.py', 'scripts/gama_sync_install.py',
                  'scripts/gama_archive_branches.py', 'scripts/test_gama_sync.py',
