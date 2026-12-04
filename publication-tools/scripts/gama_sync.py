@@ -516,7 +516,9 @@ class Sync:
         target = destination/'publication-tools'
         for name in ('scripts/gama_sync.py','scripts/gama_sync_install.py','scripts/test_gama_sync.py',
                      'scripts/gama_archive_branches.py',
+                     'scripts/tests/test_ranr_push_commands.py','docs/PUSH_COMMANDS_VI.md',
                      'pushgama','pullgama','statusgama','ops/gama-sync/README.md',
+                     'ops/gama-sync/ACCEPTANCE.json',
                      'ops/gama-sync/Install-GamaSync.ps1'):
             p = ROOT/name
             if p.exists():

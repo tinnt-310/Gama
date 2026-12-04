@@ -1,0 +1,61 @@
+{
+  "validated_at": "2026-12-04T14:30:52+07:00",
+  "repository": "https://github.com/tinnt-310/Gama",
+  "public": true,
+  "branch_policy": {
+    "main": "manual integration",
+    "linux": "machine-1",
+    "windows": "machine-2"
+  },
+  "verified_branch_names": [
+    "linux",
+    "main",
+    "windows"
+  ],
+  "main_commit": "ee6853578dbae60dde0cf47e9428884324a410b3",
+  "windows_initial_commit": "ee6853578dbae60dde0cf47e9428884324a410b3",
+  "old_branches_archived_and_removed": 19,
+  "archive_tags_verified": 19,
+  "tests_passed": 18,
+  "global_bash_commands_verified_from": "/tmp",
+  "dataset_release": {
+    "url": "https://github.com/tinnt-310/Gama/releases/tag/linux-machine-1-fixed_station-seed800001-collection_1.796308940142E12_800001-adee2a05600a",
+    "tag": "linux-machine-1-fixed_station-seed800001-collection_1.796308940142E12_800001-adee2a05600a",
+    "id": 468810382,
+    "assets": [
+      {
+        "id": 830972683,
+        "name": "dataset-manifest.json",
+        "size": 5017,
+        "digest": "sha256:f36d40976c7b10c704f1b185c9ac86ee4b43aa223a3b3c5454ef9af7eb28a1bb"
+      },
+      {
+        "id": 830972216,
+        "name": "dataset.tar.gz.part0001",
+        "size": 87902480,
+        "digest": "sha256:3a57137f0ae23d5a8547982b0e277947d80310b5b764f7c3e8968620c40aca63"
+      },
+      {
+        "id": 830972822,
+        "name": "SHA256SUMS",
+        "size": 178,
+        "digest": "sha256:c7575919545f46e18e9eea195b27a518f7ced23418732db944dde9f29bf0b0e8"
+      }
+    ]
+  },
+  "restore_verification": {
+    "passed": true,
+    "artifacts_verified": 45,
+    "archive_sha256": "3a57137f0ae23d5a8547982b0e277947d80310b5b764f7c3e8968620c40aca63"
+  },
+  "dataset_upload_deduplication_verified": true,
+  "simulation_source_config_controller_hashes_unchanged": true,
+  "pull_blocked_while_simulation_runs": true,
+  "linux_source_upstream": "origin/linux",
+  "local_source_branch_preserved": true,
+  "independent_scheduler": "gama-publish.timer (every 2 minutes)",
+  "user_linger_verified": true,
+  "windows_installer_prepared": true,
+  "windows_runtime_tested": false,
+  "implementation_sha256": "76f41c505dd850386382545f184d5a66344ced4a6de0c960ac3bc14c43658b58"
+}

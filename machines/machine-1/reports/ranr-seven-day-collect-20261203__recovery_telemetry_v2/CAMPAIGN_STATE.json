@@ -47,27 +47,27 @@
           "pid": 3000256,
           "comm": "java",
           "rss_kib": 4646860,
-          "cpu_ticks": 1698934
+          "cpu_ticks": 1716980
         }
       ],
       "native_progress": {
         "schema": 1,
-        "phase": "tick_complete",
-        "cycle": 5865,
-        "simulated_minutes": 5865.0,
+        "phase": "tick_begin",
+        "cycle": 5940,
+        "simulated_minutes": 5940.0,
         "step_seconds": 60.0,
         "coupled_physics": true,
         "physical_substep_seconds": 1.0,
         "decision_clock": "world_tick",
         "p2p_clock": "world_tick_epoch",
         "event_clock": "physical_boundary",
-        "request_id": "ranr_4241",
-        "completed_requests": 4241,
+        "request_id": "ranr_4242",
+        "completed_requests": 4242,
         "queue_calls": 0,
         "scenario_generations": 0
       },
-      "progress_observed_at": 1796369271.2237365
+      "progress_observed_at": 1796369451.5546875
     }
   },
-  "updated_at": 1796369271.2237391
+  "updated_at": 1796369451.5546908
 }
