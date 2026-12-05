@@ -2,5 +2,9 @@
   "adee2a05600ae626378031aff63db0de38b81852233d49414e4bcba3197c2ad7": {
     "tag": "linux-machine-1-fixed_station-seed800001-collection_1.796308940142E12_800001-adee2a05600a",
     "url": "https://github.com/tinnt-310/Gama/releases/tag/linux-machine-1-fixed_station-seed800001-collection_1.796308940142E12_800001-adee2a05600a"
+  },
+  "d15dc5cd749d85f12160cf33f1a0bae1f295e3b5c1d47c71811cb84f65c4fc5e": {
+    "tag": "linux-machine-1-mobile_robot-seed800001-collection_1.796352333296E12_800001-d15dc5cd749d",
+    "url": "https://github.com/tinnt-310/Gama/releases/tag/linux-machine-1-mobile_robot-seed800001-collection_1.796352333296E12_800001-d15dc5cd749d"
   }
 }
