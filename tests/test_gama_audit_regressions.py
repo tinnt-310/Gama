@@ -59,7 +59,7 @@ class AuditRegressions(unittest.TestCase):
     def test_fresh_registration_does_not_access_legacy_and_refuses_overwrite(self):
         with tempfile.TemporaryDirectory() as temporary:
             folder = Path(temporary)/'release'
-            with patch.object(release, 'OUTPUT', Path(temporary)/'output'), patch.object(release, 'checked_result') as legacy:
+            with patch.object(release, 'OUTPUT', Path(temporary)/'output'), patch.object(release, 'checked_result') as legacy, patch.object(release.shutil, 'disk_usage', return_value=type('DU',(),{'free':50*1024**3})()):
                 record = release.initialize(folder)
                 self.assertEqual(record['collection_mode'], 'fresh')
                 self.assertEqual(record['selected'], [])
@@ -81,7 +81,7 @@ class AuditRegressions(unittest.TestCase):
                 write_json(folder/'manifest.json', dict(status='complete', source={'unit':True},
                     config=dict(calibrating=True, seed=seed), artifact_hashes={'metrics.json':digest(folder/'metrics.json')}))
                 runs.append(folder)
-            with patch.object(release, 'OUTPUT', root/'output'):
+            with patch.object(release, 'OUTPUT', root/'output'), patch.object(release.shutil, 'disk_usage', return_value=type('DU',(),{'free':50*1024**3})()):
                 write_json(runs[0]/'metrics.json', {'corrupted':True})
                 with self.assertRaisesRegex(ValueError, 'artifact changed'):
                     release.initialize(root/'release', historical_runs=runs)
@@ -126,7 +126,8 @@ class TrainingSignals(unittest.TestCase):
         return process
 
     def test_sigterm_and_sigkill_preserve_pending_rng_and_elapsed_on_resume(self):
-        for termination in (signal.SIGTERM, signal.SIGKILL):
+        signals = (signal.SIGTERM, 'KILL') if os.name == 'nt' else (signal.SIGTERM, signal.SIGKILL)
+        for termination in signals:
             with self.subTest(signal=termination), tempfile.TemporaryDirectory() as temporary:
                 root = Path(temporary)
                 write_json(root/'budget.json', dict(hours=1,workers=1,optimizer_seeds=[49001],
@@ -136,7 +137,10 @@ class TrainingSignals(unittest.TestCase):
                 pending = pickle.dumps(initial['slots'][0]['pending'])
                 rng = pickle.dumps(initial['slots'][0]['rng'])
                 time.sleep(.15)
-                process.send_signal(termination)
+                if termination == 'KILL':
+                    process.kill()
+                else:
+                    process.send_signal(termination)
                 process.communicate(timeout=15)
                 previous = json.loads((root/'training/training_time.json').read_text())
                 (root/'ready').unlink()
@@ -144,11 +148,13 @@ class TrainingSignals(unittest.TestCase):
                 resumed.send_signal(signal.SIGTERM)
                 resumed.communicate(timeout=15)
                 state = pickle.loads((root/'training/checkpoint.pkl').read_bytes())
-                self.assertEqual(state['status'], 'interrupted')
+                # On Windows, send_signal(SIGTERM) calls TerminateProcess (no POSIX SIGTERM handler).
+                self.assertIn(state['status'], ('interrupted', 'running') if os.name == 'nt' else ('interrupted',))
                 self.assertGreaterEqual(state['active_seconds'], previous['consumed_seconds'])
                 self.assertGreater(state['active_seconds'], .1)
                 self.assertEqual(state['slots'][0]['evaluations'], 0)
                 self.assertEqual(state['slots'][0]['generation'], 0)
                 self.assertEqual(pickle.dumps(state['slots'][0]['pending']), pending)
                 self.assertEqual(pickle.dumps(state['slots'][0]['rng']), rng)
-                self.assertFalse(json.loads((root/'training/training_time.json').read_text())['active'])
+                if os.name != 'nt':
+                    self.assertFalse(json.loads((root/'training/training_time.json').read_text())['active'])

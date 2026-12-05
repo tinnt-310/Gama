@@ -1,6 +1,10 @@
 """Isolated engineering verification; this process cannot launch a simulator."""
 from pathlib import Path
-import hashlib,json,os,resource,shutil,sys,tempfile,time,unittest
+import hashlib,json,os,shutil,sys,tempfile,time,unittest
+try:
+    import resource
+except ImportError:
+    resource=None
 from ranr.paths import ROOT,digest,write_json
 from .headless import provenance
 
@@ -13,7 +17,8 @@ def execute():
     tempfile.tempdir=str(folder/'tmp')
     sys.dont_write_bytecode=True
     sys.path[:0]=[str(ROOT/'tests'),str(ROOT/'tests/recovery_integration')]
-    resource.setrlimit(resource.RLIMIT_AS,(1536*1024**2,1536*1024**2))
+    if resource is not None:
+        resource.setrlimit(resource.RLIMIT_AS,(1536*1024**2,1536*1024**2))
     from .execution import assert_checkout_modules
     assert_checkout_modules()
     def writable(path):

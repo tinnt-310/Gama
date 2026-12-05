@@ -45,5 +45,7 @@ def test_private_launch_replaces_only_stock_kernel_registration():
     info=other+'\norg.eclipse.equinox.p2.reconciler.dropins,1.0,plugins/reconciler.jar,5,true\nevstation.ranrkernel,1.0.0,file:/stock.jar,4,false\n'
     bound=bind_private_bundle(info,'/research/kernel.jar')
     assert bound.count('evstation.ranrkernel,')==1 and '/stock.jar' not in bound
-    assert other in bound and 'file:/research/kernel.jar' in bound
+    from pathlib import Path
+    expected_uri = 'file:/' + Path('/research/kernel.jar').resolve().as_posix().lstrip('/')
+    assert other in bound and expected_uri in bound
     assert 'org.eclipse.equinox.p2.reconciler.dropins,' not in bound

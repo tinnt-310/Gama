@@ -60,6 +60,40 @@ def atomic_write_json(path: Path, payload: dict[str, Any]) -> None:
     tmp.replace(path)
 
 
+class PreventSystemSleep:
+    """Prevent Windows idle sleep/hibernate while Collect runs without blocking manual user shutdown."""
+
+    ES_CONTINUOUS = 0x80000000
+    ES_SYSTEM_REQUIRED = 0x00000001
+    ES_AWAYMODE_REQUIRED = 0x00000040
+
+    def __init__(self) -> None:
+        self.active = False
+
+    def __enter__(self) -> "PreventSystemSleep":
+        if os.name == "nt":
+            try:
+                res = ctypes.windll.kernel32.SetThreadExecutionState(
+                    self.ES_CONTINUOUS | self.ES_SYSTEM_REQUIRED | self.ES_AWAYMODE_REQUIRED
+                )
+                if not res:
+                    res = ctypes.windll.kernel32.SetThreadExecutionState(
+                        self.ES_CONTINUOUS | self.ES_SYSTEM_REQUIRED
+                    )
+                self.active = bool(res)
+            except Exception:
+                self.active = False
+        return self
+
+    def __exit__(self, *_: Any) -> None:
+        if os.name == "nt" and self.active:
+            try:
+                ctypes.windll.kernel32.SetThreadExecutionState(self.ES_CONTINUOUS)
+            except Exception:
+                pass
+            self.active = False
+
+
 class SingleInstanceLock:
     def __init__(self, path: Path) -> None:
         self.path = path
@@ -201,7 +235,7 @@ def run_single_mode(
     env["PYTHONDONTWRITEBYTECODE"] = "1"
     env["PYTHONUTF8"] = "1"
     env["RANR_JAVA_HEAP_MIB"] = str(heap_mib)
-    env["RANR_JAVA_INITIAL_HEAP_MIB"] = "512"
+    env["RANR_JAVA_INITIAL_HEAP_MIB"] = str(min(2048, heap_mib)) if heap_mib >= 2048 else "512"
     env["RANR_JAVA_GC"] = "g1"
     env["GAMA_HOME"] = env.get("GAMA_HOME", r"C:\Program Files\Gama")
 
@@ -271,6 +305,7 @@ def run_single_mode(
                 "disk_free_gb_D": disk_gb,
                 "process_stats": stats,
                 "stall_seconds": round(since_adv, 1),
+                "sleep_prevented": True,
             })
 
             if since_adv > STALL_TIMEOUT_SECONDS:
@@ -337,7 +372,7 @@ def main() -> int:
     args = parser.parse_args()
 
     MISSION_DIR.mkdir(parents=True, exist_ok=True)
-    with SingleInstanceLock(MISSION_DIR / "supervisor.lock"):
+    with SingleInstanceLock(MISSION_DIR / "supervisor.lock"), PreventSystemSleep() as sleep_guard:
         state_path = MISSION_DIR / "MISSION_STATE.json"
         state: dict[str, Any] = {
             "schema": 1,
@@ -348,11 +383,15 @@ def main() -> int:
             "seed": args.seed,
             "heap_mib": args.heap_mib,
             "modes": args.modes,
+            "sleep_prevented": sleep_guard.active,
             "results": {},
         }
         errors_log: list[dict[str, Any]] = []
         atomic_write_json(state_path, state)
-        log_line(f"Supervisor started PID={os.getpid()} modes={args.modes} seed={args.seed} heap={args.heap_mib}MiB")
+        log_line(
+            f"Supervisor started PID={os.getpid()} modes={args.modes} seed={args.seed} "
+            f"heap={args.heap_mib}MiB sleep_prevented={sleep_guard.active}"
+        )
 
         for mode in args.modes:
             state["state"] = f"COLLECT_{mode.upper()}"

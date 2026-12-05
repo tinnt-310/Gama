@@ -34,7 +34,8 @@ def test_gui_uses_private_kernel_and_preserves_existing_workspace(tmp_path):
     assert "msi.gama.application.GamaApplication" in command
     assert sentinel.read_text() == "preserve"
     info = (project / ".gama_gui/configuration/org.eclipse.equinox.simpleconfigurator/bundles.info").read_text()
-    assert "file:" + str(kernel) in info
+    expected_kernel_uri = "file:/" + kernel.resolve().as_posix().lstrip("/")
+    assert ("file:" + str(kernel) in info) or (expected_kernel_uri in info)
     assert ",plugins/" not in info
     assert (bundles / "bundles.info").read_text() == "plugin,1.0,plugins/example.jar,4,false\n"
 

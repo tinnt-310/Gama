@@ -279,25 +279,25 @@ def provenance() -> dict[str, Any]:
     return {
         "native_kernel": kernel_registration(),
         "gaml": {
-            str(p.relative_to(ROOT)): digest(p)
+            p.relative_to(ROOT).as_posix(): digest(p)
             for p in sorted((ROOT / "models").rglob("*.gaml"))
         },
         "orchestrator": {
-            str(p.relative_to(ROOT)): digest(p)
+            p.relative_to(ROOT).as_posix(): digest(p)
             for p in sorted((ROOT / "src/ranr").rglob("*.py"))
         },
         "gis": {
-            str(p.relative_to(ROOT)): digest(p)
+            p.relative_to(ROOT).as_posix(): digest(p)
             for p in sorted((ROOT / "includes").iterdir())
             if p.suffix.lower() in (".shp", ".shx", ".dbf", ".prj")
         },
         "configuration_fixtures": {
-            str(p.relative_to(ROOT)): digest(p)
+            p.relative_to(ROOT).as_posix(): digest(p)
             for directory in [ROOT / "configs/gama", ROOT / "tests/fixtures"]
             for p in sorted(directory.rglob("*.json"))
         },
         "launcher": {
-            str(p.relative_to(ROOT)): digest(p)
+            p.relative_to(ROOT).as_posix(): digest(p)
             for p in [
                 ROOT / "scripts/gama.py",
                 ROOT / "scripts/gui_calibration.py",

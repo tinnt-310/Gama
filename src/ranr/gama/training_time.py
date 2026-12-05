@@ -121,9 +121,13 @@ def elapsed_guard(clock):
     TRAINING_CANCEL.clear()
     stopped = threading.Event()
     previous = None
+    previous_break = None
     if threading.current_thread() is threading.main_thread():
         previous = signal.getsignal(signal.SIGTERM)
         signal.signal(signal.SIGTERM, lambda *_: TRAINING_CANCEL.set())
+        if hasattr(signal, 'SIGBREAK'):
+            previous_break = signal.getsignal(signal.SIGBREAK)
+            signal.signal(signal.SIGBREAK, lambda *_: TRAINING_CANCEL.set())
     clock.pulse()
     def heartbeat():
         while not stopped.wait(INTERVAL):
@@ -145,4 +149,6 @@ def elapsed_guard(clock):
         finally:
             if previous is not None:
                 signal.signal(signal.SIGTERM, previous)
+            if previous_break is not None and hasattr(signal, 'SIGBREAK'):
+                signal.signal(signal.SIGBREAK, previous_break)
             TRAINING_CANCEL.clear()

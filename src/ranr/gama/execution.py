@@ -28,7 +28,7 @@ def verify_recorded_python(loaded, source):
     for origin in loaded.values():
         actual=Path(origin['path']).resolve()
         try:
-            relative=str(actual.relative_to(ROOT))
+            relative=actual.relative_to(ROOT).as_posix()
         except ValueError:
             raise ValueError('Native fixture used Python outside its execution checkout')
         if origin['sha256'] != source['orchestrator'].get(relative) or digest(actual) != origin['sha256']:

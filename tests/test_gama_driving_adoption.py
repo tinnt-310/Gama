@@ -14,9 +14,9 @@ class DrivingReviewGuards(unittest.TestCase):
         old=copy.deepcopy(a.provenance())
         for relative in old['orchestrator']:
             destination=self.parent/'source'/relative;destination.parent.mkdir(parents=True,exist_ok=True)
-            text=(a.ROOT/relative).read_text()
-            if relative in a.DRIVING_REVIEW_FILES:text+='\n# Synthetic predecessor: comments only.\n'
-            destination.write_text(text);old['orchestrator'][relative]=digest(destination)
+            data=(a.ROOT/relative).read_bytes()
+            if relative in a.DRIVING_REVIEW_FILES:data+=b'\n# Synthetic predecessor: comments only.\n'
+            destination.write_bytes(data);old['orchestrator'][relative]=digest(destination)
         for name in ('RanrKernel.java','RanrGamlAdditions.java','NativeRoadDriving.java','GAMA_TRAFFIC_LICENSE.txt','GAMA_TRAFFIC_SOURCE.md'):
             destination=self.parent/'source/scripts/java'/name;destination.parent.mkdir(parents=True,exist_ok=True)
             shutil.copy2(a.ROOT/'scripts/java'/name,destination)

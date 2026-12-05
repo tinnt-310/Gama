@@ -23,7 +23,7 @@ def test_shared_xml_binding_preserves_collect_and_driver_contract():
     value=native_parameter_values(config,Path('/tmp/benchmark'),'stable-identity')
     assert value['ranr_collection_policy']=='shortest_path' and value['ranr_road_direction_policy']=='osm_oneway'
     assert value['ranr_agent_query_cache'] is True and value['ranr_true_compliance']==.8 and value['ranr_true_defer']==.05
-    assert value['ranr_output']=='/tmp/benchmark' and value['ranr_run_id']=='stable-identity'
+    assert value['ranr_output']==str(Path('/tmp/benchmark')) and value['ranr_run_id']=='stable-identity'
 
 
 @pytest.mark.parametrize('bad',[0,1,'true',None])

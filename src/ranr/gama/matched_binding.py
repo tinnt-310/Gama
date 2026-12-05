@@ -214,12 +214,13 @@ def verify_row(row,job,registered,*,allow_engineering=False):
     resources=fixture.get('resources',[])
     require(len(resources)==2 and {r.get('phase') for r in resources}=={'xml','simulation'}
             and all(r.get('exit_code')==0 for r in resources), 'Native binding execution failed/unmeasured')
-    require(actual.get('calibration_file')==registered['calibration']['path']
+    cal_path = Path(registered['calibration']['path']).resolve()
+    require(bool(actual.get('calibration_file')) and Path(actual['calibration_file']).resolve()==cal_path
             and actual.get('calibration_source')=='GAMA_train'
             and actual.get('seed')==SEED and actual.get('scenarios')==SAMPLES
             and actual.get('incremental_externality') is False, 'Actual native calibration/scheduler differs')
     require(identity.get('method')==job['method']
-            and identity.get('calibration_file')==registered['calibration']['path']
+            and bool(identity.get('calibration_file')) and Path(identity['calibration_file']).resolve()==cal_path
             and identity.get('calibration_source')=='GAMA_train'
             and identity.get('samples')==SAMPLES and identity.get('incremental_externality') is False
             and all(type(identity.get(k)) in (int,float) and identity[k]==value
@@ -277,7 +278,7 @@ def execute(plan_path,*,native_runner=None,before_launch=lambda:None):
             methods=list(METHODS),MODEL=False,official_training=False,calibration_acceptance=False)
         inventory={}
         for artifact in sorted(out.rglob('*')):
-            if not artifact.is_file() or artifact==out/'receipt.json':continue
+            if not artifact.is_file() or artifact in (out/'receipt.json', out/'.owner.lock'):continue
             require(artifact.resolve().is_relative_to(out.resolve()),'Binding artifact escapes output directory')
             inventory[str(artifact.relative_to(out))]=digest(artifact)
         require(bool(inventory),'Empty native binding inventory')

@@ -1247,7 +1247,7 @@ def verify_energy_recorded_python(loaded,executed,review):
     require('ranr.gama.validation' in loaded,'Native fixture lacks actual Python execution identity')
     for origin in loaded.values():
         actual=Path(origin['path']).resolve()
-        try:relative=str(actual.relative_to(ROOT))
+        try:relative=actual.relative_to(ROOT).as_posix()
         except ValueError:raise ValueError('Native fixture used Python outside original execution checkout')
         require(origin['sha256']==executed['orchestrator'].get(relative),'Recorded Python module hash changed: '+relative)
         if relative in review['reviewed_files']:

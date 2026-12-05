@@ -150,7 +150,11 @@ class LongCollection(unittest.TestCase):
                 self.assertEqual(record["pgid"], child.pid)
                 self.assertIn(child.pid, [row["pid"] for row in record["processes"]])
             finally:
-                os.killpg(child.pid, signal.SIGTERM)
+                if os.name == "nt":
+                    from ranr.gama._compat import kill_process_tree
+                    kill_process_tree(child.pid)
+                else:
+                    os.killpg(child.pid, signal.SIGTERM)
                 child.wait(timeout=5)
 
 

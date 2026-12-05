@@ -16,7 +16,7 @@ from .contracts import (OBJECTIVE_CONFIG_HASH, validate_configuration,
 
 def reference(path):
     path = Path(path).resolve()
-    return {"path": str(path), "sha256": digest(path)}
+    return {"path": path.as_posix(), "sha256": digest(path)}
 
 
 def read_reference(item):
