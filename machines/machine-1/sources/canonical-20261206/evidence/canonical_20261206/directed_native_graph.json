@@ -1,0 +1,32 @@
+{
+  "check": "directed_native_graph",
+  "status": "PASS",
+  "verified_at": "2026-12-06T20:50:35+07:00",
+  "base_commit": "2f961b8422a5eaea9e59ce02751b4443815dcd88",
+  "summary": {
+    "native_traces": 311,
+    "native_rejections": 77,
+    "station_pairs": 121,
+    "all_11_stations_mutually_reachable": true,
+    "maximum_distance_error_m": 1.7922684492077678e-07,
+    "identical_java_and_gis_files_to_source7": 174,
+    "identical_portable_bundle_bytes": true
+  },
+  "evidence_refs": [
+    {
+      "path": "/home/tinnt/Vinuni/research/ranr-context-access-20261205/v7_graph/RAW_ROUTE_COMPARISON.json",
+      "sha256": "2640a74fcbbb4533c26f795fd6ad0f7fda36eb408301f05ea1330855bf36be09",
+      "bytes": 14890
+    },
+    {
+      "path": "/home/tinnt/Vinuni/research/ranr-context-access-20261205/v7_graph/GEOMETRY_INPUT_NONINTERFERENCE.json",
+      "sha256": "746ca4a2495364c23559edf11f1b506dcadd8a580182bf63f37b6fc0bbcfe8c7",
+      "bytes": 254
+    },
+    {
+      "path": "/home/tinnt/Vinuni/research/ranr-context-access-20261205/TELEMETRY_SOURCE_NONINTERFERENCE.json",
+      "sha256": "45b95960c82af0f7573d98edb5b32957899032e99b8e26bf72f8a934774f2deb",
+      "bytes": 581
+    }
+  ]
+}

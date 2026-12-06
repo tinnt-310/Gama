@@ -1,0 +1,96 @@
+{
+  "mission_id": "gama-ranr-aw-orchestrator-v3-20261206",
+  "active_gate": "GATE_3_COLLECT",
+  "active_host": "Ubuntu 22.04 Linux (VUNI-CEI-AIREC-01, 32 cores, 30 GiB RAM, 592 GiB free NVMe)",
+  "maintained_source": {
+    "path": "/home/tinnt/Gama_Workspace/Nha Trang CSs planning",
+    "branch": "feature/project-unified-20261202",
+    "commit": "57b25929289fa3380ae03f337e7f2c8d0454e503"
+  },
+  "active_scientific_source": {
+    "path": "/home/tinnt/Vinuni/research/ranr-context-access-20261205/source-canonical",
+    "branch": "research/canonical-collect-freeze-20261206",
+    "commit": "a6b0d9ef71b969bc355b6586397c6ad5bf72194d",
+    "base_scientific_commit": "2f961b8422a5eaea9e59ce02751b4443815dcd88"
+  },
+  "canonical_identity": "81095ad28f47c9b4cbf12f029d41ebeec4e522982f0ea105bace8f49674042ec",
+  "active_worktree": "/home/tinnt/Vinuni/research/ranr-context-access-20261205/source-canonical",
+  "active_processes": {
+    "supervisor_service": "ranr-canonical-collect-v9.service",
+    "supervisor_pid": 676996,
+    "active_runs": [
+      {
+        "run_id": "run_01_fixed_station_seed800001",
+        "worker_pid": 677002,
+        "jvm_pids": [
+          {
+            "pid": 677180,
+            "comm": "java",
+            "rss_bytes": 4154224640
+          }
+        ],
+        "simulated_minutes": 7182.0,
+        "percent": 66.5
+      }
+    ],
+    "untouched_host_processes": [
+      "GAMA GUI PID 855603",
+      "legacy Dec 1 PIDs 1447368/3336318"
+    ]
+  },
+  "completed_tasks": [
+    "GATE_1_source_reconciliation",
+    "GATE_1_gaml_java_python_config_gis_audit",
+    "GATE_1_native_16_fixtures_and_665_pytest_verification",
+    "GATE_1_consumer_dryrun_on_v8_and_live_v9_contexts",
+    "GATE_1_triage_CASE_A_zero_P0",
+    "GATE_2_canonical_freeze_verified_a6b0d9e",
+    "GATE_3_durable_systemd_supervisor_launched_and_healthy"
+  ],
+  "pending_tasks": [
+    "GATE_3_upgrade_postcollect_analysis_and_charts",
+    "GATE_3_complete_and_seal_all_6_seven_day_episodes",
+    "GATE_3_verify_3_paired_exogenous_parity_checks",
+    "GATE_3_generate_v3_final_reports_and_training_readiness",
+    "SYNC_publish_verified_canonical_source_and_reports_to_origin_linux"
+  ],
+  "open_issues": {
+    "P0": [],
+    "SUSPECTED_P0": [],
+    "P1": [
+      "P1_VINFAST_FLEET_FIXTURE_CALLER",
+      "P1_WINDOWS_SYNC_PARITY"
+    ],
+    "P2": [
+      "P1_LEGACY_MC_OPS_TESTS",
+      "WINDOWS_GUI_NOT_EXECUTED",
+      "LINUX_GUI_NOT_RUN_IN_HEADLESS"
+    ]
+  },
+  "retry_counters": {
+    "run_01_fixed_station_seed800001": 0,
+    "run_02_mobile_robot_seed800001": 0,
+    "run_03_fixed_station_seed800002": 0,
+    "run_04_mobile_robot_seed800002": 0,
+    "run_05_fixed_station_seed800003": 0,
+    "run_06_mobile_robot_seed800003": 0
+  },
+  "evidence_references": [
+    "/home/tinnt/Vinuni/research/ranr-context-access-20261205/orchestrator_v3/SOURCE_RECONCILIATION.json",
+    "/home/tinnt/Vinuni/research/ranr-context-access-20261205/orchestrator_v3/TEST_COVERAGE_MATRIX.json",
+    "/home/tinnt/Vinuni/research/ranr-context-access-20261205/orchestrator_v3/EVIDENCE_INDEX.json",
+    "/home/tinnt/Vinuni/research/ranr-context-access-20261205/ACCEPTANCE_GATES.json",
+    "/home/tinnt/Vinuni/research/ranr-context-access-20261205/CANONICAL_MANIFEST.json",
+    "/home/tinnt/Vinuni/research/ranr-context-access-20261205/COLLECT_STATUS.json"
+  ],
+  "next_executable_action": "Upgrade post-Collect scripts for full V3 reports/charts/consumer dry-run, perform safe read-only linux branch sync check, and monitor ranr-canonical-collect-v9.service through completion of all 6 episodes.",
+  "completion_criteria": {
+    "six_episodes_verified_sealed": false,
+    "three_paired_exogenous_parity_pass": false,
+    "consumer_validation_pass_all_6": false,
+    "v3_final_reports_generated": false,
+    "linux_branch_synced": false,
+    "no_BUILD_no_training_no_heldout": true
+  },
+  "last_updated_at": "2026-12-06T23:56:20+07:00"
+}

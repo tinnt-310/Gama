@@ -13,7 +13,8 @@
   },
   "source_snapshots": {
     "seven-day-original": "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/source",
-    "seven-day-telemetry-v2": "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/recovery_telemetry_v2/source"
+    "seven-day-telemetry-v2": "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/recovery_telemetry_v2/source",
+    "canonical-20261206": "/home/tinnt/Vinuni/research/ranr-context-access-20261205/source-canonical"
   },
   "asset_snapshots": {
     "main-native-kernel": "/home/tinnt/Gama_Workspace/kernel",
@@ -23,7 +24,8 @@
   "report_directories": [
     "/home/tinnt/Vinuni/research/ranr-mode-comparison-20261203",
     "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203",
-    "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/recovery_telemetry_v2"
+    "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/recovery_telemetry_v2",
+    "/home/tinnt/Vinuni/research/ranr-context-access-20261205/orchestrator_v3"
   ],
   "dataset_roots": [
     "/home/tinnt/Gama_Workspace/Nha Trang CSs planning/outputs/gama_ranr/collection",

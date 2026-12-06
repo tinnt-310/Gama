@@ -34,6 +34,11 @@
       "commit": "d01f628eed76b14268af60a26c2a769a716b1c3d",
       "branch": "research/seven-day-telemetry-20261204"
     },
+    "canonical-20261206": {
+      "path": "/home/tinnt/Vinuni/research/ranr-context-access-20261205/source-canonical",
+      "commit": "a6b0d9ef71b969bc355b6586397c6ad5bf72194d",
+      "branch": "research/canonical-collect-freeze-20261206"
+    },
     "main-native-kernel": {
       "path": "/home/tinnt/Gama_Workspace/kernel",
       "commit": "",

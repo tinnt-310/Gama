@@ -1,0 +1,83 @@
+WINDOWS / GAMA 1.9.3: xem HUONG_DAN_WINDOWS.txt; chạy CAI_DAT_WINDOWS.cmd một lần trước khi mở trực tiếp main.gaml.
+
+GAMA RANR — PROJECT CHÍNH VÀ CẤU HÌNH LINH HOẠT
+
+SOURCE CHÍNH: /home/tinnt/Gama_Workspace/Nha Trang CSs planning
+MODEL CHÍNH: models/main.gaml
+
+Đóng experiment/GAMA cũ trước khi mở bản đã cập nhật. Mở Desktop > GAMA RANR
+hoặc chạy MO_GAMA_RANR.sh trong project. Launcher nạp plugin native riêng,
+không chỉnh /opt/GAMA. Nếu workspace đang dùng, đóng cửa sổ GAMA cũ; không
+chọn xóa/clean workspace gốc đang có dữ liệu. Nếu IDE chưa thấy file mới,
+Refresh project (F5), đóng và mở lại editor main.gaml.
+Plugin native có thể cài một lần cho GAMA mặc định (đóng GAMA trước):
+PYTHONPATH=src .venv/bin/python -m ranr.gama.stock_plugin
+Installer kiểm tra hash/identity và thêm JAR vào thư mục dropins chính thức.
+Không thay executable hay JAR có sẵn của GAMA. Sau khi cài và khởi động lại,
+mở trực tiếp /opt/gama-platform/Gama cũng nhận các operator ranr_kernel_*.
+Launcher GUI/headless riêng vẫn ràng buộc kernel đúng source của nó, không dùng
+nhầm bản stock. Để cập nhật các shortcut theo người dùng, chạy:
+./MO_GAMA_RANR.sh --install-desktop-entries --prepare-only
+
+BỐN EXPERIMENT
+1. Run me: mô phỏng thông thường; mặc định Shortest Path, không cần training.
+2. Collect training data: train-only, mặc định 360 phút warm-up + 3.600 phút đo
+   + 360 phút drain; Shortest Path. Có thể đổi duration/population khi chạy thử.
+   Các thay đổi được ghi là protocol_deviations; collection ngắn là experimental.
+3. Quick Preview: preset 0/10/10 phút; tự chọn fixed_station/mobile_robot,
+   phương pháp, seed, population và thời lượng trước khi Play hoặc Reload.
+4. Scientific Evaluation: chỉ chạy khi có artifact nghiên cứu tương thích và đủ
+   điều kiện. Không có official training/held-out trong nhiệm vụ này.
+
+CÁCH CHẠY
+- Chọn experiment. Các nhóm Simulation/Population/Energy/Robot/Recommendation/
+  Data Collection/Visualization cho phép chỉnh các input được hỗ trợ.
+- Charging System: fixed_station hoặc mobile_robot.
+- Recommendation Method:
+  Shortest Path = đường đi ngắn nhất tới trạm khả thi theo directed OSM graph.
+  Original/Legacy = baseline randomized Collect cũ, xác suất exp(-ETA/15).
+  Bốn phương pháp RANR-AW/No-P2P/No-Prediction/Fixed-Weights giữ đúng implementation;
+  thiếu calibration/trained weights sẽ bị từ chối. Chỉ dùng untrained weights khi
+  bạn chủ động bật Development weights; nhãn monitor sẽ ghi DEVELOPMENT.
+- Tuân thủ/chọn khác/hoãn/từ chối vẫn là mô hình hành vi tài xế chung. Khuyến nghị
+  không phải lệnh bắt buộc. Chosen station và station arrival là dữ liệu khác nhau.
+- Population, SOC và thời gian dùng ô số để nhập chính xác; không phải kéo slider.
+- Population EV/taxi được chia theo đúng tỷ lệ VinFast bằng Hamilton rounding;
+  tổng số luôn bằng giá trị bạn nhập, không hard-code 1.000/700.
+- Robot capacity/power/speed/SOC chỉ áp dụng cho mobile_robot. Mặc định registry
+  có 3 trạm I, 4 trạm II, 4 trạm III = 113 robot/93 dock/2.008 parking.
+  Station type registry có thể chọn bằng đường dẫn JSON tuyệt đối, giữ đúng 11 ID
+  và expected_totals phù hợp. Năng lượng, công suất và SOC được kiểm tra trước chạy.
+  Dock power còn chịu giới hạn grid của trạm; đổi kW dock không tự tăng grid.
+- EV efficiency cố định 90% theo thiết kế đã chọn; monitor hiển thị giá trị thật.
+- Trigger/target SOC = -1 giữ các phân phối hành vi gốc. Override phải tương thích
+  giữa trigger, target và safety SOC; cấu hình mâu thuẫn bị từ chối.
+- Đợi Simulation ready rồi Play (▶). Pause dừng tạm. Đổi tham số restart required
+  thì Reload. Mỗi managed run/Reload tạo identity mới, không ghi đè lượt cũ.
+- Kiểm tra các monitor Recommendation method, Session status, Results directory.
+  Không coi RANR_COMPLETE là dataset acceptance nếu receipt/schema bị từ chối.
+
+OUTPUT
+<Output root>/<manual|preview|collection|scientific_evaluation>/<mode>/<run_id>
+Gồm manifest.json, session_request.json, configuration.json, completion.json,
+verification_receipt.json, physical_validation.json và dữ liệu raw.
+Driver: driver_responses.csv; lựa chọn: recommendations.csv; arrival/service:
+events.csv; robot: robot_events.csv và robot_ledger.json. Join bằng request_id.
+Manifest ghi source/config hash, seed, clock, mode/method, experiment, split,
+protocol deviations. Trace có thể tắt để chạy thường; full Collect yêu cầu trace.
+Snapshot cadence phải tương thích world tick; P2P heartbeat là input độc lập.
+Nút Validate and build calibration chỉ chọn đủ collection tương thích theo seed;
+không biến preview/collection ngắn thành calibration chính thức.
+
+HEADLESS CÙNG MODEL
+.venv/bin/python scripts/run_session.py --config configs/gama/preview.json \
+  --kind preview --output /đường/dẫn/output_mới
+Dùng cùng RunConfig, main.gaml, vehicle/driver/service/robot, schema và validator.
+Không có mô hình vật lý Python thay cho GAMA.
+
+GIỚI HẠN
+Robot dùng layout cục bộ tổng hợp, đường Manhattan không mô hình va chạm; chưa
+phải hình học đo thực địa từ ThreeFloor. Các thông số xe là bộ giả định được chọn.
+cs_5 vẫn không tới được từ một số nguồn; không thêm đường hay đổi trạm để ép liên thông.
+Thiếu turn restrictions; tag hướng thiếu/truncated vẫn theo giả định được công bố.
+Engineering/native/GUI/dataset/calibration/MODEL acceptance là các trạng thái riêng.

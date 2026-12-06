@@ -1,0 +1,51 @@
+{
+  "schema": "ranr-v3-source-reconciliation-v1",
+  "reconciled_at": "2026-12-06T23:56:20+07:00",
+  "host": "Ubuntu 22.04 Linux (VUNI-CEI-AIREC-01)",
+  "authoritative_roles": {
+    "active_frozen_canonical_collect_source": {
+      "path": "/home/tinnt/Vinuni/research/ranr-context-access-20261205/source-canonical",
+      "git_branch": "research/canonical-collect-freeze-20261206",
+      "git_commit": "a6b0d9ef71b969bc355b6586397c6ad5bf72194d",
+      "base_scientific_commit": "2f961b8422a5eaea9e59ce02751b4443815dcd88",
+      "git_clean": true,
+      "source_provenance_sha256": "81095ad28f47c9b4cbf12f029d41ebeec4e522982f0ea105bace8f49674042ec",
+      "native_jar_path": "/home/tinnt/Vinuni/research/ranr-context-access-20261205/source-canonical/extensions/ranrkernel/evstation.ranrkernel_1.0.0.jar",
+      "native_jar_sha256": "d3a5b40811b8ff7fa3de79af1a1ea95833922dabe579d66fc8747bcdd1513a40",
+      "role": "Frozen canonical source actively executing 6-episode 7-day Collect under ranr-canonical-collect-v9.service; MUST NOT be modified during Collect."
+    },
+    "active_jvm_runtime_binding": {
+      "service": "ranr-canonical-collect-v9.service",
+      "supervisor_pid": 676996,
+      "active_run_id": "run_01_fixed_station_seed800001",
+      "jvm_pid": 677180,
+      "verified_bundles_info_jar": "/home/tinnt/Vinuni/research/ranr-context-access-20261205/source-canonical/extensions/ranrkernel/evstation.ranrkernel_1.0.0.jar",
+      "verified_bundles_info_jar_sha256": "d3a5b40811b8ff7fa3de79af1a1ea95833922dabe579d66fc8747bcdd1513a40",
+      "matches_frozen_canonical": true
+    },
+    "maintained_gui_workspace": {
+      "path": "/home/tinnt/Gama_Workspace/Nha Trang CSs planning",
+      "git_branch": "feature/project-unified-20261202",
+      "git_commit": "57b25929289fa3380ae03f337e7f2c8d0454e503",
+      "git_dirty": true,
+      "role": "Maintained interactive GAMA GUI workspace (Dec 2 baseline + local edits); older than canonical motorcar/via-way/telemetry repairs. Left untouched while GAMA GUI PID 855603 and Collect run."
+    },
+    "github_remote_branches": {
+      "repository": "https://github.com/tinnt-310/Gama.git",
+      "origin/main": "ee6853578dbae60dde0cf47e9428884324a410b3",
+      "origin/linux": "58cad169064053b567556d8ee73de2bd7bcb9255",
+      "origin/windows": "9a5bfe73cf965a4984ac3ea0c4e1d8c9732297dc",
+      "reconciliation_note": "Divergence is intentional: canonical motorcar/persistent-via-way/typed-telemetry repairs were developed and frozen in isolated Linux research worktrees (ranr-context-access-20261205) to preserve running/historical workspaces. origin/main is never auto-pushed; origin/linux is synced via verified publisher snapshot."
+    },
+    "sibling_research_worktrees_preserved": {
+      "source-telemetry": "2f961b8422a5eaea9e59ce02751b4443815dcd88",
+      "source-way-state": "9670d3db7f0303f75ed1d1222fdd73afef06a7ec",
+      "source-way-sensitivity": "40e0b0c81ec1c5bf38c3544833db03e7396af07e",
+      "source-next": "e0277b5",
+      "source": "b36f112",
+      "ranr-seven-day-collect-20261203/source": "e2f31f9",
+      "ranr-seven-day-collect-20261203/recovery_telemetry_v2/source": "d01f628"
+    }
+  },
+  "reconciliation_decision": "CASE_A_CANONICAL_AUTHORITATIVE_AND_HEALTHY"
+}

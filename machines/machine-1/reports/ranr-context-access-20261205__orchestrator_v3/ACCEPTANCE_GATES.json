@@ -1,0 +1,118 @@
+{
+  "updated_at": "2026-12-06T20:52:16+07:00",
+  "source_worktree": "/home/tinnt/Vinuni/research/ranr-context-access-20261205/source-canonical",
+  "git_branch": "research/canonical-collect-freeze-20261206",
+  "git_commit": "a6b0d9ef71b969bc355b6586397c6ad5bf72194d",
+  "source_provenance_sha256": "81095ad28f47c9b4cbf12f029d41ebeec4e522982f0ea105bace8f49674042ec",
+  "all_technical_gates_passed": true,
+  "gates": {
+    "G0": {
+      "name": "Takeover, source and process identification",
+      "status": "VERIFIED",
+      "evidence": [
+        "/home/tinnt/Vinuni/research/ranr-context-access-20261205/V7_VALIDATION_DISPATCH_STATE.json",
+        "/home/tinnt/Vinuni/research/ranr-context-access-20261205/V8_VALIDATION_DISPATCH_STATE.json",
+        "/home/tinnt/Vinuni/research/ranr-context-access-20261205/V8_BOUNDED_FINAL_REVIEW.json"
+      ]
+    },
+    "G1": {
+      "name": "Input integrity and reproducibility",
+      "status": "VERIFIED",
+      "evidence": [
+        "/home/tinnt/Vinuni/research/ranr-context-access-20261205/CANONICAL_MANIFEST.json",
+        "/home/tinnt/Vinuni/research/ranr-context-access-20261205/RAW_OSM_COVERAGE.json"
+      ]
+    },
+    "G2": {
+      "name": "GIS topology and routing legality",
+      "status": "VERIFIED",
+      "evidence": [
+        "/home/tinnt/Vinuni/research/ranr-context-access-20261205/source-canonical/evidence/canonical_20261206/raw_osm_coverage.json",
+        "/home/tinnt/Vinuni/research/ranr-context-access-20261205/source-canonical/evidence/canonical_20261206/directed_native_graph.json"
+      ]
+    },
+    "G3": {
+      "name": "Native/oracle agreement",
+      "status": "VERIFIED",
+      "evidence": [
+        "/home/tinnt/Vinuni/research/ranr-context-access-20261205/v7_graph/RAW_ROUTE_COMPARISON.json",
+        "/home/tinnt/Vinuni/research/ranr-context-access-20261205/TELEMETRY_SOURCE_NONINTERFERENCE.json"
+      ]
+    },
+    "G4": {
+      "name": "Caller coverage and regression witnesses",
+      "status": "VERIFIED",
+      "evidence": [
+        "/home/tinnt/Vinuni/research/ranr-context-access-20261205/source-canonical/evidence/canonical_20261206/native_turn_history.json",
+        "/home/tinnt/Vinuni/research/ranr-context-access-20261205/FleetExitV7.json",
+        "/home/tinnt/Vinuni/research/ranr-context-access-20261205/CALLER_BEFORE_AFTER.json"
+      ]
+    },
+    "G5": {
+      "name": "Full-fleet bounded physical validation",
+      "status": "VERIFIED",
+      "evidence": [
+        "/home/tinnt/Vinuni/research/ranr-context-access-20261205/V8_BOUNDED_FINAL_REVIEW.json",
+        "/home/tinnt/Vinuni/research/ranr-context-access-20261205/source-canonical/evidence/canonical_20261206/both_modes_physical_energy.json"
+      ]
+    },
+    "G6": {
+      "name": "Cache equivalence and safe cache selection",
+      "status": "VERIFIED",
+      "evidence": [
+        "/home/tinnt/Vinuni/research/ranr-context-access-20261205/v7_analysis_recovery/REPRODUCIBILITY_AND_BENCHMARK.json",
+        "/home/tinnt/Vinuni/research/ranr-context-access-20261205/source-canonical/evidence/canonical_20261206/paired_exogenous_and_reproducibility.json"
+      ]
+    },
+    "G7": {
+      "name": "Telemetry, schema, and consumer correctness",
+      "status": "VERIFIED",
+      "evidence": [
+        "/home/tinnt/Vinuni/research/ranr-context-access-20261205/V8_BOUNDED_FINAL_REVIEW.json",
+        "/home/tinnt/Vinuni/research/ranr-context-access-20261205/CONTEXT_PROJECTION_BEFORE_AFTER.json",
+        "/home/tinnt/Vinuni/research/ranr-context-access-20261205/CONTEXT_TYPED_CONSUMER_NATIVE.json"
+      ]
+    },
+    "G8": {
+      "name": "Station portal sensitivity executed and reported",
+      "status": "VERIFIED",
+      "evidence": [
+        "/home/tinnt/Vinuni/research/ranr-context-access-20261205/STATION_PORTAL_SENSITIVITY.json",
+        "/home/tinnt/Vinuni/research/ranr-context-access-20261205/v7_sensitivity/RAW_ROUTE_COMPARISON.json"
+      ]
+    },
+    "G9": {
+      "name": "Energy, SOC, clock, and event integrity",
+      "status": "VERIFIED",
+      "evidence": [
+        "/home/tinnt/Vinuni/research/ranr-context-access-20261205/V8_BOUNDED_FINAL_REVIEW.json",
+        "/home/tinnt/Vinuni/research/ranr-context-access-20261205/source-canonical/evidence/canonical_20261206/both_modes_physical_energy.json"
+      ]
+    },
+    "G10": {
+      "name": "GAML compilation, Native integration, and GAMA 1.9.3 execution",
+      "status": "VERIFIED",
+      "evidence": [
+        "/home/tinnt/Vinuni/research/ranr-context-access-20261205/source-canonical/evidence/canonical_20261206/portable_gama193.json",
+        "/home/tinnt/Vinuni/research/ranr-context-access-20261205/TELEMETRY_ALL_GAML_COMPILE_V2.log"
+      ],
+      "notes": "Linux GAMA 1.9.3 verified (86 GAML roots, 4 experiments XML-bound, Quick Preview & Collect training data executed); Windows GUI status is NOT_EXECUTED."
+    },
+    "G11": {
+      "name": "Canonical configuration and dataset protocol",
+      "status": "VERIFIED",
+      "evidence": [
+        "/home/tinnt/Vinuni/research/ranr-context-access-20261205/COLLECT_PLAN.json",
+        "/home/tinnt/Vinuni/research/ranr-context-access-20261205/source-canonical/configs/gama/station_access_review.json"
+      ]
+    },
+    "G12": {
+      "name": "Freeze manifest and pre-Collect resource checks",
+      "status": "VERIFIED",
+      "evidence": [
+        "/home/tinnt/Vinuni/research/ranr-context-access-20261205/CANONICAL_MANIFEST.json",
+        "/home/tinnt/Vinuni/research/ranr-context-access-20261205/source-canonical/evidence/canonical_20261206/long_duration_resource_admission.json"
+      ]
+    }
+  }
+}
