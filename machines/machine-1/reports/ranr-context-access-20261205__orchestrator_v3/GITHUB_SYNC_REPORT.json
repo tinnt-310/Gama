@@ -1,6 +1,6 @@
 {
   "schema": "ranr-v3-github-sync-report-v1",
-  "updated_at": "2026-12-07T00:37:30+07:00",
+  "updated_at": "2026-12-07T15:40:03+07:00",
   "repository": "https://github.com/tinnt-310/Gama",
   "target_branch": "linux",
   "forbidden_branches_untouched": {
@@ -10,8 +10,8 @@
   "remote_linux_before_push": "58cad169064053b567556d8ee73de2bd7bcb9255",
   "publisher_worktree": "/home/tinnt/Vinuni/outputs/gama_sync/production/publisher",
   "config_path": "/home/tinnt/Vinuni/ops/gama-sync/config.json",
-  "dry_run_status": "PASS",
-  "staged_commit_sha": "6b890d1214a78d6799d0ff59836ef93c4889790b",
+  "dry_run_status": "DRY_RUN_PASS",
+  "staged_commit_sha": "bc2f964af5e7172a0924b5b7aa4add5116a08cfc",
   "staged_commit_summary": {
     "total_files_changed": 619,
     "canonical_source_snapshot_files": 598,
@@ -21,13 +21,14 @@
     "secrets_found": 0,
     "source_canonical_git_clean_verified": true
   },
-  "remote_push_status": "PENDING_USER_UNSANDBOXED_APPROVAL",
-  "remote_push_note": "Dry-run push (--check) PASSED against refs/heads/linux. Live unsandboxed push command `python3 -B /home/tinnt/Vinuni/scripts/gama_sync.py push` was blocked at the tool permission dialog; click Allow/Always Allow on the prompt or run `/home/tinnt/Vinuni/pushgama` in terminal to publish staged commit 6b890d1214a78d6799d0ff59836ef93c4889790b to origin/linux.",
+  "remote_push_status": "BLOCKED_BY_ANTIGRAVITY_UNSANDBOXED_PUSH_PERMISSION",
+  "remote_push_note": "Updated dry-run push (--check) PASSED with commit bc2f964af5e7172a0924b5b7aa4add5116a08cfc targeting refs/heads/linux (canonical source snapshot + all V10 reports, 0 raw datasets, 0 secrets, source-canonical untouched). Live push requires executing `python3 -B /home/tinnt/Vinuni/scripts/gama_sync.py push` (or `/home/tinnt/Vinuni/pushgama`) outside sandbox.",
   "canonical_source_identity": {
     "worktree": "/home/tinnt/Vinuni/research/ranr-context-access-20261205/source-canonical",
     "git_branch": "research/canonical-collect-freeze-20261206",
     "git_commit": "a6b0d9ef71b969bc355b6586397c6ad5bf72194d",
     "source_provenance_sha256": "81095ad28f47c9b4cbf12f029d41ebeec4e522982f0ea105bace8f49674042ec",
     "native_jar_sha256": "d3a5b40811b8ff7fa3de79af1a1ea95833922dabe579d66fc8747bcdd1513a40"
-  }
+  },
+  "exact_push_command": "python3 -B /home/tinnt/Vinuni/scripts/gama_sync.py push"
 }
