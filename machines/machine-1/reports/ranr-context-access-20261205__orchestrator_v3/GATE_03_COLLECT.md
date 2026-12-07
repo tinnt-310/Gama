@@ -1,7 +1,7 @@
 # GATE 03 — Seven-Day Collect Operations, Validation & Sealing Status
 
 - **Mission ID**: `gama-ranr-aw-orchestrator-v3-20261206`
-- **Updated at**: `2026-12-06T23:59:00+07:00`
+- **Updated at**: `2026-12-07T00:37:30+07:00`
 - **Gate 3 Status**: **`RUNNING`** (**NOT `COMPLETE`** until all 6 episodes are `VERIFIED_SEALED` and all 3 paired exogenous parity checks PASS)
 - **Durable Service**: `systemd --user` unit `ranr-canonical-collect-v9.service` (`Linger=yes`, Main PID `676996`, started `2026-12-06T20:55:40+07:00`)
 - **Strict Boundary**: `BUILD_calibration = false`, `training = false`, `heldout = false`.
@@ -17,20 +17,20 @@
 
 ---
 
-## 2. Live 6-Episode Queue Status (as of `2026-12-06T23:57:32+07:00`)
+## 2. Live 6-Episode Queue Status (as of `2026-12-07T00:36:35+07:00`)
 
 Source: [`COLLECT_STATUS.json`](file:///home/tinnt/Vinuni/research/ranr-context-access-20261205/COLLECT_STATUS.json)
 
 | # | Run ID | Mode | Seed | Status | Progress | Worker / JVM PID | RSS / Resources |
 |---:|---|---|---:|---|---|---|---|
-| 1 | `run_01_fixed_station_seed800001` | `fixed_station` | `800001` | **`RUNNING`** | `7,226 / 10,800` min (**66.91%**), `8,983` requests, `0` scenario gens | `677002` / `677180` | `3.87 GiB` RSS (`16.75 GiB` host avail, `591.88 GiB` disk free) |
+| 1 | `run_01_fixed_station_seed800001` | `fixed_station` | `800001` | **`RUNNING`** | `8,298 / 10,800` min (**76.83%**), `10,600` requests, `0` scenario gens | `677002` / `677180` | `3.96 GiB` RSS (`16.60 GiB` host avail, `591.76 GiB` disk free) |
 | 2 | `run_02_mobile_robot_seed800001` | `mobile_robot` | `800001` | `PENDING` | Queued | — | Config SHA `3f0825f0...` |
 | 3 | `run_03_fixed_station_seed800002` | `fixed_station` | `800002` | `PENDING` | Queued | — | Config SHA `eb8d5c53...` |
 | 4 | `run_04_mobile_robot_seed800002` | `mobile_robot` | `800002` | `PENDING` | Queued | — | Config SHA `11c2ec79...` |
 | 5 | `run_05_fixed_station_seed800003` | `fixed_station` | `800003` | `PENDING` | Queued | — | Config SHA `46fc1921...` |
 | 6 | `run_06_mobile_robot_seed800003` | `mobile_robot` | `800003` | `PENDING` | Queued | — | Config SHA `b7a6790e...` |
 
-**Resource Admission Note**: Because interactive GAMA GUI PID `855603` remains open and untouched on this 30 GiB host (`MemAvailable ~16.75 GiB`), the supervisor safely enforces 1 active JVM (`9 GiB reservation + 4 GiB reserve`) with zero swap pressure. Estimated completion for Run 01 is ~`01:15+07:00`, followed automatically by Runs 02–06 (~24–27h total wall time for all 6 episodes if serialized, or faster if host RAM frees up above 22 GiB).
+**Resource Admission Note**: Because interactive GAMA GUI PID `855603` remains open and untouched on this 30 GiB host (`MemAvailable ~16.60 GiB`), the supervisor safely enforces 1 active JVM (`9 GiB reservation + 4 GiB reserve`) with zero swap pressure. Estimated completion for Run 01 is ~`02:05+07:00`, followed automatically by Runs 02–06 (~24–27h total wall time for all 6 episodes if serialized, or faster if host RAM frees up above 22 GiB).
 
 ---
 

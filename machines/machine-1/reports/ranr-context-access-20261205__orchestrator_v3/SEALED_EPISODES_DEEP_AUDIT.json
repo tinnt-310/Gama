@@ -1,0 +1,1129 @@
+{
+  "schema": "ranr-v10-sealed-episodes-deep-audit-v1",
+  "audited_count": 3,
+  "total_planned": 6,
+  "status": "INTERIM_3_OF_6_SEALED_AUDIT_PASS",
+  "episodes": [
+    {
+      "run_id": "run_01_fixed_station_seed800001",
+      "mode": "fixed_station",
+      "seed": 800001,
+      "sealed_at": "2026-12-07T02:22:27+07:00",
+      "hash_checks_all_passed": true,
+      "nan_inf_issues": {
+        "metrics.json": 0,
+        "intent_outcomes.json": 0,
+        "outcomes.json": 0
+      },
+      "duplicate_intent_ids": 0,
+      "duplicate_request_ids": 0,
+      "predictor_isolation": {
+        "recommendation_method": "Shortest Path",
+        "calibrating": true,
+        "calibration_path": null,
+        "scenario_generations": 0,
+        "future_calls": 0,
+        "prediction_ms": 0.0,
+        "externality_ms": 0.0,
+        "policy_ms": 0.0,
+        "isolated": true
+      },
+      "timeline": {
+        "distinct_snapshot_times": 2016,
+        "min_snapshot_min": 360.0,
+        "max_snapshot_min": 10435.0,
+        "daily_statistics_rows": 77,
+        "bad_snapshot_floats": 0,
+        "bad_context_floats": 0
+      },
+      "reconciliation": {
+        "charging_intents_count": 4170,
+        "intent_outcomes_count": 4170,
+        "outcomes_count": 14421,
+        "metrics_all_demand_count": 14421,
+        "metrics_all_outcome_count": 14421,
+        "contexts_count": 13695,
+        "mobility_outcomes_count": 149421,
+        "stranded_ev_count": 0
+      },
+      "measured_intents": {
+        "total": 3996,
+        "completed": 3959,
+        "right_censored": 37,
+        "failed_non_censored": 0,
+        "completion_rate": 0.9907407407407407,
+        "on_time_rate": 0.99049049,
+        "wait_min": {
+          "mean": 2.551867629123516,
+          "p50": 0.0,
+          "p90": 2.7263696400000006,
+          "p95": 19.627081184999998,
+          "p99": 53.23685638860001,
+          "max": 102.01608145
+        },
+        "charging_min": {
+          "mean": 27.257381337059865,
+          "p50": 25.6331469,
+          "p95": 48.802955038
+        },
+        "travel_min": {
+          "mean": 12.093223776087395,
+          "p50": 4.81666667,
+          "p95": 80.15
+        },
+        "completion_min": {
+          "mean": 52.919632183516036,
+          "p50": 42.58336251,
+          "p90": 100.74505946800001,
+          "p95": 130.648096576,
+          "p99": 190.33221951180005
+        }
+      },
+      "fitness_vector": [
+        0.0,
+        5.88146254,
+        0.00305953,
+        0.0533269,
+        0.17794565
+      ],
+      "operational_objective": 0.17794565,
+      "objective_components": {
+        "version": "intent-service-5",
+        "objective_config_hash": "0b32b80393e5e0304be5fc512f2ae6f36208ab0817954c697fb804ffd5f0fea8",
+        "fitness_valid": true,
+        "failure_reason": null,
+        "operational_objective": 0.17794565,
+        "time_component": 0.07349949,
+        "tail_component": 0.0163559,
+        "queue_component": 0.08809026,
+        "planned_ev_days": 12420.21003415,
+        "stranded_count": 0,
+        "mobility_unserved_count": 73049,
+        "not_on_time_count": 38,
+        "unmet_kwh": 662.33132867,
+        "intent_count": 3996,
+        "completed_count": 3959,
+        "on_time_count": 3958,
+        "failed_count": 0,
+        "unresolved_count": 37,
+        "waiting_sample_count": 3959,
+        "completion_sample_count": 3959,
+        "waiting_censored_count": 0,
+        "mean_completion_min": 52.91963218,
+        "p95_wait_min": 19.62708119,
+        "mean_wait_min": 2.55186763,
+        "conditional_success_rate": 0.99074074,
+        "conditional_on_time_rate": 0.99049049,
+        "fitness_vector": [
+          0.0,
+          5.88146254,
+          0.00305953,
+          0.0533269,
+          0.17794565
+        ]
+      },
+      "energy": {
+        "metrics_requested_kwh": 222037.41189606,
+        "metrics_delivered_kwh": 62382.12163301,
+        "metrics_unmet_kwh": 662.33132867,
+        "served_energy_fraction": 0.98949422,
+        "day7_grid_kwh_total": 72393.62141569599
+      },
+      "communication": {
+        "messages": 297150,
+        "communication_bytes": 46572084530.0
+      },
+      "contexts_by_day": {
+        "1": 1397,
+        "2": 1794,
+        "3": 1831,
+        "4": 1974,
+        "5": 2178,
+        "6": 2236,
+        "7": 2285
+      },
+      "contexts_by_hour": {
+        "0": 602,
+        "1": 613,
+        "2": 702,
+        "3": 656,
+        "4": 503,
+        "5": 507,
+        "6": 632,
+        "7": 585,
+        "8": 530,
+        "9": 550,
+        "10": 590,
+        "11": 707,
+        "12": 665,
+        "13": 606,
+        "14": 782,
+        "15": 791,
+        "16": 582,
+        "17": 462,
+        "18": 428,
+        "19": 416,
+        "20": 416,
+        "21": 416,
+        "22": 419,
+        "23": 535
+      },
+      "contexts_by_issuer": {
+        "cs_1": 9960,
+        "cs_10": 740,
+        "cs_11": 631,
+        "cs_2": 383,
+        "cs_3": 20,
+        "cs_4": 243,
+        "cs_5": 693,
+        "cs_6": 113,
+        "cs_7": 242,
+        "cs_8": 379,
+        "cs_9": 291
+      },
+      "stations": {
+        "cs_1": {
+          "mean_busy_ratio": 0.3611111111111111,
+          "mean_queue": 0.24454365079365079,
+          "queue_nonempty_snaps": 191,
+          "max_queue": 7,
+          "day7_grid_kwh": 7451.744412838588,
+          "day7_mean_wait_min": 11.319209859461273,
+          "day7_mean_service_min": 26.450797046771815
+        },
+        "cs_2": {
+          "mean_busy_ratio": 0.0598781179138322,
+          "mean_queue": 0.0,
+          "queue_nonempty_snaps": 0,
+          "max_queue": 0,
+          "day7_grid_kwh": 4298.275400925847,
+          "day7_mean_wait_min": 0.7544804543351432,
+          "day7_mean_service_min": 25.763135866253815
+        },
+        "cs_3": {
+          "mean_busy_ratio": 0.007874503968253968,
+          "mean_queue": 0.0,
+          "queue_nonempty_snaps": 0,
+          "max_queue": 0,
+          "day7_grid_kwh": 10898.282011851827,
+          "day7_mean_wait_min": 8.719373176398587,
+          "day7_mean_service_min": 31.168846140191768
+        },
+        "cs_4": {
+          "mean_busy_ratio": 0.10069444444444445,
+          "mean_queue": 0.0,
+          "queue_nonempty_snaps": 0,
+          "max_queue": 0,
+          "day7_grid_kwh": 3445.159880617464,
+          "day7_mean_wait_min": 0.0,
+          "day7_mean_service_min": 25.086566784736345
+        },
+        "cs_5": {
+          "mean_busy_ratio": 0.24671378968253968,
+          "mean_queue": 0.5287698412698413,
+          "queue_nonempty_snaps": 168,
+          "max_queue": 22,
+          "day7_grid_kwh": 4532.843063842756,
+          "day7_mean_wait_min": 0.0,
+          "day7_mean_service_min": 27.70206445921202
+        },
+        "cs_6": {
+          "mean_busy_ratio": 0.055493551587301584,
+          "mean_queue": 0.0,
+          "queue_nonempty_snaps": 0,
+          "max_queue": 0,
+          "day7_grid_kwh": 6681.402291820585,
+          "day7_mean_wait_min": 9.05228203686068,
+          "day7_mean_service_min": 39.12594296450689
+        },
+        "cs_7": {
+          "mean_busy_ratio": 0.030635865457294027,
+          "mean_queue": 0.0,
+          "queue_nonempty_snaps": 0,
+          "max_queue": 0,
+          "day7_grid_kwh": 5587.905026075187,
+          "day7_mean_wait_min": 1.099501944020442,
+          "day7_mean_service_min": 20.868896957685614
+        },
+        "cs_8": {
+          "mean_busy_ratio": 0.37884424603174605,
+          "mean_queue": 0.19990079365079366,
+          "queue_nonempty_snaps": 153,
+          "max_queue": 7,
+          "day7_grid_kwh": 11293.431281437568,
+          "day7_mean_wait_min": 0.0,
+          "day7_mean_service_min": 23.89508685579002
+        },
+        "cs_9": {
+          "mean_busy_ratio": 0.1623263888888889,
+          "mean_queue": 0.002976190476190476,
+          "queue_nonempty_snaps": 6,
+          "max_queue": 1,
+          "day7_grid_kwh": 10874.655698435607,
+          "day7_mean_wait_min": 0.6076848750344841,
+          "day7_mean_service_min": 26.790465061643683
+        },
+        "cs_10": {
+          "mean_busy_ratio": 0.05020183360700602,
+          "mean_queue": 0.0,
+          "queue_nonempty_snaps": 0,
+          "max_queue": 0,
+          "day7_grid_kwh": 6131.345867270283,
+          "day7_mean_wait_min": 0.0,
+          "day7_mean_service_min": 24.415973602119724
+        },
+        "cs_11": {
+          "mean_busy_ratio": 0.11801421957671958,
+          "mean_queue": 0.033234126984126984,
+          "queue_nonempty_snaps": 23,
+          "max_queue": 7,
+          "day7_grid_kwh": 1198.576480580274,
+          "day7_mean_wait_min": 0.0,
+          "day7_mean_service_min": 23.070360200027817
+        }
+      },
+      "cs_5_spotlight": {
+        "snapshot": {
+          "mean_busy_ratio": 0.24671378968253968,
+          "queue_nonempty_snaps": 168,
+          "max_queue": 22
+        },
+        "day7": {
+          "mean_service_min": 27.70206445921202,
+          "mean_wait_min": 0.0,
+          "travel_m": 2979738.516779174,
+          "grid_kwh": 4532.843063842756
+        },
+        "contexts_issued": 693
+      },
+      "cs_6_spotlight": {
+        "snapshot": {
+          "mean_busy_ratio": 0.055493551587301584,
+          "queue_nonempty_snaps": 0,
+          "max_queue": 0
+        },
+        "day7": {
+          "mean_service_min": 39.12594296450689,
+          "mean_wait_min": 9.05228203686068,
+          "travel_m": 1454461.8607723634,
+          "grid_kwh": 6681.402291820585
+        },
+        "contexts_issued": 113
+      },
+      "robot_ledger_audit": null
+    },
+    {
+      "run_id": "run_02_mobile_robot_seed800001",
+      "mode": "mobile_robot",
+      "seed": 800001,
+      "sealed_at": "2026-12-07T08:34:04+07:00",
+      "hash_checks_all_passed": true,
+      "nan_inf_issues": {
+        "metrics.json": 0,
+        "intent_outcomes.json": 0,
+        "outcomes.json": 0
+      },
+      "duplicate_intent_ids": 0,
+      "duplicate_request_ids": 0,
+      "predictor_isolation": {
+        "recommendation_method": "Shortest Path",
+        "calibrating": true,
+        "calibration_path": null,
+        "scenario_generations": 0,
+        "future_calls": 0,
+        "prediction_ms": 0.0,
+        "externality_ms": 0.0,
+        "policy_ms": 0.0,
+        "isolated": true
+      },
+      "timeline": {
+        "distinct_snapshot_times": 2016,
+        "min_snapshot_min": 360.0,
+        "max_snapshot_min": 10435.0,
+        "daily_statistics_rows": 77,
+        "bad_snapshot_floats": 0,
+        "bad_context_floats": 0
+      },
+      "reconciliation": {
+        "charging_intents_count": 4179,
+        "intent_outcomes_count": 4179,
+        "outcomes_count": 13482,
+        "metrics_all_demand_count": 13482,
+        "metrics_all_outcome_count": 13482,
+        "contexts_count": 12816,
+        "mobility_outcomes_count": 149421,
+        "stranded_ev_count": 0
+      },
+      "measured_intents": {
+        "total": 4005,
+        "completed": 3973,
+        "right_censored": 32,
+        "failed_non_censored": 0,
+        "completion_rate": 0.9920099875156055,
+        "on_time_rate": 0.99200999,
+        "wait_min": {
+          "mean": 5.81277829968286,
+          "p50": 0.5,
+          "p90": 15.914713092000015,
+          "p95": 37.37126831599996,
+          "p99": 86.23529782959997,
+          "max": 150.23752162
+        },
+        "charging_min": {
+          "mean": 24.27654839357916,
+          "p50": 24.89822076,
+          "p95": 39.699666754
+        },
+        "travel_min": {
+          "mean": 12.262442319000755,
+          "p50": 4.83333333,
+          "p95": 80.15
+        },
+        "completion_min": {
+          "mean": 53.36767638714825,
+          "p50": 43.14415917,
+          "p90": 100.57283437200002,
+          "p95": 127.40142959999989,
+          "p99": 190.98956158039937
+        }
+      },
+      "fitness_vector": [
+        0.0,
+        5.87993277,
+        0.00257645,
+        0.04806897,
+        0.14080151
+      ],
+      "operational_objective": 0.14080151,
+      "objective_components": {
+        "version": "intent-service-5",
+        "objective_config_hash": "0b32b80393e5e0304be5fc512f2ae6f36208ab0817954c697fb804ffd5f0fea8",
+        "fitness_valid": true,
+        "failure_reason": null,
+        "operational_objective": 0.14080151,
+        "time_component": 0.07412177,
+        "tail_component": 0.03114272,
+        "queue_component": 0.03553701,
+        "planned_ev_days": 12420.21003415,
+        "stranded_count": 0,
+        "mobility_unserved_count": 73030,
+        "not_on_time_count": 32,
+        "unmet_kwh": 597.02669364,
+        "intent_count": 4005,
+        "completed_count": 3973,
+        "on_time_count": 3973,
+        "failed_count": 0,
+        "unresolved_count": 32,
+        "waiting_sample_count": 3973,
+        "completion_sample_count": 3973,
+        "waiting_censored_count": 0,
+        "mean_completion_min": 53.36767639,
+        "p95_wait_min": 37.37126831,
+        "mean_wait_min": 5.8127783,
+        "conditional_success_rate": 0.99200999,
+        "conditional_on_time_rate": 0.99200999,
+        "fitness_vector": [
+          0.0,
+          5.87993277,
+          0.00257645,
+          0.04806897,
+          0.14080151
+        ]
+      },
+      "energy": {
+        "metrics_requested_kwh": 209814.2978692,
+        "metrics_delivered_kwh": 62548.88139823,
+        "metrics_unmet_kwh": 597.02669364,
+        "served_energy_fraction": 0.99054528,
+        "day7_grid_kwh_total": 73836.51896956873
+      },
+      "communication": {
+        "messages": 294020,
+        "communication_bytes": 64285007230.0
+      },
+      "contexts_by_day": {
+        "1": 1397,
+        "2": 1757,
+        "3": 1746,
+        "4": 1851,
+        "5": 1971,
+        "6": 2042,
+        "7": 2052
+      },
+      "contexts_by_hour": {
+        "0": 581,
+        "1": 580,
+        "2": 664,
+        "3": 631,
+        "4": 470,
+        "5": 459,
+        "6": 602,
+        "7": 539,
+        "8": 502,
+        "9": 520,
+        "10": 548,
+        "11": 676,
+        "12": 608,
+        "13": 572,
+        "14": 744,
+        "15": 761,
+        "16": 549,
+        "17": 425,
+        "18": 389,
+        "19": 376,
+        "20": 376,
+        "21": 376,
+        "22": 379,
+        "23": 489
+      },
+      "contexts_by_issuer": {
+        "cs_1": 9064,
+        "cs_10": 758,
+        "cs_11": 611,
+        "cs_2": 382,
+        "cs_3": 19,
+        "cs_4": 246,
+        "cs_5": 711,
+        "cs_6": 117,
+        "cs_7": 245,
+        "cs_8": 367,
+        "cs_9": 296
+      },
+      "stations": {
+        "cs_1": {
+          "mean_busy_ratio": 0.0,
+          "mean_queue": 0.9543650793650794,
+          "queue_nonempty_snaps": 519,
+          "max_queue": 14,
+          "day7_grid_kwh": 8104.721262095316,
+          "day7_mean_wait_min": 26.2871978561432,
+          "day7_mean_service_min": 22.513535295110543
+        },
+        "cs_2": {
+          "mean_busy_ratio": 0.0,
+          "mean_queue": 0.016865079365079364,
+          "queue_nonempty_snaps": 33,
+          "max_queue": 2,
+          "day7_grid_kwh": 5125.4179044080065,
+          "day7_mean_wait_min": 8.582227284718819,
+          "day7_mean_service_min": 22.031542845287454
+        },
+        "cs_3": {
+          "mean_busy_ratio": 0.0,
+          "mean_queue": 0.001488095238095238,
+          "queue_nonempty_snaps": 3,
+          "max_queue": 1,
+          "day7_grid_kwh": 10227.715480426288,
+          "day7_mean_wait_min": 8.11916550371281,
+          "day7_mean_service_min": 23.522016494088188
+        },
+        "cs_4": {
+          "mean_busy_ratio": 0.0,
+          "mean_queue": 0.1984126984126984,
+          "queue_nonempty_snaps": 200,
+          "max_queue": 6,
+          "day7_grid_kwh": 3078.662933398666,
+          "day7_mean_wait_min": 0.5934782608695689,
+          "day7_mean_service_min": 23.397560241950725
+        },
+        "cs_5": {
+          "mean_busy_ratio": 0.0,
+          "mean_queue": 0.47619047619047616,
+          "queue_nonempty_snaps": 216,
+          "max_queue": 19,
+          "day7_grid_kwh": 4089.4376498966,
+          "day7_mean_wait_min": 0.6363762102351195,
+          "day7_mean_service_min": 26.540535183322746
+        },
+        "cs_6": {
+          "mean_busy_ratio": 0.0,
+          "mean_queue": 0.010912698412698412,
+          "queue_nonempty_snaps": 22,
+          "max_queue": 1,
+          "day7_grid_kwh": 7236.140573871098,
+          "day7_mean_wait_min": 9.55615116281114,
+          "day7_mean_service_min": 22.699793027269987
+        },
+        "cs_7": {
+          "mean_busy_ratio": 0.0,
+          "mean_queue": 0.018849206349206348,
+          "queue_nonempty_snaps": 35,
+          "max_queue": 4,
+          "day7_grid_kwh": 5252.713415097746,
+          "day7_mean_wait_min": 0.9703259393620288,
+          "day7_mean_service_min": 22.69422229833023
+        },
+        "cs_8": {
+          "mean_busy_ratio": 0.0,
+          "mean_queue": 0.24404761904761904,
+          "queue_nonempty_snaps": 330,
+          "max_queue": 4,
+          "day7_grid_kwh": 11286.009423868198,
+          "day7_mean_wait_min": 0.6155353232803299,
+          "day7_mean_service_min": 23.623114612202105
+        },
+        "cs_9": {
+          "mean_busy_ratio": 0.0,
+          "mean_queue": 0.015376984126984126,
+          "queue_nonempty_snaps": 30,
+          "max_queue": 2,
+          "day7_grid_kwh": 11687.224744252739,
+          "day7_mean_wait_min": 5.988659995186013,
+          "day7_mean_service_min": 26.179080470970867
+        },
+        "cs_10": {
+          "mean_busy_ratio": 0.0,
+          "mean_queue": 0.025297619047619048,
+          "queue_nonempty_snaps": 50,
+          "max_queue": 2,
+          "day7_grid_kwh": 7008.902460932212,
+          "day7_mean_wait_min": 0.5874074074074197,
+          "day7_mean_service_min": 23.862334580053176
+        },
+        "cs_11": {
+          "mean_busy_ratio": 0.0,
+          "mean_queue": 0.30853174603174605,
+          "queue_nonempty_snaps": 148,
+          "max_queue": 13,
+          "day7_grid_kwh": 739.5731213218611,
+          "day7_mean_wait_min": 0.5759259259259443,
+          "day7_mean_service_min": 24.23620768633064
+        }
+      },
+      "cs_5_spotlight": {
+        "snapshot": {
+          "mean_busy_ratio": 0.0,
+          "queue_nonempty_snaps": 216,
+          "max_queue": 19
+        },
+        "day7": {
+          "mean_service_min": 26.540535183322746,
+          "mean_wait_min": 0.6363762102351195,
+          "travel_m": 3001966.929871546,
+          "grid_kwh": 4089.4376498966
+        },
+        "contexts_issued": 711
+      },
+      "cs_6_spotlight": {
+        "snapshot": {
+          "mean_busy_ratio": 0.0,
+          "queue_nonempty_snaps": 22,
+          "max_queue": 1
+        },
+        "day7": {
+          "mean_service_min": 22.699793027269987,
+          "mean_wait_min": 9.55615116281114,
+          "travel_m": 1465709.351464185,
+          "grid_kwh": 7236.140573871098
+        },
+        "contexts_issued": 117
+      },
+      "robot_ledger_audit": {
+        "totals": {
+          "robots": 113.0,
+          "initial_kwh": 22600.0,
+          "grid_kwh": 73836.51896957999,
+          "ev_kwh": 65586.03138247,
+          "movement_kwh": 2.7278000000000002,
+          "transfer_loss_kwh": 7287.33682025,
+          "dock_loss_kwh": 7383.65189696,
+          "final_stored_kwh": 16176.771069990002,
+          "lifetime_service_hours": 1639.3070855758945,
+          "lifetime_travel_hours": 15.154444444444447,
+          "lifetime_recharge_hours": 615.3043247466362,
+          "lifetime_dock_wait_hours": 0.0,
+          "lifetime_other_hours": 18070.23414524189
+        },
+        "fleet_energy_residual_kwh": -9.000359568744898e-08,
+        "max_station_abs_residual_kwh": 3.000059223268181e-08,
+        "conservation_pass_1e5_kwh": true,
+        "per_station": {
+          "cs_1": {
+            "robots": 3,
+            "initial_kwh": 600.0,
+            "grid_kwh": 8104.7212621,
+            "ev_kwh": 6806.33687794,
+            "movement_kwh": 0.4293,
+            "transfer_loss_kwh": 756.2596531,
+            "dock_loss_kwh": 810.47212621,
+            "final_stored_kwh": 331.22330485,
+            "residual_kwh": 0.0,
+            "lifetime_service_hours": 170.3524170663361,
+            "lifetime_travel_hours": 2.385,
+            "lifetime_recharge_hours": 67.53934385083333,
+            "lifetime_dock_wait_hours": 0.0,
+            "lifetime_other_hours": 299.7232390829972
+          },
+          "cs_10": {
+            "robots": 18,
+            "initial_kwh": 3600.0,
+            "grid_kwh": 7008.90246093,
+            "ev_kwh": 6126.52595935,
+            "movement_kwh": 0.1353,
+            "transfer_loss_kwh": 680.72510659,
+            "dock_loss_kwh": 700.89024609,
+            "final_stored_kwh": 3100.6258488900003,
+            "residual_kwh": 9.998984751291573e-09,
+            "lifetime_service_hours": 144.48756183645,
+            "lifetime_travel_hours": 0.7516666666666667,
+            "lifetime_recharge_hours": 58.407520507788895,
+            "lifetime_dock_wait_hours": 0.0,
+            "lifetime_other_hours": 3036.3532509903353
+          },
+          "cs_11": {
+            "robots": 18,
+            "initial_kwh": 3600.0,
+            "grid_kwh": 739.57312132,
+            "ev_kwh": 873.33635525,
+            "movement_kwh": 0.0163,
+            "transfer_loss_kwh": 97.03737281,
+            "dock_loss_kwh": 73.95731213,
+            "final_stored_kwh": 3295.22578115,
+            "residual_kwh": -2.0000697986688465e-08,
+            "lifetime_service_hours": 22.304979813669448,
+            "lifetime_travel_hours": 0.09055555555555556,
+            "lifetime_recharge_hours": 6.16310934435,
+            "lifetime_dock_wait_hours": 0.0,
+            "lifetime_other_hours": 3211.4413552886235
+          },
+          "cs_2": {
+            "robots": 3,
+            "initial_kwh": 600.0,
+            "grid_kwh": 5125.41790441,
+            "ev_kwh": 4236.95772507,
+            "movement_kwh": 0.1808,
+            "transfer_loss_kwh": 470.77308056,
+            "dock_loss_kwh": 512.54179044,
+            "final_stored_kwh": 504.96450834,
+            "residual_kwh": -9.094947017729282e-13,
+            "lifetime_service_hours": 106.11859803813333,
+            "lifetime_travel_hours": 1.0044444444444445,
+            "lifetime_recharge_hours": 42.711815870086106,
+            "lifetime_dock_wait_hours": 0.0,
+            "lifetime_other_hours": 390.16514164756944
+          },
+          "cs_3": {
+            "robots": 8,
+            "initial_kwh": 1600.0,
+            "grid_kwh": 10227.71548043,
+            "ev_kwh": 9185.33464769,
+            "movement_kwh": 0.5952,
+            "transfer_loss_kwh": 1020.59273863,
+            "dock_loss_kwh": 1022.77154804,
+            "final_stored_kwh": 598.42134607,
+            "residual_kwh": 0.0,
+            "lifetime_service_hours": 250.901509270275,
+            "lifetime_travel_hours": 3.3066666666666666,
+            "lifetime_recharge_hours": 85.23096233691113,
+            "lifetime_dock_wait_hours": 0.0,
+            "lifetime_other_hours": 1100.560861726503
+          },
+          "cs_4": {
+            "robots": 8,
+            "initial_kwh": 1600.0,
+            "grid_kwh": 3078.6629334,
+            "ev_kwh": 2937.27136036,
+            "movement_kwh": 0.0727,
+            "transfer_loss_kwh": 326.36348448,
+            "dock_loss_kwh": 307.86629334,
+            "final_stored_kwh": 1107.08909522,
+            "residual_kwh": -9.094947017729282e-13,
+            "lifetime_service_hours": 71.92007084715556,
+            "lifetime_travel_hours": 0.4038888888888889,
+            "lifetime_recharge_hours": 25.655524444994445,
+            "lifetime_dock_wait_hours": 0.0,
+            "lifetime_other_hours": 1342.0205158196056
+          },
+          "cs_5": {
+            "robots": 18,
+            "initial_kwh": 3600.0,
+            "grid_kwh": 4089.4376499,
+            "ev_kwh": 4197.16317092,
+            "movement_kwh": 0.1224,
+            "transfer_loss_kwh": 466.35146344,
+            "dock_loss_kwh": 408.94376499,
+            "final_stored_kwh": 2616.85685055,
+            "residual_kwh": 0.0,
+            "lifetime_service_hours": 106.89132244243888,
+            "lifetime_travel_hours": 0.68,
+            "lifetime_recharge_hours": 34.078647082475,
+            "lifetime_dock_wait_hours": 0.0,
+            "lifetime_other_hours": 3098.3500304770164
+          },
+          "cs_6": {
+            "robots": 3,
+            "initial_kwh": 600.0,
+            "grid_kwh": 7236.14057387,
+            "ev_kwh": 6028.6202471,
+            "movement_kwh": 0.2936,
+            "transfer_loss_kwh": 669.84669412,
+            "dock_loss_kwh": 723.61405739,
+            "final_stored_kwh": 413.76597529000003,
+            "residual_kwh": -3.000059223268181e-08,
+            "lifetime_service_hours": 149.235957378075,
+            "lifetime_travel_hours": 1.6311111111111112,
+            "lifetime_recharge_hours": 60.30117144895556,
+            "lifetime_dock_wait_hours": 0.0,
+            "lifetime_other_hours": 328.83176006198886
+          },
+          "cs_7": {
+            "robots": 8,
+            "initial_kwh": 1600.0,
+            "grid_kwh": 5252.7134151,
+            "ev_kwh": 4786.04181361,
+            "movement_kwh": 0.144,
+            "transfer_loss_kwh": 531.78242373,
+            "dock_loss_kwh": 525.27134151,
+            "final_stored_kwh": 1009.47383625,
+            "residual_kwh": 0.0,
+            "lifetime_service_hours": 118.76643002792778,
+            "lifetime_travel_hours": 0.8,
+            "lifetime_recharge_hours": 43.77261179249722,
+            "lifetime_dock_wait_hours": 0.0,
+            "lifetime_other_hours": 1276.6609581803943
+          },
+          "cs_8": {
+            "robots": 18,
+            "initial_kwh": 3600.0,
+            "grid_kwh": 11286.00942387,
+            "ev_kwh": 10132.30519349,
+            "movement_kwh": 0.2874,
+            "transfer_loss_kwh": 1125.81168816,
+            "dock_loss_kwh": 1128.60094239,
+            "final_stored_kwh": 2499.00419985,
+            "residual_kwh": -1.9997969502583146e-08,
+            "lifetime_service_hours": 255.33506775352498,
+            "lifetime_travel_hours": 1.5966666666666667,
+            "lifetime_recharge_hours": 94.05007853226945,
+            "lifetime_dock_wait_hours": 0.0,
+            "lifetime_other_hours": 2889.018187048222
+          },
+          "cs_9": {
+            "robots": 8,
+            "initial_kwh": 1600.0,
+            "grid_kwh": 11687.22474425,
+            "ev_kwh": 10276.13803169,
+            "movement_kwh": 0.4508,
+            "transfer_loss_kwh": 1141.79311463,
+            "dock_loss_kwh": 1168.72247443,
+            "final_stored_kwh": 700.12032353,
+            "residual_kwh": -3.000059223268181e-08,
+            "lifetime_service_hours": 242.99317110190833,
+            "lifetime_travel_hours": 2.5044444444444443,
+            "lifetime_recharge_hours": 97.39353953547501,
+            "lifetime_dock_wait_hours": 0.0,
+            "lifetime_other_hours": 1097.108844918636
+          }
+        }
+      }
+    },
+    {
+      "run_id": "run_03_fixed_station_seed800002",
+      "mode": "fixed_station",
+      "seed": 800002,
+      "sealed_at": "2026-12-07T14:29:20+07:00",
+      "hash_checks_all_passed": true,
+      "nan_inf_issues": {
+        "metrics.json": 0,
+        "intent_outcomes.json": 0,
+        "outcomes.json": 0
+      },
+      "duplicate_intent_ids": 0,
+      "duplicate_request_ids": 0,
+      "predictor_isolation": {
+        "recommendation_method": "Shortest Path",
+        "calibrating": true,
+        "calibration_path": null,
+        "scenario_generations": 0,
+        "future_calls": 0,
+        "prediction_ms": 0.0,
+        "externality_ms": 0.0,
+        "policy_ms": 0.0,
+        "isolated": true
+      },
+      "timeline": {
+        "distinct_snapshot_times": 2016,
+        "min_snapshot_min": 360.0,
+        "max_snapshot_min": 10435.0,
+        "daily_statistics_rows": 77,
+        "bad_snapshot_floats": 0,
+        "bad_context_floats": 0
+      },
+      "reconciliation": {
+        "charging_intents_count": 4375,
+        "intent_outcomes_count": 4375,
+        "outcomes_count": 15787,
+        "metrics_all_demand_count": 15787,
+        "metrics_all_outcome_count": 15787,
+        "contexts_count": 15000,
+        "mobility_outcomes_count": 149897,
+        "stranded_ev_count": 0
+      },
+      "measured_intents": {
+        "total": 4223,
+        "completed": 4181,
+        "right_censored": 42,
+        "failed_non_censored": 0,
+        "completion_rate": 0.9900544636514327,
+        "on_time_rate": 0.99005446,
+        "wait_min": {
+          "mean": 3.9417179197608228,
+          "p50": 0.0,
+          "p90": 9.6567847,
+          "p95": 30.1403413,
+          "p99": 77.29237028999992,
+          "max": 104.11396152
+        },
+        "charging_min": {
+          "mean": 27.041596179115043,
+          "p50": 25.70670062,
+          "p95": 47.50704868
+        },
+        "travel_min": {
+          "mean": 12.168848096137287,
+          "p50": 4.6,
+          "p95": 80.15
+        },
+        "completion_min": {
+          "mean": 53.94009788939249,
+          "p50": 42.60541193,
+          "p90": 106.65190353,
+          "p95": 134.95698568,
+          "p99": 189.84255253199998
+        }
+      },
+      "fitness_vector": [
+        0.0,
+        5.76895397,
+        0.00338133,
+        0.05335562,
+        0.18649872
+      ],
+      "operational_objective": 0.18649872,
+      "objective_components": {
+        "version": "intent-service-5",
+        "objective_config_hash": "0b32b80393e5e0304be5fc512f2ae6f36208ab0817954c697fb804ffd5f0fea8",
+        "fitness_valid": true,
+        "failure_reason": null,
+        "operational_objective": 0.18649872,
+        "time_component": 0.0749168,
+        "tail_component": 0.02511695,
+        "queue_component": 0.08646497,
+        "planned_ev_days": 12421.14260527,
+        "stranded_count": 0,
+        "mobility_unserved_count": 71657,
+        "not_on_time_count": 42,
+        "unmet_kwh": 662.73777653,
+        "intent_count": 4223,
+        "completed_count": 4181,
+        "on_time_count": 4181,
+        "failed_count": 0,
+        "unresolved_count": 42,
+        "waiting_sample_count": 4181,
+        "completion_sample_count": 4181,
+        "waiting_censored_count": 0,
+        "mean_completion_min": 53.94009789,
+        "p95_wait_min": 30.1403413,
+        "mean_wait_min": 3.94171792,
+        "conditional_success_rate": 0.99005446,
+        "conditional_on_time_rate": 0.99005446,
+        "fitness_vector": [
+          0.0,
+          5.76895397,
+          0.00338133,
+          0.05335562,
+          0.18649872
+        ]
+      },
+      "energy": {
+        "metrics_requested_kwh": 220451.88101845,
+        "metrics_delivered_kwh": 64379.24186881,
+        "metrics_unmet_kwh": 662.73777653,
+        "served_energy_fraction": 0.98981061,
+        "day7_grid_kwh_total": 73865.30085181713
+      },
+      "communication": {
+        "messages": 308940,
+        "communication_bytes": 58616152210.0
+      },
+      "contexts_by_day": {
+        "1": 1497,
+        "2": 1844,
+        "3": 2019,
+        "4": 2207,
+        "5": 2413,
+        "6": 2455,
+        "7": 2565
+      },
+      "contexts_by_hour": {
+        "0": 661,
+        "1": 689,
+        "2": 745,
+        "3": 708,
+        "4": 596,
+        "5": 535,
+        "6": 684,
+        "7": 612,
+        "8": 570,
+        "9": 582,
+        "10": 647,
+        "11": 757,
+        "12": 720,
+        "13": 681,
+        "14": 845,
+        "15": 873,
+        "16": 651,
+        "17": 536,
+        "18": 473,
+        "19": 462,
+        "20": 462,
+        "21": 462,
+        "22": 468,
+        "23": 581
+      },
+      "contexts_by_issuer": {
+        "cs_1": 11099,
+        "cs_10": 795,
+        "cs_11": 697,
+        "cs_2": 358,
+        "cs_3": 25,
+        "cs_4": 284,
+        "cs_5": 743,
+        "cs_6": 113,
+        "cs_7": 220,
+        "cs_8": 388,
+        "cs_9": 278
+      },
+      "stations": {
+        "cs_1": {
+          "mean_busy_ratio": 0.40062830687830686,
+          "mean_queue": 0.3898809523809524,
+          "queue_nonempty_snaps": 262,
+          "max_queue": 10,
+          "day7_grid_kwh": 8326.642708312853,
+          "day7_mean_wait_min": 10.026327446215218,
+          "day7_mean_service_min": 25.513016860816187
+        },
+        "cs_2": {
+          "mean_busy_ratio": 0.05576814058956916,
+          "mean_queue": 0.0,
+          "queue_nonempty_snaps": 0,
+          "max_queue": 0,
+          "day7_grid_kwh": 5032.249361116178,
+          "day7_mean_wait_min": 0.20758531440294725,
+          "day7_mean_service_min": 26.991314127635093
+        },
+        "cs_3": {
+          "mean_busy_ratio": 0.01013764880952381,
+          "mean_queue": 0.0,
+          "queue_nonempty_snaps": 0,
+          "max_queue": 0,
+          "day7_grid_kwh": 11074.631253488515,
+          "day7_mean_wait_min": 14.384080899524644,
+          "day7_mean_service_min": 31.310596986558892
+        },
+        "cs_4": {
+          "mean_busy_ratio": 0.1302910052910053,
+          "mean_queue": 0.000992063492063492,
+          "queue_nonempty_snaps": 2,
+          "max_queue": 1,
+          "day7_grid_kwh": 2758.8796197285146,
+          "day7_mean_wait_min": 0.0,
+          "day7_mean_service_min": 23.72397781382605
+        },
+        "cs_5": {
+          "mean_busy_ratio": 0.25471230158730157,
+          "mean_queue": 0.9330357142857143,
+          "queue_nonempty_snaps": 221,
+          "max_queue": 22,
+          "day7_grid_kwh": 4151.004433160649,
+          "day7_mean_wait_min": 0.0,
+          "day7_mean_service_min": 28.207486831656635
+        },
+        "cs_6": {
+          "mean_busy_ratio": 0.04575892857142857,
+          "mean_queue": 0.0,
+          "queue_nonempty_snaps": 0,
+          "max_queue": 0,
+          "day7_grid_kwh": 6302.189412111497,
+          "day7_mean_wait_min": 9.573557876495194,
+          "day7_mean_service_min": 41.07722926975776
+        },
+        "cs_7": {
+          "mean_busy_ratio": 0.02825018896447468,
+          "mean_queue": 0.0,
+          "queue_nonempty_snaps": 0,
+          "max_queue": 0,
+          "day7_grid_kwh": 5561.967265456954,
+          "day7_mean_wait_min": 0.5199423034218333,
+          "day7_mean_service_min": 21.20114042979558
+        },
+        "cs_8": {
+          "mean_busy_ratio": 0.3644593253968254,
+          "mean_queue": 0.27529761904761907,
+          "queue_nonempty_snaps": 198,
+          "max_queue": 9,
+          "day7_grid_kwh": 11574.165292158654,
+          "day7_mean_wait_min": 0.0,
+          "day7_mean_service_min": 22.378373131561563
+        },
+        "cs_9": {
+          "mean_busy_ratio": 0.17348710317460317,
+          "mean_queue": 0.005952380952380952,
+          "queue_nonempty_snaps": 9,
+          "max_queue": 2,
+          "day7_grid_kwh": 12188.354715806865,
+          "day7_mean_wait_min": 0.4417007828722002,
+          "day7_mean_service_min": 27.040954547389415
+        },
+        "cs_10": {
+          "mean_busy_ratio": 0.052168856048166394,
+          "mean_queue": 0.0,
+          "queue_nonempty_snaps": 0,
+          "max_queue": 0,
+          "day7_grid_kwh": 5595.191139462857,
+          "day7_mean_wait_min": 0.0,
+          "day7_mean_service_min": 23.387782202366726
+        },
+        "cs_11": {
+          "mean_busy_ratio": 0.13607804232804233,
+          "mean_queue": 0.022321428571428572,
+          "queue_nonempty_snaps": 15,
+          "max_queue": 6,
+          "day7_grid_kwh": 1300.0256510136035,
+          "day7_mean_wait_min": 0.0,
+          "day7_mean_service_min": 24.77449479577686
+        }
+      },
+      "cs_5_spotlight": {
+        "snapshot": {
+          "mean_busy_ratio": 0.25471230158730157,
+          "queue_nonempty_snaps": 221,
+          "max_queue": 22
+        },
+        "day7": {
+          "mean_service_min": 28.207486831656635,
+          "mean_wait_min": 0.0,
+          "travel_m": 2643526.7715803226,
+          "grid_kwh": 4151.004433160649
+        },
+        "contexts_issued": 743
+      },
+      "cs_6_spotlight": {
+        "snapshot": {
+          "mean_busy_ratio": 0.04575892857142857,
+          "queue_nonempty_snaps": 0,
+          "max_queue": 0
+        },
+        "day7": {
+          "mean_service_min": 41.07722926975776,
+          "mean_wait_min": 9.573557876495194,
+          "travel_m": 1209968.899652176,
+          "grid_kwh": 6302.189412111497
+        },
+        "contexts_issued": 113
+      },
+      "robot_ledger_audit": null
+    }
+  ]
+}

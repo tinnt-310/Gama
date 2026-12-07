@@ -1,7 +1,7 @@
 {
-  "mission_id": "gama-ranr-aw-orchestrator-v3-20261206",
-  "active_gate": "GATE_3_COLLECT",
-  "active_host": "Ubuntu 22.04 Linux (VUNI-CEI-AIREC-01, 32 cores, 30 GiB RAM, 592 GiB free NVMe)",
+  "mission_id": "gama-ranr-aw-orchestrator-v10-20261207",
+  "active_gate": "GATE_3_COLLECT_AND_V10_READINESS",
+  "active_host": "Ubuntu 22.04 Linux (VUNI-CEI-AIREC-01, 32 cores, 30 GiB RAM, 591.76 GiB free NVMe)",
   "maintained_source": {
     "path": "/home/tinnt/Gama_Workspace/Nha Trang CSs planning",
     "branch": "feature/project-unified-20261202",
@@ -20,17 +20,19 @@
     "supervisor_pid": 676996,
     "active_runs": [
       {
-        "run_id": "run_01_fixed_station_seed800001",
-        "worker_pid": 677002,
+        "run_id": "run_04_mobile_robot_seed800002",
+        "worker_pid": 2454526,
         "jvm_pids": [
           {
-            "pid": 677180,
+            "pid": 2454675,
             "comm": "java",
-            "rss_bytes": 4154224640
+            "rss_bytes": 3534528512
           }
         ],
-        "simulated_minutes": 7182.0,
-        "percent": 66.5
+        "simulated_minutes": 2728.0,
+        "percent": 25.26,
+        "completed_requests": 3067,
+        "scenario_generations": 0
       }
     ],
     "untouched_host_processes": [
@@ -39,27 +41,54 @@
     ]
   },
   "completed_tasks": [
-    "GATE_1_source_reconciliation",
+    "GATE_1_and_2_and_3_and_gui_handoff_markdown_reports_written",
+    "GATE_1_consumer_dryrun_on_v8_and_live_v9_contexts",
     "GATE_1_gaml_java_python_config_gis_audit",
     "GATE_1_native_16_fixtures_and_665_pytest_verification",
-    "GATE_1_consumer_dryrun_on_v8_and_live_v9_contexts",
+    "GATE_1_source_reconciliation",
     "GATE_1_triage_CASE_A_zero_P0",
     "GATE_2_canonical_freeze_verified_a6b0d9e",
-    "GATE_3_durable_systemd_supervisor_launched_and_healthy"
+    "GATE_3_durable_systemd_supervisor_launched_and_healthy",
+    "GATE_3_postcollect_validation_and_v3_analysis_and_charts_upgraded_and_dryrun_verified",
+    "SYNC_gama_sync_dryrun_push_verified_commit_6b890d12",
+    "V10_deep_integrity_audit_3_sealed_7day_episodes_PASS",
+    "V10_experimental_design_audit_and_equal_budget_blueprint",
+    "V10_isolated_dev_worktree_fixes_a22574e_and_99_pytest_PASS",
+    "V10_live_state_recovered_3_of_6_VERIFIED_SEALED",
+    "V10_specialist_subagent_audits_Agents_03_06_07_08_09",
+    "V10_training_readiness_harness_41511_ctx_DRY_RUN_PASS",
+    "V10_verify_vinfast_infrastructure_7_of_7_native_PASS",
+    "V10_vietnamese_statistical_analysis_upgraded_and_8_interim_charts_generated",
+    "V10_windows_verification_runbook_and_ps1_created"
   ],
   "pending_tasks": [
-    "GATE_3_upgrade_postcollect_analysis_and_charts",
-    "GATE_3_complete_and_seal_all_6_seven_day_episodes",
-    "GATE_3_verify_3_paired_exogenous_parity_checks",
-    "GATE_3_generate_v3_final_reports_and_training_readiness",
-    "SYNC_publish_verified_canonical_source_and_reports_to_origin_linux"
+    "SYNC_execute_live_push_to_origin_linux_upon_tool_approval",
+    "GATE_3_complete_and_seal_all_6_seven_day_episodes_automatically_via_systemd",
+    "GATE_3_verify_3_paired_exogenous_parity_checks_automatically",
+    "GATE_3_auto_generate_v3_final_reports_charts_and_training_readiness_on_completion"
   ],
   "open_issues": {
-    "P0": [],
-    "SUSPECTED_P0": [],
-    "P1": [
+    "active_collect_P0": [],
+    "pre_build_P0_successor": [
+      "P0_7DAY_VS_60H_BINDING_MISMATCH"
+    ],
+    "windows_cli_P0": [
+      "P0_WINDOWS_HEADLESS_LAUNCHER"
+    ],
+    "fixed_and_verified_on_dev_a22574e": [
       "P1_VINFAST_FLEET_FIXTURE_CALLER",
-      "P1_WINDOWS_SYNC_PARITY"
+      "P0_WINDOWS_PRECOLLECT_POSIX_PATH",
+      "P0_CALIBRATION_POINTER_PATH_MISMATCH_LONG_COLLECTION",
+      "P1_PIPELINE_TURN_CONTEXT_GUARD"
+    ],
+    "P1_open_for_successor": [
+      "P1_WINDOWS_SYNC_PARITY",
+      "P1_SHORTEST_PATH_MISSING_FROM_HELDOUT_METHODS",
+      "P1_RESPONSE_PRIOR_SHORTEST_PATH_SHIFT",
+      "P1_ROBOT_QUEUE_PRESSURE_ASYMMETRY",
+      "P1_ROBOT_SNAPSHOT_LOAD_ZERO_WHEN_UNQUEUED",
+      "P1_ROBOT_UNBOUNDED_JOB_HISTORY",
+      "P1_DRAIN_ENERGY_HOLD_DEADLOCK"
     ],
     "P2": [
       "P1_LEGACY_MC_OPS_TESTS",
@@ -79,11 +108,17 @@
     "/home/tinnt/Vinuni/research/ranr-context-access-20261205/orchestrator_v3/SOURCE_RECONCILIATION.json",
     "/home/tinnt/Vinuni/research/ranr-context-access-20261205/orchestrator_v3/TEST_COVERAGE_MATRIX.json",
     "/home/tinnt/Vinuni/research/ranr-context-access-20261205/orchestrator_v3/EVIDENCE_INDEX.json",
+    "/home/tinnt/Vinuni/research/ranr-context-access-20261205/orchestrator_v3/GITHUB_SYNC_REPORT.json",
+    "/home/tinnt/Vinuni/research/ranr-context-access-20261205/orchestrator_v3/GATE_01_AUDIT.md",
+    "/home/tinnt/Vinuni/research/ranr-context-access-20261205/orchestrator_v3/GATE_02_REPAIR.md",
+    "/home/tinnt/Vinuni/research/ranr-context-access-20261205/orchestrator_v3/GATE_03_COLLECT.md",
+    "/home/tinnt/Vinuni/research/ranr-context-access-20261205/orchestrator_v3/GUI_CROSS_PLATFORM_CHECKLIST.md",
+    "/home/tinnt/Vinuni/research/ranr-context-access-20261205/orchestrator_v3/CROSS_MACHINE_SYNC_HANDOFF.md",
     "/home/tinnt/Vinuni/research/ranr-context-access-20261205/ACCEPTANCE_GATES.json",
     "/home/tinnt/Vinuni/research/ranr-context-access-20261205/CANONICAL_MANIFEST.json",
     "/home/tinnt/Vinuni/research/ranr-context-access-20261205/COLLECT_STATUS.json"
   ],
-  "next_executable_action": "Upgrade post-Collect scripts for full V3 reports/charts/consumer dry-run, perform safe read-only linux branch sync check, and monitor ranr-canonical-collect-v9.service through completion of all 6 episodes.",
+  "next_executable_action": "Run `python3 -B /home/tinnt/Vinuni/scripts/gama_sync.py push` to publish staged origin/linux commit; let ranr-canonical-collect-v9.service finish Runs 04-06 (3/6 VERIFIED_SEALED, Run 04 at 25.26%).",
   "completion_criteria": {
     "six_episodes_verified_sealed": false,
     "three_paired_exogenous_parity_pass": false,
@@ -92,5 +127,32 @@
     "linux_branch_synced": false,
     "no_BUILD_no_training_no_heldout": true
   },
-  "last_updated_at": "2026-12-06T23:56:20+07:00"
+  "last_updated_at": "2026-12-07T15:38:37+07:00",
+  "isolated_dev_worktree": {
+    "path": "/home/tinnt/Vinuni/research/ranr-context-access-20261205/source-dev-v10",
+    "branch": "dev/v10-readiness-and-fixes-20261207",
+    "commit": "a22574e012f9cb58e99472796b1289eb48bb817a"
+  },
+  "collect_counts": {
+    "total": 6,
+    "verified_sealed": 3,
+    "running": 1,
+    "pending": 2,
+    "failed": 0
+  },
+  "paired_exogenous_parity": {
+    "800001": "PASS"
+  },
+  "independent_review_v10": {
+    "reviewer": "Agent 12 (Independent Reviewer & Verifier)",
+    "verdict": "PASS_WITH_COMMENTS",
+    "blocking_defects": 0,
+    "minor_comments_resolved": [
+      "verify_training_readiness_version_keys",
+      "latex_10_12_and_180h_wording",
+      "analyze_str_day_fallback",
+      "master_state_stale_string_and_p1_cleanup"
+    ],
+    "verified_at": "2026-12-07T15:38:37+07:00"
+  }
 }

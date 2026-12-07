@@ -1,6 +1,6 @@
 {
   "schema": "ranr-v3-source-reconciliation-v1",
-  "reconciled_at": "2026-12-06T23:56:20+07:00",
+  "reconciled_at": "2026-12-07T15:32:15+07:00",
   "host": "Ubuntu 22.04 Linux (VUNI-CEI-AIREC-01)",
   "authoritative_roles": {
     "active_frozen_canonical_collect_source": {
@@ -17,11 +17,16 @@
     "active_jvm_runtime_binding": {
       "service": "ranr-canonical-collect-v9.service",
       "supervisor_pid": 676996,
-      "active_run_id": "run_01_fixed_station_seed800001",
-      "jvm_pid": 677180,
+      "active_run_id": "run_04_mobile_robot_seed800002",
+      "jvm_pid": 2454675,
       "verified_bundles_info_jar": "/home/tinnt/Vinuni/research/ranr-context-access-20261205/source-canonical/extensions/ranrkernel/evstation.ranrkernel_1.0.0.jar",
       "verified_bundles_info_jar_sha256": "d3a5b40811b8ff7fa3de79af1a1ea95833922dabe579d66fc8747bcdd1513a40",
-      "matches_frozen_canonical": true
+      "matches_frozen_canonical": true,
+      "completed_sealed_runs": [
+        "run_01_fixed_station_seed800001",
+        "run_02_mobile_robot_seed800001",
+        "run_03_fixed_station_seed800002"
+      ]
     },
     "maintained_gui_workspace": {
       "path": "/home/tinnt/Gama_Workspace/Nha Trang CSs planning",
@@ -45,6 +50,13 @@
       "source": "b36f112",
       "ranr-seven-day-collect-20261203/source": "e2f31f9",
       "ranr-seven-day-collect-20261203/recovery_telemetry_v2/source": "d01f628"
+    },
+    "isolated_v10_dev_worktree": {
+      "path": "/home/tinnt/Vinuni/research/ranr-context-access-20261205/source-dev-v10",
+      "git_branch": "dev/v10-readiness-and-fixes-20261207",
+      "git_commit": "a22574e012f9cb58e99472796b1289eb48bb817a",
+      "branched_from": "a6b0d9ef71b969bc355b6586397c6ad5bf72194d",
+      "role": "Isolated development worktree for V10 P0/P1 post-Collect/Windows/tooling fixes and readiness regression tests; NEVER mixed into active Collect."
     }
   },
   "reconciliation_decision": "CASE_A_CANONICAL_AUTHORITATIVE_AND_HEALTHY"

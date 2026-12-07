@@ -293,5 +293,39 @@
       "scripts/recovery_pipeline/strict_optimizer_entry.py",
       "scripts/recovery_pipeline/supervisor.py"
     ]
-  }
+  },
+  "updated_at": "2026-12-07T15:32:15+07:00",
+  "v10_verification_executions": [
+    {
+      "name": "verify_vinfast_infrastructure.py --suite fixtures --mode both (source-dev-v10 a22574e)",
+      "status": "PASS",
+      "passed": 7,
+      "total": 7,
+      "evidence": "/home/tinnt/Vinuni/research/ranr-context-access-20261205/orchestrator_v3/v10/evidence/verify_vinfast_fixtures_v10/receipt.json"
+    },
+    {
+      "name": "pytest V10 regression suite (source-dev-v10 a22574e)",
+      "status": "PASS",
+      "passed": 99,
+      "total": 99
+    },
+    {
+      "name": "Deep integrity audit on 3 sealed 7-day episodes (run_01, run_02, run_03)",
+      "status": "VERIFIED",
+      "passed": 3,
+      "total": 3,
+      "evidence": "/home/tinnt/Vinuni/research/ranr-context-access-20261205/orchestrator_v3/v10/SEALED_EPISODES_DEEP_AUDIT.json"
+    },
+    {
+      "name": "Training readiness dry-run harness (41,511 sealed contexts + 8 seed splits + V8 repro)",
+      "status": "DRY_RUN_PASS",
+      "evidence": "/home/tinnt/Vinuni/research/ranr-context-access-20261205/orchestrator_v3/v10/TRAINING_READINESS_VERIFICATION.json"
+    },
+    {
+      "name": "V10 interim 3-episode Vietnamese analysis + 8 charts",
+      "status": "VERIFIED",
+      "charts": 8,
+      "evidence": "/home/tinnt/Vinuni/research/ranr-context-access-20261205/orchestrator_v3/v10/INTERIM_3_EPISODE_REPORT_VI.md"
+    }
+  ]
 }

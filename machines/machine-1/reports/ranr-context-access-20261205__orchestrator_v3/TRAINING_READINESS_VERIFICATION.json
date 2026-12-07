@@ -1,0 +1,259 @@
+{
+  "schema": "ranr-v10-training-readiness-verification-v1",
+  "verified_at": "2026-12-07T15:38:37+07:00",
+  "overall_status": "DRY_RUN_PASS_PENDING_REMAINING_COLLECT_AND_PREBUILD_GATES",
+  "official_BUILD_calibration_executed": false,
+  "official_RANR_AW_training_executed": false,
+  "official_heldout_evaluation_executed": false,
+  "sealed_canonical_episodes_checked": 3,
+  "total_canonical_episodes_required": 6,
+  "seed_split_disjointness": {
+    "status": "PASS",
+    "partitions": {
+      "collect_train": [
+        800001,
+        800002,
+        800003
+      ],
+      "design_freeze": [
+        24001,
+        24002,
+        24003
+      ],
+      "development": [
+        700001,
+        700002,
+        700003
+      ],
+      "predictive_validation": [
+        920001,
+        920002,
+        920003,
+        920004,
+        920005,
+        920006
+      ],
+      "cmaes_train_cases": [
+        11001,
+        11002,
+        11003,
+        11004,
+        11005,
+        11006
+      ],
+      "cmaes_val_cases": [
+        21001,
+        21002,
+        21003,
+        21004,
+        21005,
+        21006
+      ],
+      "cmaes_optimizer_rng": [
+        41001,
+        41002,
+        41003
+      ],
+      "heldout_test": [
+        31001,
+        31002,
+        31003,
+        31004,
+        31005,
+        31006,
+        31007,
+        31008,
+        31009,
+        31010,
+        31011,
+        31012,
+        31013,
+        31014,
+        31015,
+        31016,
+        31017,
+        31018,
+        31019,
+        31020,
+        31021,
+        31022,
+        31023,
+        31024,
+        31025,
+        31026,
+        31027,
+        31028,
+        31029,
+        31030
+      ]
+    },
+    "overlaps": []
+  },
+  "feature_and_model_contracts": {
+    "status": "PASS",
+    "environment_version": "vinfast-selectable-infrastructure-7-persistent-via-state",
+    "cost_scales": [
+      60.0,
+      60.0,
+      120.0,
+      120.0,
+      60.0
+    ],
+    "objective_version": "intent-service-5",
+    "objective_weights": [
+      0.5,
+      0.3,
+      0.2
+    ],
+    "methods_in_training_and_heldout": [
+      "RANR-AW",
+      "No-P2P",
+      "No-Prediction",
+      "Fixed-Weights"
+    ],
+    "shortest_path_in_heldout_methods": false,
+    "calibration_7day_protocol": {
+      "warmup_minutes": 360,
+      "measure_minutes": 10080,
+      "deadline_minutes": 360,
+      "collection_policy": "shortest_path",
+      "recommendation_method": "Shortest Path",
+      "coupled_physics": true
+    }
+  },
+  "sealed_episode_ingestion_and_censoring": [
+    {
+      "run_id": "run_01_fixed_station_seed800001",
+      "mode": "fixed_station",
+      "seed": 800001,
+      "status": "PASS",
+      "contexts_ingested": 13695,
+      "turn_prefix_nonempty": 8173,
+      "via_relation_nonempty": 24,
+      "context_time_span_min": [
+        360.0,
+        10438.0
+      ],
+      "context_tokens": [
+        "private",
+        "taxi"
+      ],
+      "measured_intents": 3996,
+      "right_censored_intents": 37,
+      "fabricated_completion_violations": 0,
+      "leakage_clean": true
+    },
+    {
+      "run_id": "run_02_mobile_robot_seed800001",
+      "mode": "mobile_robot",
+      "seed": 800001,
+      "status": "PASS",
+      "contexts_ingested": 12816,
+      "turn_prefix_nonempty": 7263,
+      "via_relation_nonempty": 25,
+      "context_time_span_min": [
+        360.0,
+        10438.0
+      ],
+      "context_tokens": [
+        "private",
+        "taxi"
+      ],
+      "measured_intents": 4005,
+      "right_censored_intents": 32,
+      "fabricated_completion_violations": 0,
+      "leakage_clean": true
+    },
+    {
+      "run_id": "run_03_fixed_station_seed800002",
+      "mode": "fixed_station",
+      "seed": 800002,
+      "status": "PASS",
+      "contexts_ingested": 15000,
+      "turn_prefix_nonempty": 8915,
+      "via_relation_nonempty": 22,
+      "context_time_span_min": [
+        361.0,
+        10439.0
+      ],
+      "context_tokens": [
+        "private",
+        "taxi"
+      ],
+      "measured_intents": 4223,
+      "right_censored_intents": 42,
+      "fabricated_completion_violations": 0,
+      "leakage_clean": true
+    }
+  ],
+  "fixture_reproducibility_dry_run": {
+    "fixed_station_v8_bounded": {
+      "status": "DRY_RUN_PASS",
+      "reproducible_identical": true,
+      "payload_sha256": "7cb5769d1076ec82a9191e01c9e221e97a64b36e1c807f7ed999d1af8ed95df3",
+      "counts": {
+        "contexts": 7,
+        "fraction_rows": 36,
+        "snapshot_rows": 22
+      }
+    },
+    "mobile_robot_v8_bounded": {
+      "status": "DRY_RUN_PASS",
+      "reproducible_identical": true,
+      "payload_sha256": "ce847665cbcb048cac4beceebe3899421b314b1a371100f14dffe9e42669ecb2",
+      "counts": {
+        "contexts": 7,
+        "fraction_rows": 40,
+        "snapshot_rows": 22
+      }
+    }
+  },
+  "pre_build_engineering_blockers_identified": [
+    {
+      "id": "P0_7DAY_VS_60H_BINDING_MISMATCH",
+      "files": [
+        "src/ranr/gama/research_accuracy.py:13-16,69",
+        "src/ranr/gama/matched_binding.py:83-84",
+        "src/ranr/gama/long_collection.py:24,93-95"
+      ],
+      "impact": "Downstream 60h binding gates reject 7-day Shortest Path Collect unless updated on successor before official BUILD.",
+      "affects_current_collect_data": false
+    },
+    {
+      "id": "P0_CALIBRATION_POINTER_PATH_MISMATCH",
+      "files": [
+        "src/ranr/gama/long_collection.py:247",
+        "src/ranr/cli.py:121"
+      ],
+      "impact": "Fixed on source-dev-v10 for long_collection.py (writes gui_calibration/<mode>/latest.json).",
+      "affects_current_collect_data": false
+    },
+    {
+      "id": "P1_SHORTEST_PATH_MISSING_FROM_HELDOUT_METHODS",
+      "files": [
+        "src/ranr/gama/headless.py:25",
+        "src/ranr/gama/evaluation.py:13-23"
+      ],
+      "impact": "Shortest Path baseline is not in METHODS; must be added to evaluation protocol for formal RANR-AW vs Shortest Path Holm comparison.",
+      "affects_current_collect_data": false
+    },
+    {
+      "id": "P1_RESPONSE_PRIOR_SHORTEST_PATH_SHIFT",
+      "files": [
+        "src/ranr/gama/pipeline.py:235-244",
+        "models/ranr/Math.gaml:350-365"
+      ],
+      "impact": "Shortest Path Collect inflates empirical match rate relative to non-nearest RANR-AW offers; evaluate sensitivity during pre-training ablation.",
+      "affects_current_collect_data": false
+    },
+    {
+      "id": "P1_ROBOT_QUEUE_PRESSURE_AND_SNAPSHOT_LOAD_ASYMMETRY",
+      "files": [
+        "models/ChargingService.gaml:360-377,426-431",
+        "models/ranr/Math.gaml:325-331"
+      ],
+      "impact": "mobile_robot snapshot_load=0 when queue empty and nameplate queue_pressure understates J; must be reconciled on successor before official mobile_robot RANR-AW training.",
+      "affects_current_collect_data": false
+    }
+  ]
+}

@@ -1,5 +1,5 @@
 {
-  "updated_at": "2026-12-06T23:56:20+07:00",
+  "updated_at": "2026-12-07T15:32:15+07:00",
   "source_commit": "a6b0d9ef71b969bc355b6586397c6ad5bf72194d",
   "legacy_registry": "/home/tinnt/Vinuni/research/ranr-collect-repair-20261204/ISSUE_REGISTRY.json",
   "protocol": "simulation-access-v2-user-authorized-20261205",
@@ -475,5 +475,128 @@
     "open_SUSPECTED_P0": 0,
     "open_P1_for_successor": 2,
     "open_P2_backlog": 3
-  }
+  },
+  "v10_audit_issues": [
+    {
+      "id": "P1_VINFAST_FLEET_FIXTURE_CALLER",
+      "severity": "P1",
+      "status": "FIXED_AND_VERIFIED_ON_DEV_A22574E",
+      "affects_active_collect": false,
+      "files": [
+        "scripts/verify_vinfast_infrastructure.py:46"
+      ],
+      "evidence": "/home/tinnt/Vinuni/research/ranr-context-access-20261205/orchestrator_v3/v10/evidence/verify_vinfast_fixtures_v10/receipt.json"
+    },
+    {
+      "id": "P0_WINDOWS_PRECOLLECT_POSIX_PATH",
+      "severity": "P0_WINDOWS_ONLY",
+      "status": "FIXED_AND_VERIFIED_ON_DEV_A22574E",
+      "affects_active_collect": false,
+      "files": [
+        "src/ranr/gama/precollect.py:34,49",
+        "src/ranr/paths.py:28,36"
+      ],
+      "evidence": "pytest 99/99 PASS on source-dev-v10"
+    },
+    {
+      "id": "P0_CALIBRATION_POINTER_PATH_MISMATCH",
+      "severity": "P0_PRE_BUILD",
+      "status": "FIXED_LONG_COLLECTION_ON_DEV_A22574E",
+      "affects_active_collect": false,
+      "files": [
+        "src/ranr/gama/long_collection.py:247",
+        "src/ranr/cli.py:121"
+      ]
+    },
+    {
+      "id": "P0_7DAY_VS_60H_BINDING_MISMATCH",
+      "severity": "P0_PRE_BUILD",
+      "status": "OPEN_FOR_POST_COLLECT_SUCCESSOR",
+      "affects_active_collect": false,
+      "files": [
+        "src/ranr/gama/research_accuracy.py:13-16,69",
+        "src/ranr/gama/matched_binding.py:83-84",
+        "src/ranr/gama/long_collection.py:24,93-95"
+      ]
+    },
+    {
+      "id": "P0_WINDOWS_HEADLESS_LAUNCHER",
+      "severity": "P0_WINDOWS_CLI_ONLY",
+      "status": "OPEN_USE_GUI_BRIDGE_ON_WINDOWS",
+      "affects_active_collect": false,
+      "files": [
+        "src/ranr/gama/launcher.py:24,39-46",
+        "src/ranr/gama/headless.py:413,441",
+        "src/ranr/gama/validation.py:46"
+      ]
+    },
+    {
+      "id": "P1_PIPELINE_TURN_CONTEXT_GUARD",
+      "severity": "P1_PRE_BUILD",
+      "status": "FIXED_AND_VERIFIED_ON_DEV_A22574E",
+      "affects_active_collect": false,
+      "files": [
+        "src/ranr/gama/pipeline.py:160"
+      ]
+    },
+    {
+      "id": "P1_ROBOT_QUEUE_PRESSURE_ASYMMETRY",
+      "severity": "P1_POST_COLLECT_TRAINING",
+      "status": "OPEN_DOCUMENTED_IN_REPORTS",
+      "affects_active_collect": false,
+      "files": [
+        "models/ChargingService.gaml:426-431"
+      ]
+    },
+    {
+      "id": "P1_ROBOT_SNAPSHOT_LOAD_ZERO_WHEN_UNQUEUED",
+      "severity": "P1_POST_COLLECT_TRAINING",
+      "status": "OPEN_FOR_POST_COLLECT_SUCCESSOR",
+      "affects_active_collect": false,
+      "files": [
+        "models/ChargingService.gaml:360-377",
+        "models/ranr/Math.gaml:325-331"
+      ]
+    },
+    {
+      "id": "P1_ROBOT_UNBOUNDED_JOB_HISTORY",
+      "severity": "P1_POST_COLLECT_TRAINING",
+      "status": "OPEN_FOR_POST_COLLECT_SUCCESSOR",
+      "affects_active_collect": false,
+      "files": [
+        "scripts/java/VinfastInfrastructure.java:109-124,248-255",
+        "models/ChargingService.gaml:376"
+      ]
+    },
+    {
+      "id": "P1_DRAIN_ENERGY_HOLD_DEADLOCK",
+      "severity": "P1_MODELING",
+      "status": "OPEN_FOR_POST_COLLECT_SUCCESSOR",
+      "affects_active_collect": false,
+      "files": [
+        "models/ranr/Fleet.gaml:356-363,459,576"
+      ]
+    },
+    {
+      "id": "P1_SHORTEST_PATH_MISSING_FROM_HELDOUT_METHODS",
+      "severity": "P1_EVALUATION",
+      "status": "OPEN_FOR_POST_COLLECT_SUCCESSOR",
+      "affects_active_collect": false,
+      "files": [
+        "src/ranr/gama/headless.py:25",
+        "src/ranr/gama/evaluation.py:13-23"
+      ]
+    },
+    {
+      "id": "P1_RESPONSE_PRIOR_SHORTEST_PATH_SHIFT",
+      "severity": "P1_CALIBRATION",
+      "status": "OPEN_EVALUATE_BEFORE_TRAINING",
+      "affects_active_collect": false,
+      "files": [
+        "src/ranr/gama/pipeline.py:235-244",
+        "models/ranr/Math.gaml:350-365"
+      ]
+    }
+  ],
+  "active_collect_P0_count": 0
 }

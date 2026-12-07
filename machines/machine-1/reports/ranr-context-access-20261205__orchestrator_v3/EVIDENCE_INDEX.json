@@ -1,6 +1,6 @@
 {
   "schema": "ranr-v3-evidence-index-v1",
-  "updated_at": "2026-12-06T23:56:20+07:00",
+  "updated_at": "2026-12-07T15:32:15+07:00",
   "commit_sha": "a6b0d9ef71b969bc355b6586397c6ad5bf72194d",
   "canonical_identity": "81095ad28f47c9b4cbf12f029d41ebeec4e522982f0ea105bace8f49674042ec",
   "count": 26,
@@ -582,6 +582,96 @@
       "validation_scope": "Live 7-day canonical Collect execution",
       "limitations": "In progress; 0/6 sealed so far, 1 running, 5 pending.",
       "status": "RUNNING"
+    },
+    {
+      "evidence_id": "EV_POSTCOLLECT_SCRIPTS_DRYRUN_V3",
+      "gate": "GATE_3",
+      "scope": "Dry-run verification of upgraded validate_and_seal_episode.py and analyze_canonical_collect.py (consumer dry-run PASS, mobile_robot energy balance residual 2.0e-8 kWh, 6/6 matplotlib charts generated cleanly on V8 outputs)",
+      "commit_sha": "a6b0d9ef71b969bc355b6586397c6ad5bf72194d",
+      "source_provenance_sha256": "81095ad28f47c9b4cbf12f029d41ebeec4e522982f0ea105bace8f49674042ec",
+      "status": "VERIFIED",
+      "artifact_path": "/home/tinnt/Vinuni/research/ranr-context-access-20261205/canonical_collect_v9/analyze_canonical_collect.py",
+      "artifact_sha256": "f3c60c81b1b526321fd1ed1d26be99527051ff71bfc8355832933b68efe8f443",
+      "companion_artifact": "/home/tinnt/Vinuni/research/ranr-context-access-20261205/canonical_collect_v9/validate_and_seal_episode.py",
+      "companion_sha256": "43c33212752551273d2487a8cf70662b88b62467b327366b88580453db71afda",
+      "verified_at": "2026-12-07T00:05:00+07:00"
+    },
+    {
+      "evidence_id": "EV_GAMA_SYNC_LINUX_DRYRUN",
+      "gate": "SYNC",
+      "scope": "gama_sync.py push --check dry-run against refs/heads/linux (commit 6b890d1214a78d6799d0ff59836ef93c4889790b, 619 files, 0 raw datasets, 0 secrets, source-canonical untouched; live push awaiting unsandboxed permission)",
+      "commit_sha": "6b890d1214a78d6799d0ff59836ef93c4889790b",
+      "source_provenance_sha256": "81095ad28f47c9b4cbf12f029d41ebeec4e522982f0ea105bace8f49674042ec",
+      "status": "PASS_DRY_RUN",
+      "artifact_path": "/home/tinnt/Vinuni/research/ranr-context-access-20261205/orchestrator_v3/GITHUB_SYNC_REPORT.json",
+      "artifact_sha256": "2bed4f7794050ad1d8d3f682c8075c696a4e0dca723f9bf900c377c3aae4a7df",
+      "verified_at": "2026-12-07T00:37:30+07:00"
+    },
+    {
+      "evidence_id": "EV_V3_GATE_REPORTS_SUITE",
+      "gate": "GATE_1_2_3",
+      "scope": "V3 Gate 1/2/3 audit/repair/collect reports, GUI checklist, and cross-machine sync handoff",
+      "commit_sha": "a6b0d9ef71b969bc355b6586397c6ad5bf72194d",
+      "source_provenance_sha256": "81095ad28f47c9b4cbf12f029d41ebeec4e522982f0ea105bace8f49674042ec",
+      "status": "VERIFIED",
+      "artifact_path": "/home/tinnt/Vinuni/research/ranr-context-access-20261205/orchestrator_v3/GATE_01_AUDIT.md",
+      "artifact_sha256": "8160fd8eeb52a1c51d44d83ccc43e627332d31148a55979f5fa725ddf1697080",
+      "verified_at": "2026-12-07T00:37:30+07:00"
+    },
+    {
+      "evidence_id": "EV_V10_SEALED_3_EPISODES_DEEP_AUDIT",
+      "gate": "V10_AUDIT",
+      "status": "VERIFIED",
+      "commit_sha": "a6b0d9ef71b969bc355b6586397c6ad5bf72194d",
+      "artifact_path": "/home/tinnt/Vinuni/research/ranr-context-access-20261205/orchestrator_v3/v10/SEALED_EPISODES_DEEP_AUDIT.json",
+      "artifact_sha256": "331189b8820e47f0425b20c6a4b7bd78923ddfd81aff243f3d6a09d32dcd1521",
+      "verified_at": "2026-12-07T15:32:15+07:00"
+    },
+    {
+      "evidence_id": "EV_V10_VINFAST_INFRASTRUCTURE_7OF7_PASS",
+      "gate": "V10_DEV_FIX",
+      "status": "PASS",
+      "commit_sha": "a22574e012f9cb58e99472796b1289eb48bb817a",
+      "artifact_path": "/home/tinnt/Vinuni/research/ranr-context-access-20261205/orchestrator_v3/v10/evidence/verify_vinfast_fixtures_v10/receipt.json",
+      "artifact_sha256": "d7ea22ac839853c11168426e6c5eab4d5552b9cb81cb5b075ba680dc88bad9c2",
+      "verified_at": "2026-12-07T15:32:15+07:00"
+    },
+    {
+      "evidence_id": "EV_V10_TRAINING_READINESS_DRYRUN",
+      "gate": "V10_READINESS",
+      "status": "DRY_RUN_PASS",
+      "commit_sha": "a22574e012f9cb58e99472796b1289eb48bb817a",
+      "artifact_path": "/home/tinnt/Vinuni/research/ranr-context-access-20261205/orchestrator_v3/v10/TRAINING_READINESS_VERIFICATION.json",
+      "artifact_sha256": "144b8824a7bd05d6385b581c9666e4d7a0d0f653a7326835022a792f0a80bc7d",
+      "verified_at": "2026-12-07T15:32:15+07:00"
+    },
+    {
+      "evidence_id": "EV_V10_EXPERIMENTAL_DESIGN_AUDIT",
+      "gate": "V10_SCIENCE",
+      "status": "VERIFIED",
+      "commit_sha": "a6b0d9ef71b969bc355b6586397c6ad5bf72194d",
+      "artifact_path": "/home/tinnt/Vinuni/research/ranr-context-access-20261205/orchestrator_v3/v10/EXPERIMENTAL_DESIGN_AUDIT.md",
+      "artifact_sha256": "aeb72631bba40526a4feb81b13107f2e3fa5a535b1832edaac317182c96b2501",
+      "verified_at": "2026-12-07T15:32:15+07:00"
+    },
+    {
+      "evidence_id": "EV_V10_INTERIM_3_EPISODE_VI_REPORT_AND_8_CHARTS",
+      "gate": "V10_REPORTING",
+      "status": "VERIFIED",
+      "commit_sha": "a6b0d9ef71b969bc355b6586397c6ad5bf72194d",
+      "artifact_path": "/home/tinnt/Vinuni/research/ranr-context-access-20261205/orchestrator_v3/v10/INTERIM_3_EPISODE_REPORT_VI.md",
+      "artifact_sha256": "1cd10bbe6b1ec323406e7397e5c20385cc62d8fccf8348182cf04d9343fdb7a2",
+      "verified_at": "2026-12-07T15:32:15+07:00"
+    },
+    {
+      "evidence_id": "EV_V10_WINDOWS_RUNBOOK_AND_PS1",
+      "gate": "V10_CROSS_PLATFORM",
+      "status": "VERIFIED",
+      "commit_sha": "a22574e012f9cb58e99472796b1289eb48bb817a",
+      "artifact_path": "/home/tinnt/Vinuni/research/ranr-context-access-20261205/orchestrator_v3/v10/verify_windows_parity.ps1",
+      "artifact_sha256": "106c9bfba81ab9e0110f67807329f16399f902ede1669865a366b6d2f310a9f9",
+      "verified_at": "2026-12-07T15:32:15+07:00"
     }
-  ]
+  ],
+  "total_records": 35
 }
