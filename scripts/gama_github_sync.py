@@ -955,7 +955,7 @@ def evaluate_dataset_candidate(
         return info
 
     # 5. Execute independent project contract verification (F04 / charging ledger / fitness)
-    passed, report = _run_project_contract_verifier(cfg, run_dir, config_data or cfg_block)
+    passed, report = _run_project_contract_verifier(cfg, run_dir, cfg_block or config_data)
     info["verification_report"] = report
     if not passed:
         info["status"] = "failed_verification"
