@@ -20,7 +20,7 @@
   "development": true,
   "calibrating": true,
   "charge_efficiency": 0.9,
-  "environment_version": "vinfast-selectable-infrastructure-2-directed",
+  "environment_version": "vinfast-selectable-infrastructure-7-persistent-via-state",
   "private_evs": 1000,
   "electric_taxis": 700,
   "rush_enabled": true,

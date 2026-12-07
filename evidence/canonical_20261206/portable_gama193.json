@@ -1,0 +1,41 @@
+{
+  "check": "portable_gama193",
+  "status": "PASS",
+  "verified_at": "2026-12-06T20:50:35+07:00",
+  "base_commit": "2f961b8422a5eaea9e59ce02751b4443815dcd88",
+  "summary": {
+    "gama_version": "1.9.3",
+    "java_version": "OpenJDK 17.0.8.1 (Temurin-17.0.8.1+1)",
+    "python_version": "3.10.12",
+    "gaml_roots_compiled_linux": 86,
+    "experiments_xml_bound": [
+      "Run me",
+      "Collect training data",
+      "Quick Preview",
+      "Scientific Evaluation"
+    ],
+    "native_quick_preview_executed": true,
+    "native_collect_training_data_executed": true,
+    "portable_classes_byte_identical": 30,
+    "windows_git_autocrlf_scientific_files_identical": 459,
+    "windows_gui_executed": false,
+    "windows_gui_status": "NOT_EXECUTED"
+  },
+  "evidence_refs": [
+    {
+      "path": "/home/tinnt/Vinuni/research/ranr-context-access-20261205/TELEMETRY_ALL_GAML_COMPILE_V2.log",
+      "sha256": "35d033a6bc5b458b80247e2b6a626269c1451e86200bd1d56eb73bdbd5d29a20",
+      "bytes": 4628
+    },
+    {
+      "path": "/home/tinnt/Vinuni/research/ranr-context-access-20261205/V7_PORTABLE_CLASSES.json",
+      "sha256": "5135b40abdcd38f071fa9abcacdf394d4270659dabccd0bfbdc1b737688e2049",
+      "bytes": 152
+    },
+    {
+      "path": "/home/tinnt/Vinuni/research/ranr-context-access-20261205/WINDOWS_SUCCESSOR_CHECKOUT_BYTES.json",
+      "sha256": "45647acdab7a9f80047418b900ebb4c9314f43bc1f68acc7700e5f47a02b7331",
+      "bytes": 303
+    }
+  ]
+}

@@ -626,7 +626,7 @@ species elecar parent: vehicle {
         session_state <- "en_route";
         station_arrival_due <- -1.0;
         ask world { do record_event(myself,"choice"); do record_event(myself,"en_route"); }
-        do compute_path graph: road_network source:world.ranr_vehicle_origin(self) target: destination_station.closest_intersection;
+        do ranr_compute_path network: road_network source:world.ranr_vehicle_origin(self) target: destination_station.closest_intersection;
         if final_target = nil and location distance_to destination_station.closest_intersection.location < 2.0 { do start_charging; }
     }
 
@@ -751,10 +751,10 @@ species elecar parent: vehicle {
             do unregister; final_target <- nil;
             ranr_road_clear_pending <- false; ranr_at_replan_node <- false; activity_prepared <- false;
         }
-        if needs_charging and current_station != nil and final_target = nil and travelled > 0.0 {
+        if needs_charging and current_station != nil and final_target = nil and seconds > 0.0 {
             station_arrival_due <- (physical_begin+seconds)/60.0;
         }
-        if activity_in_progress and final_target=nil and travelled>0.0 {
+        if activity_in_progress and final_target=nil and seconds>0.0 {
             activity_arrival_due <- (physical_begin+seconds)/60.0;
         }
         if final_target = nil { do unregister; }
@@ -805,7 +805,7 @@ species elecar parent: vehicle {
             activity_arrival_due <- -1.0;
             current_activity <- string(activity["kind"]);
             intersection activity_node <- world.ranr_activity_destination(int(activity["node"]));
-            do compute_path graph:road_network source:world.ranr_vehicle_origin(self) target:activity_node;
+            do ranr_compute_path network:road_network source:world.ranr_vehicle_origin(self) target:activity_node;
             activity_prepared <- true; charging_activity_event <- true;
         if world.ranr_phase_trace { ask world { do ranr_phase_record(myself,"activity_prepared"); } }
 

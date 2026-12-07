@@ -160,3 +160,12 @@ class LongCollection(unittest.TestCase):
 
 if __name__ == "__main__":
     unittest.main()
+
+
+def test_subday_statistics_empty_is_expected_not_eleven_missing_stations(tmp_path):
+    (tmp_path/'daily_statistics.csv').write_text('Day,Station_Name\n')
+    assert validate_days(tmp_path,0)['station_day_rows']==0
+    (tmp_path/'daily_statistics.csv').write_text('Day,Station_Name\n1,cs_0\n')
+    with __import__('pytest').raises(ValueError,match='Unexpected'):validate_days(tmp_path,0)
+    (tmp_path/'daily_statistics.csv').write_text('Day,Station_Name\n')
+    with __import__('pytest').raises(ValueError,match='Incomplete'):validate_days(tmp_path,1)

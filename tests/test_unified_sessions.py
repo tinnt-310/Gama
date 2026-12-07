@@ -107,3 +107,10 @@ def test_gui_bridge_and_headless_share_experiment_eligibility(tmp_path,kind,over
     with patch('ranr.gama.validation.run_model',side_effect=AssertionError('Invalid request reached native execution')):
         with pytest.raises(ValueError,match='Collection requires|Scientific evaluation requires'):
             run_headless(config_from_live(raw),tmp_path/'headless',kind=kind)
+
+
+def test_live_gui_has_no_invented_execution_timeout():
+    raw=raw_configuration();raw.pop('timeout_seconds')
+    assert config_from_live(raw).timeout_seconds is None
+    raw['timeout_seconds']=123.
+    assert config_from_live(raw).timeout_seconds==123.

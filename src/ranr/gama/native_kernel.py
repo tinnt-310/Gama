@@ -5,17 +5,20 @@ from pathlib import Path
 from ranr.paths import ROOT, digest
 
 
+def development_folder():
+    """Sibling worktrees must never overwrite another worktree's loaded jar."""
+    return ROOT.parent / ('kernel-' + ROOT.name)
+
+
 def registration():
-    """Retain the kernel identity of an explicitly source-bound build (in-repo portable preferred)."""
-    portable_folder = ROOT / 'extensions/ranrkernel'
-    if (portable_folder / 'build.json').is_file() and (portable_folder / 'evstation.ranrkernel_1.0.0.jar').is_file():
-        return portable_registration()
-    legacy = ROOT.parent / 'kernel/build.json'
-    if legacy.is_file():
-        inventory = json.loads(legacy.read_text(encoding='utf-8'))
-        if any(ref.get('path') == str(ROOT / 'scripts/java/RanrKernel.java')
-               for ref in inventory.get('artifacts', [])):
-            return local_registration()
+    """Prefer the actual source-bound build; retain read-only legacy support."""
+    for folder in (development_folder(), ROOT.parent / 'kernel'):
+        proof = folder / 'build.json'
+        if proof.is_file():
+            inventory = json.loads(proof.read_text(encoding='utf-8'))
+            if any(ref.get('path') == str(ROOT / 'scripts/java/RanrKernel.java')
+                   for ref in inventory.get('artifacts', [])):
+                return local_registration(folder)
     return portable_registration()
 
 
@@ -49,8 +52,8 @@ def portable_registration():
     return local_registration()
 
 
-def local_registration():
-    folder = ROOT.parent / 'kernel'
+def local_registration(folder=None):
+    folder = development_folder() if folder is None else Path(folder)
     path = folder / 'ranrkernel.jar'
     override = os.environ.get('RANR_EXPERIMENTAL_KERNEL_JAR')
     if override and Path(override).resolve() != path.resolve():

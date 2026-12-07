@@ -1,0 +1,79 @@
+{
+  "check": "both_modes_physical_energy",
+  "status": "PASS",
+  "verified_at": "2026-12-06T20:50:35+07:00",
+  "base_commit": "2f961b8422a5eaea9e59ce02751b4443815dcd88",
+  "summary": {
+    "bounded_review_status": "PASS_BOUNDED_NATIVE_AND_RAW_CONSUMER_SCOPE",
+    "runs": [
+      {
+        "mode": "fixed_station",
+        "physical": {
+          "passed": true,
+          "persistent_vehicles": 4700,
+          "soc_rows_checked": 25335,
+          "charging_service_starts": 174,
+          "port_inventory": 125,
+          "peak_inbound": 1410,
+          "intents_checked": 178,
+          "requests_checked": 300,
+          "legacy_schedule_present": false
+        },
+        "coverage": {
+          "measurement_minutes": 10.0,
+          "snapshot_interval_minutes": 5.0,
+          "station_snapshots": 22,
+          "measurement_days": 0.006944444444444444
+        },
+        "fitness": [
+          0.0,
+          0.77900054,
+          0.0,
+          0.0,
+          0.0617369
+        ],
+        "source7_physical_event_files_identical": 28
+      },
+      {
+        "mode": "mobile_robot",
+        "physical": {
+          "passed": true,
+          "persistent_vehicles": 4700,
+          "soc_rows_checked": 25335,
+          "charging_service_starts": 174,
+          "port_inventory": 113,
+          "peak_inbound": 1410,
+          "intents_checked": 178,
+          "requests_checked": 300,
+          "legacy_schedule_present": false
+        },
+        "coverage": {
+          "measurement_minutes": 10.0,
+          "snapshot_interval_minutes": 5.0,
+          "station_snapshots": 22,
+          "measurement_days": 0.006944444444444444
+        },
+        "fitness": [
+          0.0,
+          0.77900054,
+          0.0,
+          0.0,
+          0.06908737
+        ],
+        "source7_physical_event_files_identical": 30
+      }
+    ]
+  },
+  "evidence_refs": [
+    {
+      "path": "/home/tinnt/Vinuni/research/ranr-context-access-20261205/V8_BOUNDED_FINAL_REVIEW.json",
+      "sha256": "33c2722b163a73f19db3217e8ae3e440e21fa2f2615e16cfd37c1849e30968a0",
+      "bytes": 10287
+    },
+    {
+      "path": "/home/tinnt/Vinuni/research/ranr-context-access-20261205/V8_VALIDATION_DISPATCH_STATE.json",
+      "sha256": "5d73db2684cebc1da87438995622a5ba9c4e4a2caa75049e654e25adcb5ab5f6",
+      "bytes": 3571
+    }
+  ]
+}

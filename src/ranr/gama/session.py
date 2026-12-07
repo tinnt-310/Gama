@@ -28,6 +28,9 @@ def config_from_live(raw):
     values['seed'] = int(raw['seed'])
     values['min_send_seconds'] = float(raw['min_send_seconds']) if 'min_send_seconds' in raw else float(raw['min_send_minutes'])*60
     values['calibration'] = raw['calibration_file']
+    # GUI owns no external wall-time watchdog; do not invent a six-hour limit
+    # in its live manifest. An explicitly supplied execution limit is retained.
+    values.setdefault('timeout_seconds',None)
     return RunConfig(**values)
 
 
@@ -56,6 +59,9 @@ def validate_session_kind(config, kind):
         raise ValueError('Collection requires calibrating=True')
     if kind == 'scientific_evaluation' and (config.development or config.effective_recommendation_method in BASELINES):
         raise ValueError('Scientific evaluation requires trained research artifacts; use Run me for development or baselines')
+    if kind == 'collection' and not protocol_deviations(config, kind):
+        from .precollect import require_collect_readiness
+        require_collect_readiness()
 
 
 def prepare(folder):
@@ -164,8 +170,8 @@ def run_headless(config, output, *, kind='manual', parameters_file=None):
     from .validation import run_model
     from .headless import native_parameter_values
     import math
-    output=Path(output).resolve();output.mkdir(parents=True,exist_ok=False)
     validate_session_kind(config, kind)
+    output=Path(output).resolve();output.mkdir(parents=True,exist_ok=False)
     names={'manual':'Run me','preview':'Quick Preview','collection':'Collect training data','scientific_evaluation':'Scientific Evaluation'}
     if kind not in names: raise ValueError('Unknown session kind')
     values=native_parameter_values(config,output,'managed_headless')

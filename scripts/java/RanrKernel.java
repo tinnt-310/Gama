@@ -9,6 +9,7 @@ import msi.gaml.operators.Containers;
 
 /** Experimental GAMA operator. It is not an independent simulator or fitness evaluator. */
 public final class RanrKernel {
+    public static IMap<String,Object> route(IScope scope,IMap<String,Object> input) {return MotorcarRouting.apply(scope,input);}
     public static Integer utf8Bytes(IScope scope, IMap<String,Object> input) {
         String payload = (String) input.get("payload");
         return payload.getBytes(java.nio.charset.StandardCharsets.UTF_8).length;
@@ -865,5 +866,216 @@ public final class RanrKernel {
             total+=waits[j];
         }
         return new Schedule(starts,finishes,received,remaining,services,waits,total,clock,cleared,iterations);
+    }
+}
+
+/** Simulation-owned deterministic road planner. No static mutable cross-run cache. */
+final class MotorcarRouting {
+    private static final String ENGINE="ranr_motorcar_routing_v2";
+    private static final String HISTORY="ranr_motorcar_turn_state_v2";
+    private static final String RECORDED_PATH="ranr_motorcar_recorded_path";
+    private static final String RECORDED_INDEX="ranr_motorcar_recorded_index";
+    private static final class Rule {
+        final Set<Integer> next; final boolean only;
+        Rule(Map r) { next=new HashSet<>(); for(Object x:(List)r.get("next"))next.add(((Number)x).intValue());only=(Boolean)r.get("only"); }
+    }
+    private static final class Trie {
+        final Map<Integer,Integer> children=new HashMap<>();final List<Rule> rules=new ArrayList<>();final List<Integer> prefix=new ArrayList<>();int fail;
+    }
+    private static final class Arc {
+        int id,from,to; String way,osmSource,osmTarget; double weight; msi.gama.metamodel.agent.IAgent agent;
+    }
+    private static final class Tree {
+        final Map<Long,Double> distance=new HashMap<>();final Map<Long,Long> parent=new HashMap<>();final Map<Long,Integer> edge=new HashMap<>();final Map<Integer,Long> best=new HashMap<>();
+    }
+    private static final class Via {
+        final String id,way; final boolean only; final Set<String> from,to,nodes;
+        Via(Map row) {
+            id=String.valueOf(row.get("id"));way=String.valueOf(row.get("via_way"));only=(Boolean)row.get("only");
+            from=strings(row.get("from_ways"));to=strings(row.get("to_ways"));nodes=strings(row.get("entry_nodes"));
+            if(from.contains(way)||to.contains(way))throw new IllegalArgumentException("Repeated from/via/to role requires a separately verified profile");
+        }
+        private static Set<String> strings(Object values) {Set<String> result=new HashSet<>();for(Object v:(List)values)result.add(String.valueOf(v));return result;}
+    }
+    private record State(int incoming,java.math.BigInteger pending) {}
+    private static final class Engine {
+        final msi.gama.util.graph.IGraph graph;
+        final List<msi.gama.metamodel.agent.IAgent> vertices=new ArrayList<>();
+        final IdentityHashMap<Object,Integer> vertexIndex=new IdentityHashMap<>();
+        final List<List<Arc>> outgoing=new ArrayList<>();final Arc[] arcs;
+        final Map<Integer,List<Rule>> nodeRules=new HashMap<>();final List<Via> vias=new ArrayList<>();
+        final Map<Integer,List<Integer>> entries=new HashMap<>();
+        final Map<Integer,Map<String,java.math.BigInteger>> entryMasks=new HashMap<>();
+        final Map<java.math.BigInteger,String> maskWay=new HashMap<>();
+        final Set<Integer> relevant=new HashSet<>();final List<State> states=new ArrayList<>();final Map<State,Integer> stateIndex=new HashMap<>();
+        final LinkedHashMap<Long,Tree> trees=new LinkedHashMap<>(8,.75f,true) {
+            @Override protected boolean removeEldestEntry(Map.Entry<Long,Tree> e) {return size()>4;}
+        };
+        Engine(msi.gama.util.graph.IGraph g,Map policy) {
+            if(!"motorcar-road-profile-v2-way-state".equals(policy.get("schema")))throw new IllegalArgumentException("Unsupported motorcar route policy schema");
+            graph=g;List rows=(List)policy.get("arcs");arcs=new Arc[rows.size()];
+            for(Object v:g.getVertices()) {vertexIndex.put(v,vertices.size());vertices.add((msi.gama.metamodel.agent.IAgent)v);outgoing.add(new ArrayList<>());}
+            for(Object object:g.getEdges()) {
+                var agent=(msi.gama.metamodel.agent.IAgent)object;int id=((Number)agent.getAttribute("ranr_route_arc")).intValue();
+                if(id<0||id>=arcs.length||arcs[id]!=null)throw new IllegalArgumentException("Motorcar arc identity mismatch");
+                Map row=(Map)rows.get(id);Arc a=new Arc();a.id=id;a.agent=agent;a.from=vertexIndex.get(g.getEdgeSource(object));a.to=vertexIndex.get(g.getEdgeTarget(object));a.weight=g.getEdgeWeight(object);
+                a.way=String.valueOf(row.get("way"));a.osmSource=String.valueOf(row.get("source"));a.osmTarget=String.valueOf(row.get("target"));
+                if(!(a.weight>0.0)||!Double.isFinite(a.weight))throw new IllegalArgumentException("Invalid motorcar arc length");
+                arcs[id]=a;outgoing.get(a.from).add(a);
+            }
+            for(Arc a:arcs)if(a==null)throw new IllegalArgumentException("Missing motorcar arc");
+            for(List<Arc> xs:outgoing)xs.sort(Comparator.comparingInt(a->a.id));
+            for(Object value:(List)policy.get("turn_rules")) {
+                Map row=(Map)value;List prefix=(List)row.get("prefix");if(prefix.size()!=1)throw new IllegalArgumentException("Via-way rules must retain way context, not edge prefixes");
+                int incoming=((Number)prefix.get(0)).intValue();nodeRules.computeIfAbsent(incoming,k->new ArrayList<>()).add(new Rule(row));relevant.add(incoming);
+            }
+            List<Map> viaRows=new ArrayList<>((List)policy.get("via_rules"));viaRows.sort(Comparator.comparing(r->new java.math.BigInteger(String.valueOf(r.get("id")))));
+            for(Map row:viaRows)vias.add(new Via(row));
+            for(Arc a:arcs) {
+                for(int i=0;i<vias.size();i++) {
+                    Via v=vias.get(i);
+                    if(v.from.contains(a.way)&&v.nodes.contains(a.osmTarget)) {
+                        entries.computeIfAbsent(a.id,k->new ArrayList<>()).add(i);relevant.add(a.id);
+                        Map<String,java.math.BigInteger> masks=entryMasks.computeIfAbsent(a.id,k->new HashMap<>());
+                        masks.put(v.way,masks.getOrDefault(v.way,java.math.BigInteger.ZERO).setBit(i));
+                    }
+                }
+            }
+            Set<State> possible=new HashSet<>();possible.add(new State(-1,java.math.BigInteger.ZERO));
+            for(int incoming:relevant)possible.add(new State(incoming,java.math.BigInteger.ZERO));
+            for(var group:entryMasks.values())for(var e:group.entrySet()) {
+                maskWay.put(e.getValue(),e.getKey());
+                for(Arc a:arcs)if(a.way.equals(e.getKey()))possible.add(new State(relevant.contains(a.id)?a.id:-1,e.getValue()));
+            }
+            states.addAll(possible);states.sort(Comparator.comparing(State::pending).thenComparingInt(State::incoming));
+            for(int i=0;i<states.size();i++)stateIndex.put(states.get(i),i);
+            if(!states.get(0).equals(new State(-1,java.math.BigInteger.ZERO)))throw new IllegalStateException("Initial routing state must be canonical zero");
+        }
+        int advance(int state,int edge) {
+            State s=states.get(state);Arc a=arcs[edge];
+            for(Rule r:nodeRules.getOrDefault(s.incoming(),List.of()))if(r.only!=r.next.contains(edge))return -1;
+            java.math.BigInteger carried=java.math.BigInteger.ZERO;
+            if(s.pending().signum()!=0) {
+                if(a.way.equals(maskWay.get(s.pending())))carried=s.pending();
+                else {
+                    java.math.BigInteger remaining=s.pending();
+                    while(remaining.signum()!=0) {
+                        int i=remaining.getLowestSetBit();Via v=vias.get(i);
+                        if(v.only!=v.to.contains(a.way))return -1;
+                        remaining=remaining.clearBit(i);
+                    }
+                }
+            }
+            for(int i:entries.getOrDefault(s.incoming(),List.of())) {
+                Via v=vias.get(i);if(v.only&&!a.way.equals(v.way))return -1;
+            }
+            java.math.BigInteger entered=entryMasks.getOrDefault(s.incoming(),Map.of()).getOrDefault(a.way,java.math.BigInteger.ZERO);
+            java.math.BigInteger pending=carried.or(entered);int incoming=relevant.contains(edge)?edge:-1;
+            if(incoming<0&&pending.signum()==0)return 0;
+            Integer next=stateIndex.get(new State(incoming,pending));
+            if(next==null)throw new IllegalStateException("Unregistered persistent via-way state");return next;
+        }
+        IList<String> viaIds(int state) {
+            IList<String> result=GamaListFactory.create(Types.STRING);java.math.BigInteger bits=states.get(state).pending();
+            while(bits.signum()!=0) {int i=bits.getLowestSetBit();result.add(vias.get(i).id);bits=bits.clearBit(i);}return result;
+        }
+        String describe(int state) {return "incoming="+states.get(state).incoming()+" via_relations="+viaIds(state);}
+        long key(int vertex,int state) {return ((long)state)*vertices.size()+vertex;}
+        Tree tree(int source,int initial) {
+            long root=key(source,initial);Tree cached=trees.get(root);if(cached!=null)return cached;
+            Tree t=search(source,initial,null);trees.put(root,t);return t;
+        }
+        Tree search(int source,int initial,Integer target) {
+            long root=key(source,initial);Tree t=new Tree();t.distance.put(root,0.0);
+            record Item(long key,double distance) {}
+            PriorityQueue<Item> queue=new PriorityQueue<>(Comparator.comparingDouble(Item::distance).thenComparingLong(Item::key));queue.add(new Item(root,0.0));
+            while(!queue.isEmpty()) {
+                Item item=queue.remove();long at=item.key();if(item.distance()!=t.distance.get(at))continue;
+                int node=(int)(at%vertices.size()),state=(int)(at/vertices.size());t.best.putIfAbsent(node,at);
+                if(target!=null&&node==target)break;
+                for(Arc arc:outgoing.get(node)) {
+                    int next=advance(state,arc.id);if(next<0)continue;long nk=key(arc.to,next);double nd=item.distance()+arc.weight;
+                    if(nd<t.distance.getOrDefault(nk,Double.POSITIVE_INFINITY)) {
+                        t.distance.put(nk,nd);t.parent.put(nk,at);t.edge.put(nk,arc.id);queue.add(new Item(nk,nd));
+                    }
+                }
+            }
+            return t;
+        }
+        record Route(msi.gama.util.path.IPath path,double distance) {}
+        Route path(msi.gama.runtime.IScope scope,int source,int target,int state,boolean early) {
+            if(source==target)return new Route(null,0.0);
+            Tree t=early?search(source,state,target):tree(source,state);Long at=t.best.get(target);if(at==null)return new Route(null,-1.0);
+            double distance=t.distance.get(at);LinkedList<Object> route=new LinkedList<>();long root=key(source,state);
+            while(at!=root) {route.addFirst(arcs[t.edge.get(at)].agent);at=t.parent.get(at);}
+            IList edges=GamaListFactory.create(Types.AGENT);edges.addAll(route);
+            return new Route(msi.gama.util.path.PathFactory.newInstance(graph,vertices.get(source),vertices.get(target),edges),distance);
+        }
+    }
+    private static Engine engine(IScope scope) {return (Engine)scope.getSimulation().getAttribute(ENGINE);}
+    static void completed(IScope scope,msi.gama.metamodel.agent.IAgent v) {
+        Engine e=engine(scope);if(e==null)return;
+        var path=simtools.gaml.extensions.traffic.driving.DrivingSkill.getCurrentPath(v);
+        int index=simtools.gaml.extensions.traffic.driving.DrivingSkill.getCurrentIndex(v);
+        var target=simtools.gaml.extensions.traffic.driving.DrivingSkill.getCurrentTarget(v);
+        if(path==null||index<0||target==null||!v.getLocation().equals(target.getLocation()))return;
+        if(v.getAttribute(RECORDED_PATH)==path&&Objects.equals(v.getAttribute(RECORDED_INDEX),index))return;
+        var road=(msi.gama.metamodel.agent.IAgent)path.getEdgeList().get(index);
+        int edge=((Number)road.getAttribute("ranr_route_arc")).intValue();int state=v.getAttribute(HISTORY)==null?0:((Number)v.getAttribute(HISTORY)).intValue();
+        int next=e.advance(state,edge);
+        if(next<0) {
+            String reason="Physical route violated a registered turn restriction: vehicle="+v.getName()+
+                " mobility_id="+v.getAttribute("mobility_id")+" edge="+edge+" prefix="+e.describe(state)+" path_index="+index;
+            var world=scope.getSimulation();
+            // Prevent a known-invalid partial step from being retried at an
+            // earlier physical clock in subsequent ticks. No completion receipt
+            // is emitted: the managed session remains failed and preserves raw.
+            for(var entry:Map.<String,Object>of("ranr_failed",true,"ranr_done",true,"ranr_error",reason).entrySet())
+                if(world.getSpecies().getVar(entry.getKey())!=null)world.setDirectVarValue(scope,entry.getKey(),entry.getValue());
+            throw msi.gama.runtime.exceptions.GamaRuntimeException.error(reason,scope);
+        }
+        v.setAttribute(HISTORY,next);v.setAttribute(RECORDED_PATH,path);v.setAttribute(RECORDED_INDEX,index);
+    }
+    private static int state(Engine e,msi.gama.metamodel.agent.IAgent v,Object origin) {
+        int s=v==null||v.getAttribute(HISTORY)==null?0:((Number)v.getAttribute(HISTORY)).intValue();
+        if(v!=null&&simtools.gaml.extensions.traffic.driving.DrivingSkill.getCurrentTarget(v)==origin&&!v.getLocation().equals(((msi.gama.metamodel.agent.IAgent)origin).getLocation())) {
+            var road=simtools.gaml.extensions.traffic.driving.DrivingSkill.getCurrentRoad(v);
+            if(road!=null) {int edge=((Number)road.getAttribute("ranr_route_arc")).intValue();s=e.advance(s,edge);if(s<0)throw new IllegalStateException("Pending physical road violates turn state");}
+        }
+        return s;
+    }
+    static IMap<String,Object> apply(IScope scope,IMap<String,Object> input) {
+        IMap<String,Object> result=GamaMapFactory.create(Types.STRING,Types.NO_TYPE);String op=(String)input.get("op");
+        if("configure".equals(op)) {
+            if(engine(scope)!=null)throw new IllegalStateException("Motorcar graph is immutable for the registered simulation; start a fresh simulation to reconfigure");
+            var graph=(msi.gama.util.graph.IGraph)input.get("graph");Engine e=new Engine(graph,(Map)input.get("policy"));scope.getSimulation().setAttribute(ENGINE,e);
+            result.put("configured",true);result.put("arcs",e.arcs.length);result.put("states",e.states.size());return result;
+        }
+        Engine e=engine(scope);if(e==null)throw new IllegalStateException("Motorcar routing not configured");
+        if(!Set.of("key","query","query_one","install","trace").contains(op))throw new IllegalArgumentException("Unknown motorcar routing operation");
+        if(input.get("graph")!=null&&input.get("graph")!=e.graph)throw new IllegalArgumentException("Foreign graph cannot reuse motorcar cache");
+        if("trace".equals(op)) {
+            int state=0,index=0,previous=-1;boolean valid=true;
+            for(Object x:(List)input.get("arcs")) {
+                int edge=((Number)x).intValue();
+                if(edge<0||edge>=e.arcs.length||previous>=0&&e.arcs[previous].to!=e.arcs[edge].from)throw new IllegalArgumentException("Discontinuous/foreign trace arc");
+                int next=e.advance(state,edge);if(next<0) {valid=false;break;}state=next;previous=edge;index++;
+            }
+            result.put("valid",valid);result.put("first_rejected_index",valid?-1:index);result.put("via_relations",e.viaIds(state));return result;
+        }
+        var vehicle=(msi.gama.metamodel.agent.IAgent)input.get("vehicle");Object source=input.get("source"),target=input.get("target");
+        if(source==null) {double best=Double.POSITIVE_INFINITY;for(var n:e.vertices) {double d=n.getLocation().euclidianDistanceTo(vehicle.getLocation());if(d<best) {best=d;source=n;}}}
+        Integer from=e.vertexIndex.get(source),to=e.vertexIndex.get(target);if(from==null)throw new IllegalArgumentException("Routing source outside configured graph");
+        int initial=state(e,vehicle,source);result.put("context_key",String.valueOf(e.key(from,initial)));
+        IList<Integer> prefix=GamaListFactory.create(Types.INT);if(e.states.get(initial).incoming()>=0)prefix.add(e.states.get(initial).incoming());result.put("turn_prefix",prefix);result.put("via_relations",e.viaIds(initial));
+        if("key".equals(op))return result;
+        if(to==null)throw new IllegalArgumentException("Routing target outside configured graph");
+        var found=e.path(scope,from,to,initial,!"query".equals(op));var path=found.path();result.put("path",path);result.put("distance",found.distance());
+        if("install".equals(op)) {
+            // Same public lifecycle setters as the GAMA1.9.3 primitive.
+            if(path!=null)simtools.gaml.extensions.traffic.driving.DrivingSkill.setCurrentPath(vehicle,path);
+            else {simtools.gaml.extensions.traffic.driving.DrivingSkill.setCurrentIndex(vehicle,-1);simtools.gaml.extensions.traffic.driving.DrivingSkill.setCurrentTarget(vehicle,null);simtools.gaml.extensions.traffic.driving.DrivingSkill.setFinalTarget(vehicle,null);simtools.gaml.extensions.traffic.driving.DrivingSkill.setCurrentPath(vehicle,null);}
+        }
+        return result;
     }
 }

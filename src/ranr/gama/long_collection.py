@@ -45,6 +45,13 @@ def validate_days(folder: Path, days: int = 3) -> dict:
 
     with (folder / "daily_statistics.csv").open() as stream:
         counts = Counter((int(row["Day"]), row["Station_Name"]) for row in csv.DictReader(stream))
+    if type(days) is not int or days < 0:
+        raise ValueError("Completed daily-boundary count must be a nonnegative integer")
+    if days == 0:
+        if counts:
+            raise ValueError("Unexpected daily statistics before the first completed daily boundary")
+        return {"days": 0, "station_day_rows": 0, "stations": 0,
+                "scope": "No complete day; station inventory is validated separately"}
     stations = {station for _, station in counts}
     if len(stations) != 11 or counts != Counter({(d, s): 1 for d in range(1, days + 1) for s in stations}):
         raise ValueError(f"Incomplete/duplicate station-day statistics: expected {11*days} rows")

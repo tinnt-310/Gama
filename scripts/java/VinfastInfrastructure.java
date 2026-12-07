@@ -12,8 +12,8 @@ public final class VinfastInfrastructure {
     static String text(Map<?,?> m,String k,String d){return m.containsKey(k)?String.valueOf(m.get(k)):d;}
     @SuppressWarnings("unchecked") static Map<String,Object> m(Object v){return (Map<String,Object>)v;}
     @SuppressWarnings("unchecked") static List<Map<String,Object>> rows(Object v){return (List<Map<String,Object>>)v;}
-    static Map<String,Object> record(Object... a){Map<String,Object> r=new LinkedHashMap<>();for(int i=0;i<a.length;i+=2)r.put((String)a[i],a[i+1]);return r;}
-    static Object copy(Object v){if(v instanceof Map){Map<String,Object> r=new LinkedHashMap<>();((Map<?,?>)v).forEach((k,x)->r.put(String.valueOf(k),copy(x)));return r;}if(v instanceof List){List<Object> r=new ArrayList<>();for(Object x:(List<?>)v)r.add(copy(x));return r;}return v;}
+    static Map<String,Object> record(Object... a){Map<String,Object> r=new LinkedHashMap<>(Math.max(16,(a.length/2)*4/3+1));for(int i=0;i<a.length;i+=2)r.put((String)a[i],a[i+1]);return r;}
+    static Object copy(Object v){if(v instanceof Map){Map<String,Object> r=new LinkedHashMap<>(Math.max(16,((Map<?,?>)v).size()*4/3+1));((Map<?,?>)v).forEach((k,x)->r.put(String.valueOf(k),copy(x)));return r;}if(v instanceof List){List<Object> r=new ArrayList<>(((List<?>)v).size());for(Object x:(List<?>)v)r.add(copy(x));return r;}return v;}
     static double boundary(double now,double duration){double at=now+duration;return at-now<duration?Math.nextUp(at):at;}
     static void require(boolean condition,String reason){if(!condition)throw new IllegalArgumentException(reason);}
 
@@ -74,6 +74,19 @@ public final class VinfastInfrastructure {
 
     static final class Engine {
         final Map<String,Object> s,c;final List<Map<String,Object>> robots,jobs,events;double clock;
+        // Derived only inside one invocation; never serialized, shared or RNG-backed.
+        Map<String,Map<String,Object>> jobIndex;
+        List<Map<String,Object>> orderedArrivals;
+        Map<String,Object> indexedJob(String id){
+            if(jobIndex==null){jobIndex=new HashMap<>(Math.max(16,jobs.size()*4/3+1));
+                for(Map<String,Object> j:jobs)jobIndex.putIfAbsent(text(j,"id",""),j);}
+            return jobIndex.get(id);
+        }
+        List<Map<String,Object>> arrivals(){
+            if(orderedArrivals==null){orderedArrivals=new ArrayList<>(jobs);
+                orderedArrivals.sort(Comparator.comparingDouble(j->n(j,"at",0)));}
+            return orderedArrivals;
+        }
         Engine(Map<String,Object> state){s=state;c=m(s.get("config"));robots=rows(s.get("robots"));jobs=rows(s.get("jobs"));events=new ArrayList<>();s.put("events",events);clock=n(s,"clock",0);}
         double cfg(String k){return n(c,k,0);}
         String state(Map<String,Object> r){return text(r,"state","IDLE");}
@@ -81,7 +94,7 @@ public final class VinfastInfrastructure {
             "robot_state",r==null?"":state(r),"job_status",j==null?"":text(j,"status","pending"),"robot_energy_kwh",r==null?-1.0:n(r,"energy",0),"robot_soc_percent",r==null?-1.0:100*n(r,"energy",0)/cfg("capacity_kwh"),
             "x_m",r==null?-1.0:n(r,"x",0),"y_m",r==null?-1.0:n(r,"y",0),"dock",r==null?-1:n(r,"dock",-1),"parking",j==null?-1:n(j,"parking",-1),
             "remaining_distance_m",r==null?0.0:n(r,"remaining_distance",0),"due_seconds",r==null?-1.0:n(r,"due",-1),"target_x_m",r==null?-1.0:n(r,"tx",n(r,"x",0)),"target_y_m",r==null?-1.0:n(r,"ty",n(r,"y",0)),"delivered_kwh",j==null?0.0:n(j,"delivered",0)));}
-        Map<String,Object> job(Map<String,Object> r){String id=text(r,"job","");for(Map<String,Object> j:jobs)if(text(j,"id","").equals(id))return j;return null;}
+        Map<String,Object> job(Map<String,Object> r){return indexedJob(text(r,"job",""));}
         double distance(double x,double y,double tx,double ty){return Math.abs(x-tx)+Math.abs(y-ty);}
         double[] bay(int i){return new double[]{cfg("bay_origin_x_m")+(i%(int)cfg("layout_columns"))*cfg("bay_spacing_m"),cfg("bay_origin_y_m")+(i/(int)cfg("layout_columns"))*cfg("bay_spacing_m")};}
         double[] dock(int i){return new double[]{i*cfg("dock_spacing_m"),0};}
@@ -98,7 +111,7 @@ public final class VinfastInfrastructure {
             event(status.equals("completed")?"completed":"failed",j,r);
             if(r!=null){r.put("job","");r.put("state","IDLE");r.put("due",-1.0);}
         }
-        boolean active(Map<String,Object> j){return !Set.of("completed","cancelled","infeasible").contains(text(j,"status","pending"));}
+        boolean active(Map<String,Object> j){String status=text(j,"status","pending");return !status.equals("completed")&&!status.equals("cancelled")&&!status.equals("infeasible");}
         void add(Map<?,?> input){
             String id=text(input,"id","");require(!id.isEmpty(),"request identity required");
             for(Map<String,Object> old:jobs)require(!text(old,"id","").equals(id),"duplicate request "+id);
@@ -107,6 +120,7 @@ public final class VinfastInfrastructure {
             double capacity=n(input,"capacity",18.64),soc=n(input,"soc",0);
             require(Double.isFinite(capacity)&&capacity>0&&e<=capacity+1e-8&&Double.isFinite(soc)&&soc>=0&&soc<=100,"EV capacity/SOC bounds");
             jobs.add(record("id",id,"token",text(input,"token",""),"at",at,"energy",e,"remaining",e,"delivered",0.0,"max_kw",power,"soc",n(input,"soc",0),"capacity",n(input,"capacity",18.64),"stop",n(input,"stop",1e100),"status","pending","parking",-1,"robot",-1,"start",-1.0,"finish",-1.0,"charge_finish",-1.0));
+            orderedArrivals=null;if(jobIndex!=null)jobIndex.put(id,jobs.get(jobs.size()-1));
         }
         boolean settle(){
             boolean changed=false;
@@ -137,7 +151,7 @@ public final class VinfastInfrastructure {
                 r.put("state","IDLE");r.put("dock",-1);r.put("due",-1.0);event("recharged",null,r);changed=true;
             }
             Set<Integer> occupied=new HashSet<>();for(Map<String,Object> j:jobs)if((int)n(j,"parking",-1)>=0)occupied.add((int)n(j,"parking",-1));
-            List<Map<String,Object>> arrivals=new ArrayList<>(jobs);arrivals.sort(Comparator.comparingDouble(j->n(j,"at",0)));
+            List<Map<String,Object>> arrivals=arrivals();
             for(Map<String,Object> j:arrivals)if(text(j,"status","").equals("pending")&&n(j,"at",0)<=clock){
                 if(occupied.size()>=(int)cfg("parking"))break;
                 int slot=0;while(occupied.contains(slot))slot++;occupied.add(slot);j.put("parking",slot);j.put("status","waiting");event("parked",j,null);changed=true;

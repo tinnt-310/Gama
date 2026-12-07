@@ -1,0 +1,78 @@
+{
+  "check": "collect_consumer_schema",
+  "status": "PASS",
+  "verified_at": "2026-12-06T20:50:35+07:00",
+  "base_commit": "2f961b8422a5eaea9e59ce02751b4443815dcd88",
+  "summary": {
+    "observer_only_delta_native_verified": true,
+    "original_context_fields_identical": true,
+    "new_observer_fields_typed": true,
+    "controlled_native_before_after": {
+      "status": "ACTUAL_NATIVE_CALLER_BEFORE_AFTER_PASS",
+      "old_missing_fields": [
+        "origin_path_active",
+        "origin_speed_mps",
+        "route_turn_prefix",
+        "route_via_relations",
+        "routing_context_schema"
+      ],
+      "new_values": {
+        "origin_speed_mps": 2.5,
+        "routing_context_schema": "persistent-turn-context-v1",
+        "origin_path_active": true,
+        "route_turn_prefix": [
+          37990
+        ],
+        "route_via_relations": [
+          "15738574"
+        ]
+      },
+      "old_context_fields_numerically_identical": true,
+      "driver_response_bytes_identical": true,
+      "scope": "Controlled production ranr_process_request with fixture request/registration/finalization; no full episode/physics acceptance."
+    },
+    "typed_consumer_native": {
+      "status": "ACTUAL_NATIVE_ROW_ACCEPTED",
+      "fields": {
+        "routing_context_schema": "persistent-turn-context-v1",
+        "route_turn_prefix": [
+          37990
+        ],
+        "route_via_relations": [
+          "15738574"
+        ],
+        "origin_speed_mps": 2.5,
+        "origin_path_active": true
+      }
+    },
+    "subday_validator_fix_commit": "2f961b8422a5eaea9e59ce02751b4443815dcd88",
+    "full_pytest_tests_passed": 665
+  },
+  "evidence_refs": [
+    {
+      "path": "/home/tinnt/Vinuni/research/ranr-context-access-20261205/V8_BOUNDED_FINAL_REVIEW.json",
+      "sha256": "33c2722b163a73f19db3217e8ae3e440e21fa2f2615e16cfd37c1849e30968a0",
+      "bytes": 10287
+    },
+    {
+      "path": "/home/tinnt/Vinuni/research/ranr-context-access-20261205/CONTEXT_PROJECTION_BEFORE_AFTER.json",
+      "sha256": "bdf2dea7bc5325a4054a44453b35f9b78248c0a3dc8bbfd4e2e67d45bb241546",
+      "bytes": 697
+    },
+    {
+      "path": "/home/tinnt/Vinuni/research/ranr-context-access-20261205/CONTEXT_TYPED_CONSUMER_NATIVE.json",
+      "sha256": "af93321a042c0090d1d8caca4d3b97bdd7b551e083a37d2a93326151c28b8750",
+      "bytes": 283
+    },
+    {
+      "path": "/home/tinnt/Vinuni/research/ranr-context-access-20261205/TELEMETRY_SOURCE_NONINTERFERENCE.json",
+      "sha256": "45b95960c82af0f7573d98edb5b32957899032e99b8e26bf72f8a934774f2deb",
+      "bytes": 581
+    },
+    {
+      "path": "/home/tinnt/Vinuni/research/ranr-context-access-20261205/SUBDAY_ANALYZER_RECOVERY_REGISTRATION.json",
+      "sha256": "943e1ecde0420dbcd4c942d017d7d270a3665347049c3d760eb9b4617ae85a55",
+      "bytes": 872
+    }
+  ]
+}

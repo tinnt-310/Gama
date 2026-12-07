@@ -75,6 +75,23 @@ public class NativeRoadDriving extends DrivingSkill {
         return Double.isNaN(explicitInterval) ? chooseLane(scope,v,road,lane)
             : NativeMobil.chooseLane(scope,v,road,lane,physicalBegin+explicitInterval-remaining,remaining);
     }
+    /** Finalize at the funded interval boundary, without another motion/RNG call.
+     * Exact native geometry is used; no coordinate or timestamp rounding.
+     */
+    private boolean finishEndpoint(IScope scope,IAgent vehicle) {
+        IPath path=getCurrentPath(vehicle);
+        IAgent finish=getFinalTarget(vehicle);
+        Object location=vehicle.getLocation();
+        if(path!=null && finish!=null
+                && getCurrentIndex(vehicle)==path.getEdgeList().size()-1
+                && location.equals(finish.getLocation())) {
+            MotorcarRouting.completed(scope,vehicle);
+            setCurrentIndex(vehicle,-1);setCurrentTarget(vehicle,null);
+            setFinalTarget(vehicle,null);setCurrentPath(vehicle,null);
+            return true;
+        }
+        return false;
+    }
     private boolean driveInterval(IScope scope) {
         if(GamaExecutorService.CONCURRENCY_SPECIES.getValue())
             throw GamaRuntimeException.error("Driving agents cannot be scheduled in parallel.",scope);
@@ -82,11 +99,11 @@ public class NativeRoadDriving extends DrivingSkill {
         IPath path=getCurrentPath(vehicle);
         if(path==null) throw GamaRuntimeException.warning(
             vehicle.getName()+" has no valid native driving path",scope);
+        if(finishEndpoint(scope,vehicle)) return true;
         if(getCurrentIndex(vehicle)==-1) setNextRoad(vehicle,(IAgent)path.getEdgeList().get(0));
         var context=vehicle.getSpecies();
         var impact=context.getAction("external_factor_impact");
         Arguments impactArguments=new Arguments();
-        IAgent finalTarget=getFinalTarget(vehicle);
         double remaining=scope.getSimulation().getClock().getStepInSeconds();
         if(!Double.isNaN(explicitInterval)) {
             if(explicitInterval>remaining+1e-12)
@@ -98,12 +115,7 @@ public class NativeRoadDriving extends DrivingSkill {
             transitions++;
             Object location=vehicle.getLocation();
             IAgent target=getCurrentTarget(vehicle);
-            if(getCurrentIndex(vehicle)==getCurrentPath(vehicle).getEdgeList().size()-1
-                    && location.equals(finalTarget.getLocation())) {
-                setCurrentIndex(vehicle,-1);setCurrentTarget(vehicle,null);
-                setFinalTarget(vehicle,null);setCurrentPath(vehicle,null);
-                return true;
-            }
+            if(finishEndpoint(scope,vehicle)) return true;
             Map.Entry<?,?> choice;
             if(location.equals(target.getLocation())) {
                 IAgent road=getNextRoad(vehicle);
@@ -155,6 +167,8 @@ public class NativeRoadDriving extends DrivingSkill {
             if(!Double.isNaN(explicitInterval) && getCurrentRoad(vehicle)==occupiedRoad
                     && getLowestLane(vehicle)!=occupiedLane)
                 NativeMobil.changedLane(vehicle,physicalAt);
+            MotorcarRouting.completed(scope,vehicle);
+            if(finishEndpoint(scope,vehicle)) return true;
         }
         return true;
     }

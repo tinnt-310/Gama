@@ -1,5 +1,5 @@
 {
-  "environment_version": "vinfast-selectable-infrastructure-2-directed",
+  "environment_version": "vinfast-selectable-infrastructure-7-persistent-via-state",
   "cars": 3000,
   "private_evs": 1000,
   "electric_taxis": 700,
