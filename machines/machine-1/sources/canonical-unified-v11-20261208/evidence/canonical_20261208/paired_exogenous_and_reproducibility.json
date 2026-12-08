@@ -1,0 +1,61 @@
+{
+  "check": "paired_exogenous_and_reproducibility",
+  "status": "PASS",
+  "verified_at": "2026-12-08T21:44:59+07:00",
+  "base_commit": "a22574e012f9cb58e99472796b1289eb48bb817a",
+  "summary": {
+    "all_six_exogenous_match_across_modes": true,
+    "seed": 800001,
+    "window": "360+360+360",
+    "cache_policy_decision": "agent_query_cache=true APPROVED (generation-invalidated lists)",
+    "paired_exogenous_hashes": [
+      {
+        "name": "activity_plan.json",
+        "sha256": "3d9eec508809b11394a95ac109ae89b44b81803ce2d0b6008db9ceb3307cc81a",
+        "paired_match": true
+      },
+      {
+        "name": "traffic_plan.json",
+        "sha256": "31af03479887ec5a241cd88daad625d78736cecfa18c46065c8964330f7fcfec",
+        "paired_match": true
+      },
+      {
+        "name": "initial_fleet.json",
+        "sha256": "8ebce16bed6e6c3c52cfb2b5f96a656c31fc64e1eee009f7b57107cdcb58da75",
+        "paired_match": true
+      },
+      {
+        "name": "vehicle_traits.json",
+        "sha256": "da4fcdb8636a14e0c2a8cfe1770bb4f63430fa9c8a7f83e8943d8bdbabdd36e5",
+        "paired_match": true
+      },
+      {
+        "name": "planned_exposure.json",
+        "sha256": "2a44b48c6f098df63c23eb6cb023fa4b769da0a02ba4c19e281d0b37a07f6732",
+        "paired_match": true
+      },
+      {
+        "name": "road_graph.json",
+        "sha256": "c94a9e480bbecc3d63a2d59b7957283741941cfd976cb0f1b634b82dda7355d2",
+        "paired_match": true
+      }
+    ]
+  },
+  "evidence_refs": [
+    {
+      "path": "/home/tinnt/Vinuni/research/ranr-context-access-20261205/v11_validation/pilot/pilot_fixed_station_seed800001/native/collection/fixed_station/collection_1.79673921393E12_800001/manifest.json",
+      "sha256": "1a98fe522058edcf4c47788d33bf7eadf2ea91fb667d6c0da4409177719c4066",
+      "bytes": 42591
+    },
+    {
+      "path": "/home/tinnt/Vinuni/research/ranr-context-access-20261205/v11_validation/pilot/pilot_mobile_robot_seed800001/native/collection/mobile_robot/collection_1.796739239499E12_800001/manifest.json",
+      "sha256": "21f30afe0a493b0cbff7aa77e9bc6b0e4c7462e59b316628d172b1f7a05103ca",
+      "bytes": 42775
+    },
+    {
+      "path": "/home/tinnt/Vinuni/research/ranr-context-access-20261205/MODEL_CONSISTENCY_REPORT.md",
+      "sha256": "405bb095de1eba5b953dadefa0175aad985a3683d568260059307805ae3c9f82",
+      "bytes": 7568
+    }
+  ]
+}

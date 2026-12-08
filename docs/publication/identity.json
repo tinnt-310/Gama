@@ -39,6 +39,11 @@
       "commit": "a6b0d9ef71b969bc355b6586397c6ad5bf72194d",
       "branch": "research/canonical-collect-freeze-20261206"
     },
+    "canonical-unified-v11-20261208": {
+      "path": "/home/tinnt/Vinuni/research/ranr-context-access-20261205/source-v11-unified",
+      "commit": "9b3792f16b7e4b76f20e1676496e0620d7bf0b57",
+      "branch": "dev/v11-unified-canonical-20261208"
+    },
     "main-native-kernel": {
       "path": "/home/tinnt/Gama_Workspace/kernel",
       "commit": "",
@@ -51,6 +56,11 @@
     },
     "telemetry-v2-native-kernel": {
       "path": "/home/tinnt/Vinuni/research/ranr-seven-day-collect-20261203/recovery_telemetry_v2/kernel",
+      "commit": "adcd5c679f5ae6efb34e5a0102ac4a22f2b38c59",
+      "branch": "codex/rb-v3-fr10-e2e"
+    },
+    "canonical-unified-v11-native-kernel": {
+      "path": "/home/tinnt/Vinuni/research/ranr-context-access-20261205/kernel-source-v11-unified",
       "commit": "adcd5c679f5ae6efb34e5a0102ac4a22f2b38c59",
       "branch": "codex/rb-v3-fr10-e2e"
     }

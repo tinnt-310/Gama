@@ -1,0 +1,138 @@
+{
+  "schema": "ranr-v11-model-consistency-matrix-v1",
+  "source_branch": "dev/v11-unified-canonical-20261208",
+  "counts": {
+    "SHARED_IMPLEMENTATION": 15,
+    "MODE_SPECIFIC_JUSTIFIED": 1,
+    "EQUIVALENT_IMPLEMENTATION": 2
+  },
+  "unjustified_divergences_remaining": 0,
+  "components": [
+    {
+      "component": "GIS environment & shapefiles",
+      "implementation": "models/main.gaml:340-418",
+      "classification": "SHARED_IMPLEMENTATION",
+      "details": "100% shared shapefiles, UTM projection, building/station geometries.",
+      "status_v11": "Identical"
+    },
+    {
+      "component": "OSM road network & directed graph",
+      "implementation": "configs/gama/motorcar_network.json; scripts/java/RanrKernel.java",
+      "classification": "SHARED_IMPLEMENTATION",
+      "details": "52,922 directed arcs, 22,929 nodes, 331 turn rules, 30 via-way rules, 168 closed barriers.",
+      "status_v11": "Identical"
+    },
+    {
+      "component": "Building access snapping (V11 P0 fix)",
+      "implementation": "models/main.gaml:400-417; scripts/java/RanrKernel.java:accessibleVertices",
+      "classification": "SHARED_IMPLEMENTATION",
+      "details": "V9 snapped buildings to undirected component (trapping 642+ EVs on 168 barriers); V11 snaps to exact 21,688-node trap-free bidirectional core.",
+      "status_v11": "Fixed P0 in V11; identical across modes"
+    },
+    {
+      "component": "Routing engine (MotorcarRouting)",
+      "implementation": "scripts/java/RanrKernel.java:873-1080",
+      "classification": "SHARED_IMPLEMENTATION",
+      "details": "Persistent (incoming_arc, pending_via_relations) Dijkstra with illegal-turn runtime guard.",
+      "status_v11": "Identical"
+    },
+    {
+      "component": "Traffic model, car-following & MOBIL",
+      "implementation": "scripts/java/NativeRoadDriving.java; NativeMobil.java; models/Mobility.gaml",
+      "classification": "SHARED_IMPLEMENTATION",
+      "details": "1s physical substep car-following and MOBIL lane changing.",
+      "status_v11": "Identical"
+    },
+    {
+      "component": "Physical clock (60s world / 1s substep)",
+      "implementation": "models/main.gaml; models/ranr/Runtime.gaml",
+      "classification": "SHARED_IMPLEMENTATION",
+      "details": "coupled_physics=true, physical_substep_seconds=1.0, prediction_physical_clock=true.",
+      "status_v11": "Identical"
+    },
+    {
+      "component": "EV fleet (VinFast heterogeneous v1)",
+      "implementation": "configs/gama/vinfast_fleet.json; models/ranr/Fleet.gaml:108-143; VinfastInfrastructure.java:52-73",
+      "classification": "SHARED_IMPLEMENTATION",
+      "details": "3,000 ICE + 1,000 private EV + 700 electric taxi across 6 VinFast profiles.",
+      "status_v11": "Identical bit-for-bit"
+    },
+    {
+      "component": "EV battery, SOC & driving consumption",
+      "implementation": "models/Mobility.gaml; models/ranr/Fleet.gaml",
+      "classification": "SHARED_IMPLEMENTATION",
+      "details": "Per-EV battery_capacity_kwh, consumption_kwh_km, charging_efficiency=0.90.",
+      "status_v11": "Identical"
+    },
+    {
+      "component": "Driver behavior & recommendation-only",
+      "implementation": "models/ranr/Runtime.gaml:565-618; models/ranr/Fleet.gaml",
+      "classification": "SHARED_IMPLEMENTATION",
+      "details": "compliance=0.8, defer=0.05, decline=0.0, abandon_after=-1.0, Shortest Path advisory only.",
+      "status_v11": "Identical"
+    },
+    {
+      "component": "Activity schedules & mobility demand",
+      "implementation": "models/ranr/Fleet.gaml:151-258",
+      "classification": "SHARED_IMPLEMENTATION",
+      "details": "Keyed Park-Miller CRN streams; bit-for-bit SHA256 parity verified across paired seeds.",
+      "status_v11": "Identical exogenous plan"
+    },
+    {
+      "component": "Charging intent & drain energy_hold (V11 P1 fix)",
+      "implementation": "models/ranr/Fleet.gaml:349-364,458-533",
+      "classification": "SHARED_IMPLEMENTATION",
+      "details": "V11 fixes drain-window low_soc energy_hold deadlock while keeping insufficient/open_intent protection.",
+      "status_v11": "Fixed P1 in V11; identical across modes"
+    },
+    {
+      "component": "Charging service ports vs robots",
+      "implementation": "models/ChargingService.gaml; scripts/java/VinfastInfrastructure.java",
+      "classification": "MODE_SPECIFIC_JUSTIFIED",
+      "details": "Fixed uses 125 stationary ports & grid power; Robot uses 113 battery robots, 93 docks, Manhattan travel, connect/disconnect, recharge cycle.",
+      "status_v11": "Justified physical infrastructure difference"
+    },
+    {
+      "component": "Queue pressure & Objective J (V11 P0 fix)",
+      "implementation": "models/ChargingService.gaml:425-444; VinfastInfrastructure.java:shadow",
+      "classification": "EQUIVALENT_IMPLEMENTATION",
+      "details": "V9 had UNJUSTIFIED_DIVERGENCE (robot used nameplate formula, inverting J); V11 unifies both modes to frozen-state FIFO DES clearing rate per objective.json.",
+      "status_v11": "Repaired UNJUSTIFIED_DIVERGENCE -> EQUIVALENT in V11"
+    },
+    {
+      "component": "Local snapshot load & compact state (V11 P1 fix)",
+      "implementation": "models/ChargingService.gaml:359-406; VinfastInfrastructure.java:snapshotState",
+      "classification": "EQUIVALENT_IMPLEMENTATION",
+      "details": "V9 hardcoded busy=[] & release_lo/hi=0 and serialized all completed jobs (144x snapshot bloat); V11 populates busy, release_minutes, and active-only snapshot_state.",
+      "status_v11": "Repaired UNJUSTIFIED_DIVERGENCE -> EQUIVALENT in V11"
+    },
+    {
+      "component": "KPI & Objective contract",
+      "implementation": "configs/gama/objective.json; src/ranr/gama/contracts.py",
+      "classification": "SHARED_IMPLEMENTATION",
+      "details": "Same 5-level lexicographic fitness vector, completed vs right-censored wait definitions, and intent-service-5 schema.",
+      "status_v11": "Identical"
+    },
+    {
+      "component": "Communication P2P broadcast",
+      "implementation": "models/ranr/Runtime.gaml:470-520",
+      "classification": "SHARED_IMPLEMENTATION",
+      "details": "Same peer-packet-3 protocol; V11 removes historical completed-job bloat from robot snapshot payloads.",
+      "status_v11": "Shared; robot bloat removed in V11"
+    },
+    {
+      "component": "Dataset collection & audit validators",
+      "implementation": "src/ranr/gama/long_collection.py; collect_audit.py; infrastructure.py",
+      "classification": "SHARED_IMPLEMENTATION",
+      "details": "Same core schemas + robot_ledger.json / robot_events.csv extension validated to 1e-7 kWh.",
+      "status_v11": "Identical core + robot extension"
+    },
+    {
+      "component": "Cross-platform Linux/Windows launcher",
+      "implementation": "src/ranr/gama/launcher.py; precollect.py; paths.py",
+      "classification": "SHARED_IMPLEMENTATION",
+      "details": "V11 unifies POSIX/Windows file URIs, UTF-8 I/O, and java.exe resolution; Windows GUI remains NOT_EXECUTED on Linux host.",
+      "status_v11": "Unified in V11; Windows GUI NOT_EXECUTED"
+    }
+  ]
+}

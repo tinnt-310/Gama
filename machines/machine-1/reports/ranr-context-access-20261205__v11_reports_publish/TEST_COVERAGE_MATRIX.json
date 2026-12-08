@@ -1,0 +1,386 @@
+{
+  "schema": "ranr-v3-test-coverage-matrix-v1",
+  "generated_at": "2026-12-08T22:22:37+07:00",
+  "commit_sha": "9b3792f16b7e4b76f20e1676496e0620d7bf0b57",
+  "inventory_counts": {
+    "gaml_test_models": 76,
+    "python_root_test_modules": 46,
+    "verification_and_audit_scripts": 8,
+    "recovery_pipeline_modules": 22,
+    "historical_operations_packages": 3
+  },
+  "mechanisms": [
+    {
+      "mechanism": "GAML production & test compilation (86 roots)",
+      "existing_tests": [
+        "scripts/gama.py -check models/**/*.gaml"
+      ],
+      "execution_status": "PASS",
+      "evidence": "/home/tinnt/Vinuni/research/ranr-context-access-20261205/TELEMETRY_ALL_GAML_COMPILE_V2.log",
+      "coverage_gaps": []
+    },
+    {
+      "mechanism": "Endpoint arrival lifecycle & funded-boundary finalization",
+      "existing_tests": [
+        "models/tests/RanrEndpointCallerTests.gaml",
+        "models/tests/RanrEndpointFifoOutageTests.gaml"
+      ],
+      "execution_status": "PASS",
+      "evidence": "/home/tinnt/Vinuni/research/ranr-context-access-20261205/orchestrator_v3/evidence/native_gate1/EV_NATIVE_ENDPOINT_CALLER.evidence.json",
+      "coverage_gaps": []
+    },
+    {
+      "mechanism": "NativeMobil lane-change & coupled physical clock",
+      "existing_tests": [
+        "models/tests/RanrMobilClockElapsedTests.gaml",
+        "models/tests/RanrMobilClockResetTests.gaml",
+        "models/tests/RanrMobilShortIntervalTests.gaml",
+        "models/tests/RanrPhysicalClockFollowingTests.gaml",
+        "models/tests/RanrPhysicalClockMultilaneTests.gaml",
+        "models/tests/RanrPhysicalClockServiceTests.gaml"
+      ],
+      "execution_status": "PASS",
+      "evidence": "/home/tinnt/Vinuni/research/ranr-context-access-20261205/orchestrator_v3/evidence/native_gate1/EV_NATIVE_MOBIL_ELAPSED.evidence.json",
+      "coverage_gaps": []
+    },
+    {
+      "mechanism": "OSM motorcar graph, persistent via-way turn restrictions, and independent raw oracle",
+      "existing_tests": [
+        "v7_graph/RAW_ROUTE_COMPARISON.json",
+        "FleetExitV7.json",
+        "tests/test_persistent_turns.py",
+        "tests/test_motorcar_audit.py",
+        "tests/test_road_access.py"
+      ],
+      "execution_status": "PASS",
+      "evidence": "/home/tinnt/Vinuni/research/ranr-context-access-20261205/v7_graph/RAW_ROUTE_COMPARISON.json",
+      "coverage_gaps": [
+        "Field/legal entrance verification remains separate UNVERIFIED assumption; static portal sensitivity executed across 11 stations."
+      ]
+    },
+    {
+      "mechanism": "Collect reachability, Shortest Path policy, and agent query cache parity",
+      "existing_tests": [
+        "models/tests/CollectReachabilityNative.gaml",
+        "models/tests/CollectAgentCacheNative.gaml",
+        "models/tests/CollectPolicyNative.gaml",
+        "v7_analysis_recovery/REPRODUCIBILITY_AND_BENCHMARK.json"
+      ],
+      "execution_status": "PASS",
+      "evidence": "/home/tinnt/Vinuni/research/ranr-context-access-20261205/orchestrator_v3/evidence/native_gate1/EV_NATIVE_COLLECT_CACHE.evidence.json",
+      "coverage_gaps": []
+    },
+    {
+      "mechanism": "VinFast heterogeneous fleet, fixed/mobile charging service, recharge, and prediction isolation",
+      "existing_tests": [
+        "models/tests/VinfastFleetNative.gaml",
+        "models/tests/VinfastServiceNative.gaml",
+        "models/tests/VinfastRechargeNative.gaml",
+        "models/tests/VinfastPredictionNative.gaml",
+        "scripts/verify_vinfast_infrastructure.py"
+      ],
+      "execution_status": "PASS_WITH_P1_CALLER_NOTE",
+      "evidence": "/home/tinnt/Vinuni/research/ranr-context-access-20261205/orchestrator_v3/evidence/verify_vinfast_fixtures/results.json",
+      "coverage_gaps": [
+        "P1: scripts/verify_vinfast_infrastructure.py omits ranr_managed_session=false for VinfastFleetNative.gaml (passes cleanly when supplied; production main.gaml unaffected)."
+      ]
+    },
+    {
+      "mechanism": "Typed 5-field routing-context telemetry & calibration consumer compatibility",
+      "existing_tests": [
+        "models/tests/RanrRouteContextTelemetry.gaml",
+        "V8_BOUNDED_FINAL_REVIEW.json",
+        "pipeline.arrival_context + validate_recorded_context dry-run on 8,632 live V9 contexts"
+      ],
+      "execution_status": "PASS",
+      "evidence": "/home/tinnt/Vinuni/research/ranr-context-access-20261205/V8_BOUNDED_FINAL_REVIEW.json",
+      "coverage_gaps": []
+    },
+    {
+      "mechanism": "Communication counter float64 precision & robot binary64-hex compensated reduction",
+      "existing_tests": [
+        "models/tests/RanrCommunicationCounterTests.gaml",
+        "tests/test_robot_telemetry_precision.py",
+        "tests/test_seven_day_collection.py"
+      ],
+      "execution_status": "PASS",
+      "evidence": "/home/tinnt/Vinuni/research/ranr-context-access-20261205/orchestrator_v3/evidence/native_gate1/EV_NATIVE_COMM_COUNTER.evidence.json",
+      "coverage_gaps": []
+    },
+    {
+      "mechanism": "Python contracts, precollect gate, subday validator, and unified sessions",
+      "existing_tests": [
+        "pytest tests/ --ignore=tests/recovery_integration (665 passed on 2f961b8; 86 focused passed on a6b0d9e)"
+      ],
+      "execution_status": "PASS",
+      "evidence": "/home/tinnt/Vinuni/research/ranr-context-access-20261205/source-canonical/evidence/canonical_20261206/collect_consumer_schema.json",
+      "coverage_gaps": [
+        "P1: legacy operations/mc_checkpoint_20261023 & operations/mc_chunks_20261023 October tests out-of-scope for Collect."
+      ]
+    },
+    {
+      "mechanism": "GAMA 1.9.3 experiments & cross-platform GUI",
+      "existing_tests": [
+        "4/4 XML bindings",
+        "Quick Preview native run",
+        "Collect training data native run",
+        "WINDOWS_SUCCESSOR_CHECKOUT_BYTES.json"
+      ],
+      "execution_status": "PASS_LINUX_HEADLESS",
+      "evidence": "/home/tinnt/Vinuni/research/ranr-context-access-20261205/source-canonical/evidence/canonical_20261206/portable_gama193.json",
+      "coverage_gaps": [
+        "Linux GUI interactive controls: NOT_RUN_IN_HEADLESS",
+        "Windows interactive GUI: NOT_EXECUTED"
+      ]
+    },
+    {
+      "mechanism": "V11 Trap-free motorcar accessible core (Kosaraju turn-aware arc SCC) & station core assertion",
+      "existing_tests": [
+        "tests/test_v11_model_unification.py::test_accessible_vertices_excludes_barrier_traps",
+        "v11_validation/pilot (0/6647 mobility_unserved, 0 no_feasible_station)"
+      ],
+      "execution_status": "PASS",
+      "evidence": "/home/tinnt/Vinuni/research/ranr-context-access-20261205/CS6_ROOT_CAUSE_ANALYSIS.md",
+      "coverage_gaps": []
+    },
+    {
+      "mechanism": "V11 Unified DES queue pressure & active-only robot snapshot state with release_minutes",
+      "existing_tests": [
+        "tests/test_v11_model_unification.py::test_robot_shadow_returns_cleared_and_duration",
+        "tests/test_v11_model_unification.py::test_robot_snapshot_state_active_only_and_release_minutes",
+        "v11_validation/fixtures_v11 (7/7 PASS)",
+        "v11_validation/pilot (585/792 nonzero release_lo, max residual 5.655e-10 kWh)"
+      ],
+      "execution_status": "PASS",
+      "evidence": "/home/tinnt/Vinuni/research/ranr-context-access-20261205/OBJECTIVE_VALIDATION_REPORT.md",
+      "coverage_gaps": []
+    },
+    {
+      "mechanism": "V11 Drain energy-hold deadlock guard, 7-day matched binding & Windows headless launcher",
+      "existing_tests": [
+        "tests/test_v11_model_unification.py::test_drain_energy_hold_scoped_to_active_window",
+        "tests/test_v11_model_unification.py::test_seven_day_binding_accepted",
+        "tests/test_v11_model_unification.py::test_windows_launcher_uri_and_jdk_tool",
+        "tests/test_precollect.py (all 8 tests PASS)"
+      ],
+      "execution_status": "PASS",
+      "evidence": "/home/tinnt/Vinuni/research/ranr-context-access-20261205/CROSS_PLATFORM_REPORT.md",
+      "coverage_gaps": [
+        "Windows interactive GUI: NOT_EXECUTED (Linux host only)"
+      ]
+    }
+  ],
+  "raw_inventory": {
+    "gaml_tests": [
+      "models/tests/CollectAgentCacheNative.gaml",
+      "models/tests/CollectBenchmark.gaml",
+      "models/tests/CollectPolicyNative.gaml",
+      "models/tests/CollectReachabilityNative.gaml",
+      "models/tests/FrontendParityProbe.gaml",
+      "models/tests/RanrActivityChronologyTests.gaml",
+      "models/tests/RanrActivityTests.gaml",
+      "models/tests/RanrAttemptEnergyTests.gaml",
+      "models/tests/RanrBehaviorTests.gaml",
+      "models/tests/RanrBusyStateTests.gaml",
+      "models/tests/RanrChronologyZeroTests.gaml",
+      "models/tests/RanrCommunicationCounterTests.gaml",
+      "models/tests/RanrConfigurationTests.gaml",
+      "models/tests/RanrCoupledMovingLeaderProbe.gaml",
+      "models/tests/RanrDecisionTests.gaml",
+      "models/tests/RanrDiagnosticDtoTests.gaml",
+      "models/tests/RanrDispatchBatchingWitness.gaml",
+      "models/tests/RanrDrivingTimeTests.gaml",
+      "models/tests/RanrEndpointCallerTests.gaml",
+      "models/tests/RanrEndpointFifoOutageTests.gaml",
+      "models/tests/RanrEnergyTests.gaml",
+      "models/tests/RanrEpisodeTests.gaml",
+      "models/tests/RanrFirstDecisionWitness.gaml",
+      "models/tests/RanrFleetTests.gaml",
+      "models/tests/RanrFollowingTimeTests.gaml",
+      "models/tests/RanrForecastClockWitness.gaml",
+      "models/tests/RanrFullPairedP01.gaml",
+      "models/tests/RanrIncrementalExternalityFull.gaml",
+      "models/tests/RanrLaneContactTests.gaml",
+      "models/tests/RanrLifecycleTests.gaml",
+      "models/tests/RanrLookupTests.gaml",
+      "models/tests/RanrMicrobenchmark.gaml",
+      "models/tests/RanrMobilClockElapsedTests.gaml",
+      "models/tests/RanrMobilClockResetTests.gaml",
+      "models/tests/RanrMobilShortIntervalTests.gaml",
+      "models/tests/RanrMobilityTests.gaml",
+      "models/tests/RanrNetworkTests.gaml",
+      "models/tests/RanrObjectiveTests.gaml",
+      "models/tests/RanrParameterTests.gaml",
+      "models/tests/RanrPhaseTraceProbe.gaml",
+      "models/tests/RanrPhysicalClockActivityTests.gaml",
+      "models/tests/RanrPhysicalClockFollowingTests.gaml",
+      "models/tests/RanrPhysicalClockFullFleetProbe.gaml",
+      "models/tests/RanrPhysicalClockIntersectionTests.gaml",
+      "models/tests/RanrPhysicalClockMultilaneTests.gaml",
+      "models/tests/RanrPhysicalClockNewActivityTests.gaml",
+      "models/tests/RanrPhysicalClockServiceTests.gaml",
+      "models/tests/RanrPhysicalClockStationaryTests.gaml",
+      "models/tests/RanrPhysicalClockStrandingTests.gaml",
+      "models/tests/RanrPhysicalPressureCapacityTests.gaml",
+      "models/tests/RanrPhysicalTests.gaml",
+      "models/tests/RanrPortCapacityTests.gaml",
+      "models/tests/RanrPortOutageTests.gaml",
+      "models/tests/RanrPredictionBenchmark.gaml",
+      "models/tests/RanrPressureCalibrationBinding.gaml",
+      "models/tests/RanrPressureObservationWitness.gaml",
+      "models/tests/RanrPressurePeakWitness.gaml",
+      "models/tests/RanrPressurePredictionControl.gaml",
+      "models/tests/RanrProtocolTests.gaml",
+      "models/tests/RanrRecoveryDriverDraws.gaml",
+      "models/tests/RanrRecoveryEnergyEvents.gaml",
+      "models/tests/RanrRecoverySpawnEvents.gaml",
+      "models/tests/RanrRejectedLaneChoiceTests.gaml",
+      "models/tests/RanrRoadEntryTests.gaml",
+      "models/tests/RanrRouteContextTelemetry.gaml",
+      "models/tests/RanrScenarioCacheTests.gaml",
+      "models/tests/RanrScientificTests.gaml",
+      "models/tests/RanrSocCutoffObserver.gaml",
+      "models/tests/RanrStartupFailureTests.gaml",
+      "models/tests/RanrTemporalBindingTests.gaml",
+      "models/tests/VinfastFleetNative.gaml",
+      "models/tests/VinfastIdleParity.gaml",
+      "models/tests/VinfastObservedReplay.gaml",
+      "models/tests/VinfastPredictionNative.gaml",
+      "models/tests/VinfastRechargeNative.gaml",
+      "models/tests/VinfastServiceNative.gaml"
+    ],
+    "python_tests": [
+      "tests/test_calibration_import.py",
+      "tests/test_collect_import.py",
+      "tests/test_collect_oracles.py",
+      "tests/test_collection_execution_profiles.py",
+      "tests/test_collection_pilot_profiles.py",
+      "tests/test_collection_policy.py",
+      "tests/test_fixed_step_acceptance.py",
+      "tests/test_gama_audit_regressions.py",
+      "tests/test_gama_backend.py",
+      "tests/test_gama_canonical_control.py",
+      "tests/test_gama_chronology_inputs.py",
+      "tests/test_gama_contracts.py",
+      "tests/test_gama_csv_snapshots.py",
+      "tests/test_gama_driving_adoption.py",
+      "tests/test_gama_energy_accounting.py",
+      "tests/test_gama_evaluation.py",
+      "tests/test_gama_gui_launcher.py",
+      "tests/test_gama_long_collection.py",
+      "tests/test_gama_optimizer_resume.py",
+      "tests/test_gama_physical_records.py",
+      "tests/test_gama_pipeline_orchestration.py",
+      "tests/test_gama_predictive_statistics.py",
+      "tests/test_gama_release.py",
+      "tests/test_gama_requested_energy.py",
+      "tests/test_gama_stock_plugin.py",
+      "tests/test_gama_timeout.py",
+      "tests/test_gama_unified.py",
+      "tests/test_lossless_archive.py",
+      "tests/test_matched_binding.py",
+      "tests/test_mc_probe_binding.py",
+      "tests/test_motorcar_audit.py",
+      "tests/test_native_build_scope.py",
+      "tests/test_optional_native_timeout.py",
+      "tests/test_parallel_native_dispatch.py",
+      "tests/test_persistent_turns.py",
+      "tests/test_precollect.py",
+      "tests/test_predictive_protocol_paths.py",
+      "tests/test_research_accuracy.py",
+      "tests/test_road_access.py",
+      "tests/test_robot_telemetry_precision.py",
+      "tests/test_scoped_evidence.py",
+      "tests/test_seven_day_collection.py",
+      "tests/test_unified_sessions.py",
+      "tests/test_vinfast_mobile.py"
+    ],
+    "verify_and_audit_scripts": [
+      "scripts/verify_vinfast_collection_pilot.py",
+      "scripts/verify_vinfast_infrastructure.py",
+      "scripts/verify_vinfast_matrix.py",
+      "scripts/verify_vinfast_method_matrix.py",
+      "scripts/verify_vinfast_observed_h.py",
+      "scripts/verify_vinfast_paired_h.py",
+      "scripts/audit_fixed_step_evidence.py",
+      "scripts/audit_vinfast_collection_pilot.py"
+    ],
+    "recovery_pipeline_scripts": [
+      "scripts/recovery_pipeline/accel_parent_verify.py",
+      "scripts/recovery_pipeline/adopt_completed.py",
+      "scripts/recovery_pipeline/certify.py",
+      "scripts/recovery_pipeline/controller.py",
+      "scripts/recovery_pipeline/kernel_parent_verify.py",
+      "scripts/recovery_pipeline/kernel_preflight.py",
+      "scripts/recovery_pipeline/mc_adoption.py",
+      "scripts/recovery_pipeline/mc_certify.py",
+      "scripts/recovery_pipeline/mc_parent_verify.py",
+      "scripts/recovery_pipeline/mc_supervisor.py",
+      "scripts/recovery_pipeline/native_rng_reference.py",
+      "scripts/recovery_pipeline/native_smoke_runner.py",
+      "scripts/recovery_pipeline/parent_verify.py",
+      "scripts/recovery_pipeline/performance_boundary.py",
+      "scripts/recovery_pipeline/physical_counterfactual.py",
+      "scripts/recovery_pipeline/predictive_stage.py",
+      "scripts/recovery_pipeline/reboot_recovery.py",
+      "scripts/recovery_pipeline/run_tests.py",
+      "scripts/recovery_pipeline/runtime_capture.py",
+      "scripts/recovery_pipeline/strict_fitness_boundary.py",
+      "scripts/recovery_pipeline/strict_optimizer_entry.py",
+      "scripts/recovery_pipeline/supervisor.py"
+    ]
+  },
+  "updated_at": "2026-12-07T15:32:15+07:00",
+  "v10_verification_executions": [
+    {
+      "name": "verify_vinfast_infrastructure.py --suite fixtures --mode both (source-dev-v10 a22574e)",
+      "status": "PASS",
+      "passed": 7,
+      "total": 7,
+      "evidence": "/home/tinnt/Vinuni/research/ranr-context-access-20261205/orchestrator_v3/v10/evidence/verify_vinfast_fixtures_v10/receipt.json"
+    },
+    {
+      "name": "pytest V10 regression suite (source-dev-v10 a22574e)",
+      "status": "PASS",
+      "passed": 99,
+      "total": 99
+    },
+    {
+      "name": "Deep integrity audit on 3 sealed 7-day episodes (run_01, run_02, run_03)",
+      "status": "VERIFIED",
+      "passed": 3,
+      "total": 3,
+      "evidence": "/home/tinnt/Vinuni/research/ranr-context-access-20261205/orchestrator_v3/v10/SEALED_EPISODES_DEEP_AUDIT.json"
+    },
+    {
+      "name": "Training readiness dry-run harness (41,511 sealed contexts + 8 seed splits + V8 repro)",
+      "status": "DRY_RUN_PASS",
+      "evidence": "/home/tinnt/Vinuni/research/ranr-context-access-20261205/orchestrator_v3/v10/TRAINING_READINESS_VERIFICATION.json"
+    },
+    {
+      "name": "V10 interim 3-episode Vietnamese analysis + 8 charts",
+      "status": "VERIFIED",
+      "charts": 8,
+      "evidence": "/home/tinnt/Vinuni/research/ranr-context-access-20261205/orchestrator_v3/v10/INTERIM_3_EPISODE_REPORT_VI.md"
+    }
+  ],
+  "previous_commit_sha": "a6b0d9ef71b969bc355b6586397c6ad5bf72194d",
+  "v11_verification_summary": {
+    "pytest_full_suite": {
+      "passed": 678,
+      "failed": 0,
+      "command": "PYTHONPATH=src:tests .venv/bin/python -m pytest -p no:launch_testing tests --ignore=tests/recovery_integration -q"
+    },
+    "gaml_check_main": "COMPILE_PASS",
+    "native_vinfast_fixtures": {
+      "passed": 7,
+      "total": 7,
+      "output_dir": "/home/tinnt/Vinuni/research/ranr-context-access-20261205/v11_validation/fixtures_v11"
+    },
+    "paired_bounded_pilot_1080min": {
+      "status": "PASS",
+      "exogenous_parity": "6/6 MATCH",
+      "output_dir": "/home/tinnt/Vinuni/research/ranr-context-access-20261205/v11_validation/pilot"
+    }
+  }
+}

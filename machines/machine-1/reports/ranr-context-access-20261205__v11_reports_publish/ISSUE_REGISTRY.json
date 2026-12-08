@@ -1,0 +1,700 @@
+{
+  "updated_at": "2026-12-08T22:22:37+07:00",
+  "source_commit": "9b3792f16b7e4b76f20e1676496e0620d7bf0b57",
+  "legacy_registry": "/home/tinnt/Vinuni/research/ranr-collect-repair-20261204/ISSUE_REGISTRY.json",
+  "protocol": "simulation-access-v2-user-authorized-20261205",
+  "issues": [
+    {
+      "id": "ENDPOINT_LIFECYCLE",
+      "priority": "P0_before_next_scientific_Collect",
+      "classification": "confirmed_implementation_defect",
+      "status": "REPAIRED_BOUNDED_NATIVE_END_TO_END_VERIFIED",
+      "locations": [
+        "source-access/scripts/java/NativeRoadDriving.java:98",
+        "source-access/scripts/java/NativeRoadDriving.java:103",
+        "source-access/scripts/java/NativeRoadDriving.java:151",
+        "source-access/models/ChargingService.gaml:755",
+        "source-access/models/ranr/Runtime.gaml:153"
+      ],
+      "evidence": [
+        "INDEPENDENT_ENDPOINT_FIFO_ORACLE.json",
+        "FULL_FLEET_REPRODUCIBILITY_V4.json",
+        "FINAL_METADATA_NATIVE_NONINTERFERENCE.json"
+      ],
+      "cause": "Endpoint cleanup is checked before traversal inside a remaining-time loop. A traversal exhausting the interval can leave final_target alive after exact endpoint/zero remaining distance.",
+      "impact": "Exact funded-boundary finalization, positive-interval caller timestamp; zero/RNG, fractional FIFO/outage, energy and full-fleet physical/event checks. This changes old physics; old data not canonical.",
+      "proposed_action": "Fix end-of-interval path finalization on a new physical source; preserve event order/RNG and add exact caller/event-boundary regressions. Do not subtract a second from sealed labels.",
+      "quantified_scope": "Observed delayed finalization in3/3controlled native routes, not a frequency estimate over the full episodes.",
+      "legacy_source": "/home/tinnt/Vinuni/research/ranr-collect-repair-20261204/source-access",
+      "legacy_evidence_root": "/home/tinnt/Vinuni/research/ranr-collect-repair-20261204"
+    },
+    {
+      "id": "CS5_ATTACHMENT",
+      "priority": "P0_model_applicability",
+      "classification": "sourced_simulation_assumption_field_rights_unverified",
+      "status": "SIMULATION_PORTAL_IMPLEMENTED_NATIVE_121_PAIRS_AND_SENSITIVITY_PASS",
+      "locations": [
+        "source-access/models/main.gaml:375",
+        "source-access/models/main.gaml:379",
+        "source-access/models/ChargingService.gaml:184",
+        "source-access/models/ChargingService.gaml:271",
+        "source-access/models/ChargingService.gaml:629",
+        "source-access/models/ranr/Runtime.gaml:520"
+      ],
+      "evidence": [
+        "MOTORCAR_NATIVE_GRAPH_VERIFICATION.json",
+        "DIRECTED_ACCESS_REVIEW_V4.json"
+      ],
+      "cause": "Nearest intersection within the largest connected_components_of component is selected; this does not guarantee directed reachability. Nearest-intersection attachment selects node6482 with no incoming arc,269.137m from the station. A different directed road5.083m from the station is reachable from all10other stations. This does not establish a legal entrance/crossing.",
+      "impact": "Current node6262is geometrically identical to old6482,0incoming/1outgoing. All11station and attachment geometries and inventories unchanged. The nearby5.083mroad remains only a geometric candidate.",
+      "proposed_action": "Obtain entrance/driveway/median/direction/authorization evidence, then implement registered directed attachment; cannot safely invent a connector.",
+      "legacy_source": "/home/tinnt/Vinuni/research/ranr-collect-repair-20261204/source-access",
+      "legacy_evidence_root": "/home/tinnt/Vinuni/research/ranr-collect-repair-20261204",
+      "current_evidence": [
+        "DOWNLOADS_COMPARISON.json",
+        "CURRENT_NETWORK_COMPILATION.json",
+        "v7_graph/RAW_ROUTE_COMPARISON.json"
+      ],
+      "current_cause": "Old node lacked incoming arcs. Service boundary now lies on mapped westbound way196896044, 5.42655m from unchanged GPS. No off-road connector/driveway is invented."
+    },
+    {
+      "id": "CS6_CAPACITY_POLICY",
+      "priority": "P1",
+      "classification": "confirmed_model_resource_and_policy_limit",
+      "status": "PRESERVED_MODEL_LIMIT_NOT_REPAIRED_BY_SHORT_SMOKE",
+      "locations": [
+        "source-access/configs/gama/mobile_robots.json",
+        "source-access/models/ranr/Math.gaml:138",
+        "source-access/scripts/java/VinfastInfrastructure.java:145"
+      ],
+      "evidence": [
+        "../ranr-postcollect-audit-20261204/DATA_FORENSICS.json"
+      ],
+      "cause": "SP ignores queue balancing; fixed4ports and robot3localdevices have arrival rates exceeding observed completions. Robot recharge occupies28.73percent of measured device time; no interstation relocation.",
+      "impact": "Historical7day overload remains. Four1minute-measurement smokes are integration checks and cannot establish queue stability or superiority.",
+      "proposed_action": "Separate fair-budget/allocation/policy experiments after physical readiness; keep current resource counts and driver behavior in historical data.",
+      "legacy_source": "/home/tinnt/Vinuni/research/ranr-collect-repair-20261204/source-access",
+      "legacy_evidence_root": "/home/tinnt/Vinuni/research/ranr-collect-repair-20261204"
+    },
+    {
+      "id": "PATIENCE_CENSORING",
+      "priority": "P1",
+      "classification": "confirmed_model_contract_and_unverified_behavioral_realism",
+      "status": "REGISTERED_ASSUMPTION_PRESERVED_FIELD_VALIDITY_OPEN",
+      "locations": [
+        "source-access/models/ranr/Runtime.gaml:267",
+        "source-access/models/ranr/Evaluation.gaml:44",
+        "source-access/configs/gama/objective.json"
+      ],
+      "evidence": [
+        "../ranr-postcollect-audit-20261204/DATA_FORENSICS.json",
+        "FULL_FLEET_REPRODUCIBILITY.json"
+      ],
+      "cause": "abandon_after=-1 disables abandonment;360min is a soft deadline. Intent censoring does not imply every wait segment is unknown.",
+      "impact": "No abandonment at-1; soft360minute deadline. Keep134/188historically unresolved intents, including partial service. Separate first service, completion and cumulative wait estimands.",
+      "proposed_action": "Preserve unresolved states; predefine completion/first-service/cumulative-wait estimands separately. Validate driver patience externally before any revised protocol; no naive KM on cumulative wait.",
+      "legacy_source": "/home/tinnt/Vinuni/research/ranr-collect-repair-20261204/source-access",
+      "legacy_evidence_root": "/home/tinnt/Vinuni/research/ranr-collect-repair-20261204"
+    },
+    {
+      "id": "ETA_DISTANCE_MODEL",
+      "priority": "P1",
+      "classification": "confirmed_forecast_baseline_mismatch_with_native_dynamics",
+      "status": "NATIVE18CASE_COMPARISON_COMPLETE_MODEL_SELECTION_OPEN",
+      "locations": [
+        "source-access/models/ranr/Runtime.gaml:527",
+        "source-access/models/ChargingService.gaml:730",
+        "source-access/scripts/java/RanrKernel.java:57"
+      ],
+      "evidence": [
+        "ETA_COMPARISON.json",
+        "ETA_NATIVE_TRACE.json"
+      ],
+      "cause": "Base ETA=distance/(30km/h), while native dynamics start at rest with default amax0.3m/s2 and brake near endpoint. The separate lifecycle defect adds one boundary in the probes.",
+      "impact": "Distance/velocity/acceleration matter;18controlled routes compare freeflow, acceleration lower bound and rest-to-rest kinematics. Native IDM still slower. No clipping, ETA production change, calibration BUILD or field acceleration claim.",
+      "proposed_action": "Resolve endpoint defect first; retain raw factors. Study distance/initial-state conditional or additive ETA under independent episodes before any BUILD; no claim that all13seconds of excess are an implementation bug.",
+      "legacy_source": "/home/tinnt/Vinuni/research/ranr-collect-repair-20261204/source-access",
+      "legacy_evidence_root": "/home/tinnt/Vinuni/research/ranr-collect-repair-20261204"
+    },
+    {
+      "id": "RAW_SOURCE_IMPORT",
+      "priority": "P1",
+      "classification": "implemented_scoped_orchestration_gate",
+      "status": "HISTORICAL_IMPORT_REJECTED_ON_CHANGED_PHYSICS_AS_REQUIRED",
+      "locations": [
+        "source-access/src/ranr/gama/collect_import.py",
+        "source-access/src/ranr/gama/evidence.py:75"
+      ],
+      "evidence": [
+        "HISTORICAL_PRESERVATION.json",
+        "PYTEST_FINAL.xml"
+      ],
+      "cause": "Generic historical gate correctly forbids physical Runtime/Native deltas; fixed noninterference report alone was not a formal API gate.",
+      "impact": "Old6af88accertificates retained and rejected by actual APIs on59042a2. All90raw artifacts and60prior audit evidence files rehashed unchanged. No new canonical import certificate.",
+      "proposed_action": "Use per-mode certificates only for these hash-bound episodes; keep all downstream validators/three-seed checks.",
+      "legacy_source": "/home/tinnt/Vinuni/research/ranr-collect-repair-20261204/source-access",
+      "legacy_evidence_root": "/home/tinnt/Vinuni/research/ranr-collect-repair-20261204"
+    },
+    {
+      "id": "TELEMETRY_COMPUTE",
+      "priority": "P2",
+      "classification": "measured_storage_cost_and_partially_profiled_CPU_candidates",
+      "status": "PARTIAL_VERIFIED_OPTIMIZATION_REMAINING_INTERPRETER_AND_HISTORY_COST",
+      "locations": [
+        "source-access/scripts/java/VinfastInfrastructure.java:84",
+        "source-access/scripts/java/VinfastInfrastructure.java:140",
+        "source-access/scripts/java/VinfastInfrastructure.java:244",
+        "source-access/models/ChargingService.gaml:746"
+      ],
+      "evidence": [
+        "ROBOT_ALL_STATION_DIFFERENTIAL.json",
+        "ROBOT_BENCH_REPEATS.json",
+        "FULL_NATIVE_PROFILE_V4_SUMMARY.json",
+        "FINAL_METADATA_NATIVE_NONINTERFERENCE.json",
+        "archives/robot_events.csv.gz.receipt.json"
+      ],
+      "cause": "Robot snapshots repeatedly serialize lifetime job state; fullstate copy/sort/scans grow with history. movement_ms measures the EV wrapper, not all background-car work; three stack samples do not rank dominant cost.",
+      "impact": "Per-call job indexing, stable sort reuse, preallocation, allocation-free terminal status checks preserve bytes/events/RNG. Median microbench14.886->12.781s; no whole-GAMA speedup claim. Offline archive is exact; full state/history/schema retained.",
+      "proposed_action": "Exact-byte offline compression first; separately benchmark ephemeral job indexing, active views and Native allocation. Require bitwise event/physical outputs and explicit trace-schema version before any producer change.",
+      "legacy_source": "/home/tinnt/Vinuni/research/ranr-collect-repair-20261204/source-access",
+      "legacy_evidence_root": "/home/tinnt/Vinuni/research/ranr-collect-repair-20261204"
+    },
+    {
+      "id": "PLATFORM193",
+      "priority": "P2",
+      "classification": "verified_native_platform_compatibility_with_frontend_scope_limit",
+      "status": "PASS_FINAL_LINUX_NATIVE_PORTABLE_WINDOWS_GUI_UNEXECUTED",
+      "locations": [
+        "source-access/models/main.gaml",
+        "source-access/CAI_DAT_WINDOWS.cmd",
+        "source-access/HUONG_DAN_WINDOWS.txt"
+      ],
+      "evidence": [
+        "PORTABLE_V4_VERIFICATION.json",
+        "NATIVE_GUI_GUARD_V4.json",
+        "FULL_FLEET_REPRODUCIBILITY_V4.json"
+      ],
+      "cause": "Optional gate changesPython only; GAML/Java unchanged. Portable and private JAR archives differ in directory/license entries, all19class bytes match.",
+      "impact": "Final portable main/import closure compiles and packaged operator runs without Git metadata on1.9.3/Linux. Actual Windows interactive GUI remains untested.",
+      "proposed_action": "Keep existing Platform1.9.3 setup. Validate actual Windows interactive frontend separately if release claims need it; do not claim it from a Linux headless test.",
+      "legacy_source": "/home/tinnt/Vinuni/research/ranr-collect-repair-20261204/source-access",
+      "legacy_evidence_root": "/home/tinnt/Vinuni/research/ranr-collect-repair-20261204"
+    },
+    {
+      "id": "ROAD_CAR_ACCESS",
+      "priority": "P0_before_official_Collect",
+      "classification": "simulation_contract_distinct_from_legal_rights",
+      "status": "VERSIONED_CONSERVATIVE_SIMULATION_PROFILE_IMPLEMENTED",
+      "locations": [
+        "source-access/models/main.gaml:96",
+        "source-access/models/main.gaml:108",
+        "source-access/src/ranr/gama/collect_audit.py:24",
+        "source-access/src/ranr/gama/precollect.py:11",
+        "source-access/src/ranr/gama/session.py:59"
+      ],
+      "evidence": [
+        "MOTORCAR_NATIVE_GRAPH_VERIFICATION.json",
+        "DIRECTED_ACCESS_REVIEW_V4.json",
+        "NATIVE_GUI_GUARD_V4.json"
+      ],
+      "cause": "Historical graph ignored effective motorcar/motor_vehicle/vehicle/access=no. New manifest/GAML admission removes explicit prohibition under that precedence. Private/destination/unspecified rights cannot be resolved from current input.",
+      "impact": "Current Native graph has0explicitly denied arcs and388context-dependent arcs. Inclusion in diagnostic graph does not authorize public access; official Collect stays blocked.",
+      "proposed_action": "Resolve conditional rights/full metadata and implement contextual admission from verified inputs before canonical use. Do not infer legal entrances or rights from proximity.",
+      "legacy_source": "/home/tinnt/Vinuni/research/ranr-collect-repair-20261204/source-access",
+      "legacy_evidence_root": "/home/tinnt/Vinuni/research/ranr-collect-repair-20261204",
+      "current_evidence": [
+        "WAY_ACCESS_CLASSIFICATION.json",
+        "RAW_OSM_COVERAGE.json",
+        "v7_graph/RAW_ROUTE_COMPARISON.json"
+      ],
+      "remaining": "Node-only access fetch unavailable; ordinary-way defaults and authorized-gate assumptions declared. No universal field/legal certificate."
+    },
+    {
+      "id": "CAR_SPECIFIC_ONEWAY",
+      "priority": "P0_before_official_Collect",
+      "classification": "confirmed_implementation_gap",
+      "status": "REPAIRED_NATIVE_AND_INDEPENDENT_ORACLE_VERIFIED",
+      "locations": [
+        "source-access/models/main.gaml:104",
+        "source-access/scripts/build_road_orientation_manifest.py",
+        "source-access/src/ranr/gama/collect_audit.py:24"
+      ],
+      "evidence": [
+        "MOTORCAR_NATIVE_GRAPH_VERIFICATION.json",
+        "PYTEST_MOTORCAR.xml"
+      ],
+      "cause": "Historical generic oneway=no ignored motorcar=yes. New motorcar-specific override precedes generic direction.",
+      "impact": "Way752137461nowhasoneadmittedforwardarc; reverse car arc removed. Admitted original-SHP coverage72451directed segments verified.",
+      "proposed_action": "Retain old witness; do not relabel historical generic graph as car-correct.",
+      "legacy_source": "/home/tinnt/Vinuni/research/ranr-collect-repair-20261204/source-access",
+      "legacy_evidence_root": "/home/tinnt/Vinuni/research/ranr-collect-repair-20261204"
+    },
+    {
+      "id": "GIS_TAG_LOSS",
+      "priority": "P1_data_contract_before_access_resolution",
+      "classification": "confirmed_input_loss_with_unknown_missing_semantics",
+      "status": "CURRENT_COHERENT_OSM_METADATA_RESTORED_NEW_PHYSICS_VERSION",
+      "locations": [
+        "source-access/includes/line.dbf",
+        "source-access/configs/gama/road_orientation.json"
+      ],
+      "evidence": [
+        "GIS_ACCESS_FIELD_LIMITS_V2.json"
+      ],
+      "cause": "DBFtags limited to254bytes;27records fill the field,2contain invalid UTF8tails.",
+      "impact": "Absent tags cannot establish absence of restrictions; the4maxspeed:motorcar tags also are not a validated congestion/speed model.",
+      "proposed_action": "Acquire authoritative untruncated source tags with provenance before a complete access contract. Do not infer missing rights, speeds or connectors.",
+      "legacy_source": "/home/tinnt/Vinuni/research/ranr-collect-repair-20261204/source-access",
+      "legacy_evidence_root": "/home/tinnt/Vinuni/research/ranr-collect-repair-20261204",
+      "current_evidence": [
+        "OSM_current_network_receipt.json",
+        "OSM_barriers_receipt.json",
+        "RAW_OSM_COVERAGE.json"
+      ],
+      "remaining": "Current snapshot cannot reconstruct every old historical OSM geometry. Historical dataset/graph preserved separately."
+    },
+    {
+      "id": "PROFILING_TRANSPORT",
+      "priority": "P2_tooling",
+      "classification": "actual_runtime_tool_limitation_with_successful_alternative",
+      "status": "PUBLIC_JFR_CAPTURE_VERIFIED",
+      "locations": [
+        "profile_runtime.py",
+        "profile_prefix.py",
+        "profiling_agent/ProfileAgent.java"
+      ],
+      "evidence": [
+        "FULL_FLEET_JFR_START.json",
+        "PREFIX_PROFILER_COMMANDS.json",
+        "FULL_NATIVE_PROFILE_V4_SUMMARY.json",
+        "FINAL_METADATA_NATIVE_NONINTERFERENCE.json"
+      ],
+      "cause": "JDKattach did not respond in this execution environment; delayed startup recordings yielded no durable dump.",
+      "impact": "No attach-based JFR claim. A20second public JFR observer on a separate bounded prefix produced a real recording;30artifacts match the uninstrumented prefix. No class transformation or simulator hook.",
+      "proposed_action": "Retain successful observer and evidence; do not alter global GAMA or weaken security controls.",
+      "legacy_source": "/home/tinnt/Vinuni/research/ranr-collect-repair-20261204/source-access",
+      "legacy_evidence_root": "/home/tinnt/Vinuni/research/ranr-collect-repair-20261204"
+    },
+    {
+      "id": "VIA_WAY_CONTEXT_LOSS",
+      "priority": "P0",
+      "classification": "confirmed_implementation_defect",
+      "status": "REPAIRED_RAW_OSM_NATIVE_ORACLE_AND_FULL_FLEET_BOUNDED_PASS",
+      "cause": "Edge-prefix suffix matching erased relation context on reversal inside the same via way; 28 actual-map bypass witnesses,10 Native station routes repeated arcs.",
+      "locations": [
+        "source-way-state/scripts/java/RanrKernel.java:897",
+        "source-way-state/src/ranr/gama/persistent_turns.py:4",
+        "source-way-state/models/ranr/Runtime.gaml:529"
+      ],
+      "evidence": [
+        "VIA_LOOP_BYPASS_WITNESS.json",
+        "NATIVE_PATH_CYCLE_AUDIT.json",
+        "V6_SCIENTIFIC_ABORT_RECEIPT.json",
+        "v7_graph/RAW_ROUTE_COMPARISON.json",
+        "FleetExitV7.json"
+      ],
+      "impact": "Prohibited maneuvers affected physical routes and could bias SOC, arrivals, queue and Collect.",
+      "fix": "Retain active raw relation IDs while on via way, including reversals and stops; independently validate raw relation roles rather than the same compiled edge-prefix rules."
+    },
+    {
+      "id": "FLEET_CALLER_RAW_ROUTING",
+      "priority": "P0",
+      "classification": "confirmed_implementation_defect",
+      "status": "REPAIRED_PRODUCTION_NATIVE_WITNESS_AND_FULL_FLEET_BOUNDED_PASS",
+      "locations": [
+        "source-way-state/models/ranr/Fleet.gaml",
+        "source-way-state/models/Mobility.gaml"
+      ],
+      "cause": "Visitor entry/exit and OD eligibility retained generic compute_path/path_between; these ignored turn history.",
+      "evidence": [
+        "CALLER_BEFORE_AFTER.json",
+        "FleetExitV7.json"
+      ],
+      "fix": "All physical callers use constrained routing with observed state. Static future OD estimates use explicitly labeled empty-history lower bound."
+    },
+    {
+      "id": "OSM_RELATION_18255797",
+      "priority": "MODEL_ASSUMPTION",
+      "classification": "malformed_external_metadata",
+      "status": "INFERRED_NO_SAME_WAY_REVERSAL_FIELD_INTENT_UNVERIFIED",
+      "evidence": [
+        "OSM_current_network.json",
+        "v7_graph/RAW_ORACLE_REGISTRATION.json"
+      ],
+      "cause": "One member way, empty role, no from/to/via. Cannot treat as a verified maneuver.",
+      "fix": "Separate conservative simulation no-reversal assumption; no legal inference. Sensitivity to excluding this way remains to quantify."
+    },
+    {
+      "id": "NATIVE_BUILD_WORKTREE_ISOLATION",
+      "priority": "P0_engineering",
+      "classification": "confirmed_execution_identity_defect",
+      "status": "REPAIRED_ISOLATED_BUILD_AND_SOURCE_BOUND_REGISTRATION",
+      "locations": [
+        "source-way-state/src/ranr/gama/native_kernel.py"
+      ],
+      "evidence": [
+        "NEXT_PYTEST_SCOPE.log",
+        "V7_KERNEL_BUILD.log"
+      ],
+      "fix": "Per-worktree private build folders; old legacy build accepted only when source bound. Frozen experiment bundles not overwritten."
+    },
+    {
+      "id": "LIVE_TIMEOUT_METADATA_DEFAULT",
+      "priority": "P2_provenance",
+      "classification": "confirmed_metadata_difference_not_runtime_timeout",
+      "status": "FIXED_SUCCESSOR_LIVE_DEFAULT_UNIT_VERIFIED",
+      "locations": [
+        "source-way-state/src/ranr/gama/session.py:64",
+        "source-way-state/src/ranr/gama/headless.py:81"
+      ],
+      "cause": "Native GUI configuration reconstruction defaults timeout_seconds to21600 while registered headless config isNone; run_model itself has no wall timeout.",
+      "evidence": [
+        "TELEMETRY_FINAL_PYTEST.log"
+      ],
+      "fix": "Keep execution-layer timeout distinct from live model metadata; review in isolated successor without altering active source.",
+      "fix_commit": "811ec64"
+    },
+    {
+      "id": "WINDOWS_GUI_EXECUTION",
+      "priority": "platform_scope",
+      "classification": "unexecuted_environment",
+      "status": "WINDOWS_GUI_UNEXECUTED_LINUX_GAMA193_NATIVE_EXECUTED",
+      "evidence": [
+        "v7_graph/NATIVE_GRAPH_RESOURCES.json",
+        "WINDOWS_GIT_CHECKOUT_BYTES.json"
+      ],
+      "fix": "Retain main.gaml/portable bundle; do not promote Linux tests or LF-byte checks into Windows GUI PASS."
+    },
+    {
+      "id": "CONTEXT_PROJECTION_OMISSION",
+      "priority": "P0_before_canonical_Collect",
+      "classification": "confirmed_implementation_defect",
+      "status": "FIXED_ACTUAL_NATIVE_CALLER_AND_FULL_FLEET_BOUNDED_PASS",
+      "locations": [
+        "source-telemetry/models/ranr/Runtime.gaml:673",
+        "source-telemetry/src/ranr/gama/persistent_turns.py:44"
+      ],
+      "cause": "Request context had history and speed, but the separate CSV context projection omitted them.",
+      "impact": "Independent consumer cannot reconstruct constrained distances from source7 CSV. Source7 data are not accepted for canonical Collect.",
+      "fix": "Export typed5observer fields at map construction, with consumer rejection of scalar-to-list coercion.",
+      "evidence": [
+        "V7_LIVE_MEASUREMENT_AUDIT.log",
+        "CONTEXT_PROJECTION_BEFORE_AFTER.json",
+        "CONTEXT_TYPED_CONSUMER_NATIVE.json",
+        "TELEMETRY_SOURCE_NONINTERFERENCE.json"
+      ],
+      "fix_commit": "811ec64"
+    },
+    {
+      "id": "GAML_CONTEXT_MUTATION_COERCION",
+      "priority": "P1_rejected_intermediate_fix",
+      "classification": "confirmed_type_coercion_during_development",
+      "status": "INTERMEDIATE_FIX_REJECTED_REPLACEMENT_NATIVE_PASS",
+      "cause": "Assigning new keys after GAML map construction coerced string/scalar observer values into lists.",
+      "impact": "Malformed diagnostic types; no long Collect ran on this intermediate fix.",
+      "fix": "Construct fields in the original literal; enforce scalar speed/bool and string schema in consumer.",
+      "evidence": [
+        "ContextProjectionNew_HARNESS_V1.csv",
+        "CONTEXT_TYPED_CONSUMER_NATIVE.json",
+        "TELEMETRY_FINAL_PYTEST.log"
+      ]
+    },
+    {
+      "id": "SUBDAY_DAILY_VALIDATOR",
+      "priority": "P1_analyzer",
+      "classification": "confirmed_validator_defect",
+      "status": "FIXED_UNIT_VERIFIED_OFFLINE_RAW_RECOVERY_PASS",
+      "locations": [
+        "source-telemetry/src/ranr/gama/long_collection.py:42"
+      ],
+      "cause": "validate_days(0) required11distinct station names even when correct daily output is empty.",
+      "impact": "False analyzer rejection of a complete730minute Native run; no physical or data-generation defect shown.",
+      "fix": "Require exactly0daily rows at0completed day boundaries; preserve all positive-day completeness/duplicate checks and separate station inventory verification.",
+      "evidence": [
+        "v7_analysis/robot_peak_on_a_FAILURE.log",
+        "SUBDAY_ANALYZER_RECOVERY_REGISTRATION.json",
+        "v7_analysis_recovery/robot_peak_on_a.json",
+        "SUBDAY_VALIDATOR_PYTEST.log"
+      ],
+      "fix_commit": "2f961b8"
+    },
+    {
+      "id": "P1_VINFAST_FLEET_FIXTURE_CALLER",
+      "severity": "P1",
+      "priority": "P1_before_successor_freeze",
+      "classification": "legacy_test_caller_missing_unmanaged_flag",
+      "status": "OPEN_DEFERRED_TO_SUCCESSOR",
+      "locations": [
+        "scripts/verify_vinfast_infrastructure.py:46",
+        "models/tests/VinfastFleetNative.gaml:4"
+      ],
+      "cause": "VinfastFleetNative.gaml inherits experiment 'Run me' where ranr_managed_session defaults to true, causing verify_vinfast_infrastructure.py (which does not pass ranr_managed_session=false) to exit in 2ms before fleet initialization.",
+      "impact": "Zero impact on production main.gaml or active Collect (which uses managed sessions). Confirmed VINFAST_NATIVE_FLEET_PASS when ranr_managed_session=false is passed.",
+      "evidence": [
+        "/home/tinnt/Vinuni/research/ranr-context-access-20261205/orchestrator_v3/evidence/verify_vinfast_fixtures/results.json"
+      ]
+    },
+    {
+      "id": "P1_WINDOWS_SYNC_PARITY",
+      "severity": "P1",
+      "priority": "P1_before_successor_freeze",
+      "classification": "cross_machine_branch_divergence",
+      "status": "OPEN_DEFERRED_TO_SUCCESSOR",
+      "locations": [
+        "/home/tinnt/Gama_Workspace/Nha Trang CSs planning",
+        "origin/windows:9a5bfe7",
+        "origin/linux:58cad16"
+      ],
+      "cause": "Maintained GUI workspace (57b2592) and origin/windows (9a5bfe7) predate the 2026-12-05 motorcar/via-way/telemetry canonical repairs in source-canonical (a6b0d9e).",
+      "impact": "Zero impact on Linux canonical Collect. Must reconcile Windows convenience helpers (MO_GAMA_WINDOWS.cmd, posix provenance parity, sleep guard) on successor without diverging physics.",
+      "evidence": [
+        "/home/tinnt/Vinuni/research/ranr-context-access-20261205/orchestrator_v3/SOURCE_RECONCILIATION.json"
+      ]
+    },
+    {
+      "id": "P1_LEGACY_MC_OPS_TESTS",
+      "severity": "P1",
+      "priority": "P2_non_blocking_legacy",
+      "severity_override": "P2",
+      "classification": "historical_operations_fixture_drift",
+      "status": "OPEN_NON_BLOCKING_LEGACY",
+      "locations": [
+        "operations/mc_checkpoint_20261023/test_mc_runtime.py",
+        "operations/mc_chunks_20261023/test_chunk_runtime.py"
+      ],
+      "cause": "October 2026 MC sharding scripts expect historical RanrPredictionBenchmark template and missing raw_0.json fixture files.",
+      "impact": "Outside production Collect path; all 665 tests in tests/ pass.",
+      "evidence": [
+        "/home/tinnt/Vinuni/research/ranr-context-access-20261205/orchestrator_v3/TEST_COVERAGE_MATRIX.json"
+      ]
+    },
+    {
+      "id": "P0_BARRIER_TRAP_BUILDING_SNAPPING",
+      "priority": "P0_before_V11_Collect",
+      "classification": "confirmed_root_cause_bug_in_V9",
+      "status": "REPAIRED_AND_VERIFIED_IN_V11",
+      "locations": [
+        "source-v11-unified/scripts/java/RanrKernel.java",
+        "source-v11-unified/models/main.gaml"
+      ],
+      "evidence": [
+        "CS6_ROOT_CAUSE_ANALYSIS.md",
+        "MODEL_CONSISTENCY_REPORT.md",
+        "v11_validation/pilot"
+      ],
+      "cause": "V9 main.gaml snapped buildings to undirected connected_components_of(road_network) BEFORE ranr_kernel_route('configure') applied 168 closed OSM barrier nodes, turning them into permanent roach-motel traps (642+ EVs paralyzed, 65,889 route_unavailable, 8,613 no_feasible_station, -63% daily demand decay).",
+      "impact": "Eliminated 100% of artificial trap paralysis in V11 paired pilot (6,647/6,647 trips completed, 0 no_feasible_station) without modifying OSM/GIS or removing any barriers."
+    },
+    {
+      "id": "P0_ROBOT_QUEUE_PRESSURE_ASYMMETRY",
+      "priority": "P0_before_V11_Collect",
+      "classification": "unjustified_cross_mode_divergence_in_V9",
+      "status": "REPAIRED_AND_VERIFIED_IN_V11",
+      "locations": [
+        "source-v11-unified/scripts/java/VinfastInfrastructure.java",
+        "source-v11-unified/models/ChargingService.gaml"
+      ],
+      "evidence": [
+        "OBJECTIVE_VALIDATION_REPORT.md",
+        "MODEL_CONSISTENCY_MATRIX.json",
+        "tests/test_v11_model_unification.py"
+      ],
+      "cause": "V9 mobile_robot ranr_measure_pressure used nameplate capacity instead of frozen-state DES clearing rate, inverting objective J across modes.",
+      "impact": "Both modes now evaluate queue_pressure identically via frozen-state clearing rate matching configs/gama/objective.json."
+    },
+    {
+      "id": "P1_ROBOT_SNAPSHOT_LOAD_AND_JOB_BLOAT",
+      "priority": "P1_before_V11_Collect",
+      "classification": "unjustified_cross_mode_divergence_in_V9",
+      "status": "REPAIRED_AND_VERIFIED_IN_V11",
+      "locations": [
+        "source-v11-unified/scripts/java/VinfastInfrastructure.java",
+        "source-v11-unified/models/ChargingService.gaml"
+      ],
+      "evidence": [
+        "MODEL_CONSISTENCY_REPORT.md",
+        "v11_validation/pilot",
+        "tests/test_v11_model_unification.py"
+      ],
+      "cause": "V9 robot snapshots left busy=[] and release_lo/hi=0 while re-serializing all completed historical jobs (1,868 MB snapshots and +18 GB P2P traffic).",
+      "impact": "snapshot_state returns active-only jobs and per-robot release_minutes; 585/792 pilot snapshots have nonzero release_lo and snapshot size reduced ~30x while keeping live robot_ledger.json intact."
+    },
+    {
+      "id": "P1_DRAIN_ENERGY_HOLD_DEADLOCK",
+      "priority": "P1_before_V11_Collect",
+      "classification": "confirmed_lifecycle_edge_case",
+      "status": "REPAIRED_AND_VERIFIED_IN_V11",
+      "locations": [
+        "source-v11-unified/models/ranr/Fleet.gaml"
+      ],
+      "evidence": [
+        "DRIVER_BEHAVIOR_VALIDATION.md",
+        "tests/test_v11_model_unification.py"
+      ],
+      "cause": "Low-SOC energy hold without open charging intent could stall drain trips because new charging intents are suppressed during drain.",
+      "impact": "Scoped low-SOC hold without open intent to [0, warmup+measure) while keeping insufficient-energy and open-intent guards active during drain."
+    },
+    {
+      "id": "P0_WINDOWS_HEADLESS_LAUNCHER",
+      "priority": "P0_cross_platform",
+      "classification": "confirmed_cross_platform_defect",
+      "status": "REPAIRED_UNIT_VERIFIED_WINDOWS_GUI_NOT_EXECUTED",
+      "locations": [
+        "source-v11-unified/src/ranr/gama/launcher.py"
+      ],
+      "evidence": [
+        "CROSS_PLATFORM_REPORT.md",
+        "tests/test_v11_model_unification.py"
+      ],
+      "cause": "Hardcoded POSIX file:// URIs and extensionless java/javac binaries in headless Equinox launcher.",
+      "impact": "Added _jdk_tool() and _file_uri_prefix() for Windows/Linux parity; Windows interactive GUI remains NOT_EXECUTED on Linux host."
+    },
+    {
+      "id": "P0_7DAY_VS_60H_BINDING_MISMATCH",
+      "priority": "P0_before_V11_Collect",
+      "classification": "confirmed_schema_binding_gap",
+      "status": "REPAIRED_AND_VERIFIED_IN_V11",
+      "locations": [
+        "source-v11-unified/src/ranr/gama/headless.py",
+        "source-v11-unified/src/ranr/gama/matched_binding.py"
+      ],
+      "evidence": [
+        "PHYSICAL_CLOCK_VALIDATION.md",
+        "tests/test_v11_model_unification.py"
+      ],
+      "cause": "Matched calibration binding only accepted 60h (360,3600,360) and rejected canonical 7-day (360,10080,360).",
+      "impact": "Both (360,3600,360) and (360,10080,360) accepted cleanly with regression test."
+    }
+  ],
+  "source": "/home/tinnt/Vinuni/research/ranr-context-access-20261205/source-canonical",
+  "v3_severity_summary": {
+    "open_P0_affecting_active_canonical": 0,
+    "open_SUSPECTED_P0": 0,
+    "open_P1_for_successor": 2,
+    "open_P2_backlog": 3
+  },
+  "v10_audit_issues": [
+    {
+      "id": "P1_VINFAST_FLEET_FIXTURE_CALLER",
+      "severity": "P1",
+      "status": "FIXED_AND_VERIFIED_ON_DEV_A22574E",
+      "affects_active_collect": false,
+      "files": [
+        "scripts/verify_vinfast_infrastructure.py:46"
+      ],
+      "evidence": "/home/tinnt/Vinuni/research/ranr-context-access-20261205/orchestrator_v3/v10/evidence/verify_vinfast_fixtures_v10/receipt.json"
+    },
+    {
+      "id": "P0_WINDOWS_PRECOLLECT_POSIX_PATH",
+      "severity": "P0_WINDOWS_ONLY",
+      "status": "FIXED_AND_VERIFIED_ON_DEV_A22574E",
+      "affects_active_collect": false,
+      "files": [
+        "src/ranr/gama/precollect.py:34,49",
+        "src/ranr/paths.py:28,36"
+      ],
+      "evidence": "pytest 99/99 PASS on source-dev-v10"
+    },
+    {
+      "id": "P0_CALIBRATION_POINTER_PATH_MISMATCH",
+      "severity": "P0_PRE_BUILD",
+      "status": "FIXED_LONG_COLLECTION_ON_DEV_A22574E",
+      "affects_active_collect": false,
+      "files": [
+        "src/ranr/gama/long_collection.py:247",
+        "src/ranr/cli.py:121"
+      ]
+    },
+    {
+      "id": "P0_7DAY_VS_60H_BINDING_MISMATCH",
+      "severity": "P0_PRE_BUILD",
+      "status": "OPEN_FOR_POST_COLLECT_SUCCESSOR",
+      "affects_active_collect": false,
+      "files": [
+        "src/ranr/gama/research_accuracy.py:13-16,69",
+        "src/ranr/gama/matched_binding.py:83-84",
+        "src/ranr/gama/long_collection.py:24,93-95"
+      ]
+    },
+    {
+      "id": "P0_WINDOWS_HEADLESS_LAUNCHER",
+      "severity": "P0_WINDOWS_CLI_ONLY",
+      "status": "OPEN_USE_GUI_BRIDGE_ON_WINDOWS",
+      "affects_active_collect": false,
+      "files": [
+        "src/ranr/gama/launcher.py:24,39-46",
+        "src/ranr/gama/headless.py:413,441",
+        "src/ranr/gama/validation.py:46"
+      ]
+    },
+    {
+      "id": "P1_PIPELINE_TURN_CONTEXT_GUARD",
+      "severity": "P1_PRE_BUILD",
+      "status": "FIXED_AND_VERIFIED_ON_DEV_A22574E",
+      "affects_active_collect": false,
+      "files": [
+        "src/ranr/gama/pipeline.py:160"
+      ]
+    },
+    {
+      "id": "P1_ROBOT_QUEUE_PRESSURE_ASYMMETRY",
+      "severity": "P1_POST_COLLECT_TRAINING",
+      "status": "OPEN_DOCUMENTED_IN_REPORTS",
+      "affects_active_collect": false,
+      "files": [
+        "models/ChargingService.gaml:426-431"
+      ]
+    },
+    {
+      "id": "P1_ROBOT_SNAPSHOT_LOAD_ZERO_WHEN_UNQUEUED",
+      "severity": "P1_POST_COLLECT_TRAINING",
+      "status": "OPEN_FOR_POST_COLLECT_SUCCESSOR",
+      "affects_active_collect": false,
+      "files": [
+        "models/ChargingService.gaml:360-377",
+        "models/ranr/Math.gaml:325-331"
+      ]
+    },
+    {
+      "id": "P1_ROBOT_UNBOUNDED_JOB_HISTORY",
+      "severity": "P1_POST_COLLECT_TRAINING",
+      "status": "OPEN_FOR_POST_COLLECT_SUCCESSOR",
+      "affects_active_collect": false,
+      "files": [
+        "scripts/java/VinfastInfrastructure.java:109-124,248-255",
+        "models/ChargingService.gaml:376"
+      ]
+    },
+    {
+      "id": "P1_DRAIN_ENERGY_HOLD_DEADLOCK",
+      "severity": "P1_MODELING",
+      "status": "OPEN_FOR_POST_COLLECT_SUCCESSOR",
+      "affects_active_collect": false,
+      "files": [
+        "models/ranr/Fleet.gaml:356-363,459,576"
+      ]
+    },
+    {
+      "id": "P1_SHORTEST_PATH_MISSING_FROM_HELDOUT_METHODS",
+      "severity": "P1_EVALUATION",
+      "status": "OPEN_FOR_POST_COLLECT_SUCCESSOR",
+      "affects_active_collect": false,
+      "files": [
+        "src/ranr/gama/headless.py:25",
+        "src/ranr/gama/evaluation.py:13-23"
+      ]
+    },
+    {
+      "id": "P1_RESPONSE_PRIOR_SHORTEST_PATH_SHIFT",
+      "severity": "P1_CALIBRATION",
+      "status": "OPEN_EVALUATE_BEFORE_TRAINING",
+      "affects_active_collect": false,
+      "files": [
+        "src/ranr/gama/pipeline.py:235-244",
+        "models/ranr/Math.gaml:350-365"
+      ]
+    }
+  ],
+  "active_collect_P0_count": 0,
+  "previous_canonical_commit": "a6b0d9ef71b969bc355b6586397c6ad5bf72194d"
+}

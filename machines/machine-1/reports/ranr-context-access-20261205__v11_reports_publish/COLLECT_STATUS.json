@@ -1,0 +1,125 @@
+{
+  "schema": "ranr-collect-status-v11",
+  "campaign": "canonical_collect_v11",
+  "phase": "RUNNING",
+  "updated_at": "2026-12-08T22:52:04+07:00",
+  "heartbeat_epoch": 1796745124.8430939,
+  "supervisor_pid": 470686,
+  "supervisor_started_at": "2026-12-08T22:51:14+07:00",
+  "canonical_source_path": "/home/tinnt/Vinuni/research/ranr-context-access-20261205/CANONICAL_SOURCE.json",
+  "canonical_source_sha256": "f22a083c5554479c9a9353119e0eaee44553ead5fb88e912613de323d8ad9f4e",
+  "source_worktree": "/home/tinnt/Vinuni/research/ranr-context-access-20261205/source-v11-unified",
+  "git_branch": "research/canonical-unified-v11-20261208",
+  "git_tag": "canonical-unified-v11-20261208",
+  "git_commit": "9b3792f16b7e4b76f20e1676496e0620d7bf0b57",
+  "environment_version": "vinfast-selectable-infrastructure-8-unified-core",
+  "source_provenance_sha256": "a7812b3669fe6c74073cf42e4f1ebda45d88092a8b83940271c456f7283c20dd",
+  "previous_v9_preserved": {
+    "root": "/home/tinnt/Vinuni/research/ranr-context-access-20261205/canonical_collect_v9",
+    "verified_sealed_count": 6,
+    "status": "ARCHIVED_HISTORICAL_UNTOUCHED"
+  },
+  "counts": {
+    "total": 2,
+    "verified_sealed": 0,
+    "running": 2,
+    "pending": 0,
+    "failed": 0
+  },
+  "resources": {
+    "memory_available_gib": 17.834,
+    "disk_free_gib": 584.035,
+    "max_concurrent_workers": 2,
+    "heap_mib": 6144,
+    "gc": "serial"
+  },
+  "paired_exogenous_parity": {},
+  "episodes": [
+    {
+      "run_id": "run_01_fixed_station_seed800001",
+      "run_number": 1,
+      "charging_system_mode": "fixed_station",
+      "seed": 800001,
+      "config_path": "/home/tinnt/Vinuni/research/ranr-context-access-20261205/canonical_collect_v11/configs/run_01_fixed_station_seed800001.json",
+      "config_sha256": "2f27fe97c23de551f1fa7c94850f039311b80f745afa67379a7c55c578f7594b",
+      "output_root": "/home/tinnt/Vinuni/research/ranr-context-access-20261205/canonical_collect_v11/runs/run_01_fixed_station_seed800001",
+      "status": "RUNNING",
+      "attempt": 1,
+      "resource_retries_used": 0,
+      "sealed_receipt": null,
+      "worker_pid": 470691,
+      "jvm_pids": [
+        {
+          "pid": 470966,
+          "comm": "java",
+          "rss_bytes": 1312030720
+        }
+      ],
+      "native_progress": {
+        "schema": 1,
+        "phase": "initializing",
+        "cycle": 0,
+        "simulated_minutes": 0.0,
+        "step_seconds": 60.0,
+        "coupled_physics": true,
+        "physical_substep_seconds": 1.0,
+        "decision_clock": "world_tick",
+        "p2p_clock": "world_tick_epoch",
+        "event_clock": "physical_boundary",
+        "request_id": "",
+        "completed_requests": 0,
+        "queue_calls": 0,
+        "scenario_generations": 0
+      },
+      "started_at": "2026-12-08T22:51:14+07:00",
+      "finished_at": null,
+      "log_path": "/home/tinnt/Vinuni/research/ranr-context-access-20261205/canonical_collect_v11/runs/run_01_fixed_station_seed800001/attempt_1/worker.log",
+      "failure_reason": null
+    },
+    {
+      "run_id": "run_02_mobile_robot_seed800001",
+      "run_number": 2,
+      "charging_system_mode": "mobile_robot",
+      "seed": 800001,
+      "config_path": "/home/tinnt/Vinuni/research/ranr-context-access-20261205/canonical_collect_v11/configs/run_02_mobile_robot_seed800001.json",
+      "config_sha256": "357f7d439beed82903531a127237f0f3203df6c76f6b06ffaa7750ed3fba1d72",
+      "output_root": "/home/tinnt/Vinuni/research/ranr-context-access-20261205/canonical_collect_v11/runs/run_02_mobile_robot_seed800001",
+      "status": "RUNNING",
+      "attempt": 1,
+      "resource_retries_used": 0,
+      "sealed_receipt": null,
+      "worker_pid": 470693,
+      "jvm_pids": [
+        {
+          "pid": 471001,
+          "comm": "java",
+          "rss_bytes": 1390698496
+        }
+      ],
+      "native_progress": {
+        "schema": 1,
+        "phase": "initializing",
+        "cycle": 0,
+        "simulated_minutes": 0.0,
+        "step_seconds": 60.0,
+        "coupled_physics": true,
+        "physical_substep_seconds": 1.0,
+        "decision_clock": "world_tick",
+        "p2p_clock": "world_tick_epoch",
+        "event_clock": "physical_boundary",
+        "request_id": "",
+        "completed_requests": 0,
+        "queue_calls": 0,
+        "scenario_generations": 0
+      },
+      "started_at": "2026-12-08T22:51:14+07:00",
+      "finished_at": null,
+      "log_path": "/home/tinnt/Vinuni/research/ranr-context-access-20261205/canonical_collect_v11/runs/run_02_mobile_robot_seed800001/attempt_1/worker.log",
+      "failure_reason": null
+    }
+  ],
+  "note": "Active V11 workers: 2/2",
+  "BUILD_calibration": false,
+  "training": false,
+  "heldout": false
+}

@@ -1,0 +1,105 @@
+{
+  "identity": "mobile-robot-service-v1",
+  "provenance": {
+    "specified": "User experimental design 2026-12-01; service/recharge powers correspond to ThreeFloor 100 units/90 min and 100 units/50 min, now explicitly in kWh/kW by user specification",
+    "assumptions": "Initial/reserve/target SOC, efficiencies, movement consumption, connection durations and synthetic layouts are configurable experimental assumptions, not surveyed/commercial specifications",
+    "layout": "Synthetic Manhattan paths on an unobstructed local grid, no collision model; metres, not surveyed GIS",
+    "grid": "Default finite grid limit equals installed dock power; explicit experimental capacity, not a utility survey"
+  },
+  "defaults": {
+    "initial_soc": 1.0,
+    "reserve_soc": 0.1,
+    "recharge_target_soc": 1.0,
+    "movement_kwh_per_m": 0.0001,
+    "transfer_efficiency": 0.9,
+    "dock_efficiency": 0.9,
+    "connect_seconds": 30.0,
+    "disconnect_seconds": 30.0,
+    "layout_columns": 12,
+    "bay_spacing_m": 3.0,
+    "dock_spacing_m": 2.0,
+    "bay_origin_x_m": 10.0,
+    "bay_origin_y_m": 10.0
+  },
+  "profiles": {
+    "I": {
+      "robots": 3,
+      "parking": 40,
+      "docks": 3,
+      "capacity_kwh": 200.0,
+      "ev_power_kw": 66.67,
+      "dock_power_kw": 120.0,
+      "speed_mps": 0.5
+    },
+    "II": {
+      "robots": 8,
+      "parking": 118,
+      "docks": 6,
+      "capacity_kwh": 200.0,
+      "ev_power_kw": 66.67,
+      "dock_power_kw": 120.0,
+      "speed_mps": 0.5
+    },
+    "III": {
+      "robots": 18,
+      "parking": 354,
+      "docks": 15,
+      "capacity_kwh": 200.0,
+      "ev_power_kw": 66.67,
+      "dock_power_kw": 120.0,
+      "speed_mps": 0.5
+    }
+  },
+  "stations": {
+    "cs_1": {
+      "profile": "I",
+      "grid_limit_kw": 360.0
+    },
+    "cs_2": {
+      "profile": "I",
+      "grid_limit_kw": 360.0
+    },
+    "cs_6": {
+      "profile": "I",
+      "grid_limit_kw": 360.0
+    },
+    "cs_3": {
+      "profile": "II",
+      "grid_limit_kw": 720.0
+    },
+    "cs_4": {
+      "profile": "II",
+      "grid_limit_kw": 720.0
+    },
+    "cs_7": {
+      "profile": "II",
+      "grid_limit_kw": 720.0
+    },
+    "cs_9": {
+      "profile": "II",
+      "grid_limit_kw": 720.0
+    },
+    "cs_5": {
+      "profile": "III",
+      "grid_limit_kw": 1800.0
+    },
+    "cs_8": {
+      "profile": "III",
+      "grid_limit_kw": 1800.0
+    },
+    "cs_11": {
+      "profile": "III",
+      "grid_limit_kw": 1800.0
+    },
+    "cs_10": {
+      "profile": "III",
+      "grid_limit_kw": 1800.0
+    }
+  },
+  "expected_totals": {
+    "stations": 11,
+    "robots": 113,
+    "docks": 93,
+    "parking": 2008
+  }
+}

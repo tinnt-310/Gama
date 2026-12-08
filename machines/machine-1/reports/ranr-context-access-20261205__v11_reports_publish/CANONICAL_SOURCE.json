@@ -1,0 +1,54 @@
+{
+  "schema": "ranr-canonical-source-v11",
+  "frozen_at": "2026-12-08T22:22:37+07:00",
+  "status": "FROZEN_VERIFIED_FOR_V11_SEVEN_DAY_COLLECT",
+  "worktree": "/home/tinnt/Vinuni/research/ranr-context-access-20261205/source-v11-unified",
+  "git_branch": "research/canonical-unified-v11-20261208",
+  "git_dev_branch": "dev/v11-unified-canonical-20261208",
+  "git_tag": "canonical-unified-v11-20261208",
+  "git_commit": "9b3792f16b7e4b76f20e1676496e0620d7bf0b57",
+  "base_commit": "a22574e012f9cb58e99472796b1289eb48bb817a",
+  "previous_canonical_commit": "a6b0d9ef71b969bc355b6586397c6ad5bf72194d",
+  "previous_canonical_worktree": "/home/tinnt/Vinuni/research/ranr-context-access-20261205/source-canonical",
+  "previous_canonical_preserved_untouched": true,
+  "environment_version": "vinfast-selectable-infrastructure-8-unified-core",
+  "source_provenance_sha256": "a7812b3669fe6c74073cf42e4f1ebda45d88092a8b83940271c456f7283c20dd",
+  "native_kernel": {
+    "isolated_jar_path": "/home/tinnt/Vinuni/research/ranr-context-access-20261205/kernel-source-v11-unified/ranrkernel.jar",
+    "portable_jar_path": "/home/tinnt/Vinuni/research/ranr-context-access-20261205/source-v11-unified/extensions/ranrkernel/evstation.ranrkernel_1.0.0.jar",
+    "sha256": "3d3975be2c3cfc9a9898153e7d4d151a16bf4bf17266d233d57e768b9b684467",
+    "byte_identical": true
+  },
+  "station_access_review": {
+    "path": "/home/tinnt/Vinuni/research/ranr-context-access-20261205/source-v11-unified/configs/gama/station_access_review.json",
+    "sha256": "b033587449d2dbfa750967afd69a5a7e635cd925ee8cd98b7cda5f632c551b0e",
+    "status": "CANONICAL_SIMULATION_READY_20261208",
+    "ready_for_official_collect": true,
+    "scientific_files_bound": 308
+  },
+  "key_v11_repairs": [
+    "P0_BARRIER_TRAP_BUILDING_SNAPPING: MotorcarRouting.Engine.accessibleVertices() (Kosaraju turn-aware arc SCC + incoming-arc verification; 21,688/22,929 trap-free nodes; main.gaml routes configured before building snap; 11/11 stations asserted inside accessible core).",
+    "P0_ROBOT_QUEUE_PRESSURE_ASYMMETRY: VinfastInfrastructure.java shadow returns cleared & duration; ChargingService.gaml mobile_robot ranr_measure_pressure uses frozen-state DES clearing rate matching objective.json.",
+    "P1_ROBOT_SNAPSHOT_LOAD_AND_JOB_BLOAT: VinfastInfrastructure.java snapshot_state returns active-only jobs & per-robot release_minutes; ChargingService.gaml populates busy/release_lo/release_hi & compact robot_state while keeping live robot_ledger.json intact for energy conservation.",
+    "P1_DRAIN_ENERGY_HOLD_DEADLOCK: Fleet.gaml restricts low-SOC energy hold to [0, warmup+measure) while preserving insufficient & open_intent guards during drain.",
+    "P0_WINDOWS_HEADLESS_LAUNCHER: src/ranr/gama/launcher.py adds _jdk_tool() & _file_uri_prefix() for Windows/Linux Equinox URI & .exe parity.",
+    "P0_7DAY_VS_60H_BINDING_MISMATCH: src/ranr/gama/headless.py & matched_binding.py accept canonical 7-day (360,10080,360) alongside (360,3600,360).",
+    "V10_INHERITED_FIXES: P1_VINFAST_FLEET_FIXTURE_CALLER, P0_WINDOWS_PRECOLLECT_POSIX_PATH, P0_CALIBRATION_POINTER_PATH_MISMATCH_LONG_COLLECTION, P1_PIPELINE_TURN_CONTEXT_GUARD."
+  ],
+  "verification_gates": {
+    "pytest_full_suite": "678 passed, 0 failed",
+    "gaml_check_main": "COMPILE_PASS",
+    "native_vinfast_fixtures": "7/7 PASS",
+    "paired_bounded_pilot_1080min": "PASS (6/6 exogenous SHA256 match, 0 mobility_unserved / 6,647 planned, 0 no_feasible_station, 0 stranded, 11/11 active stations, robot energy max residual 5.655e-10 kWh)",
+    "legal_field_status": "UNVERIFIED_SEPARATE_FROM_SIMULATION_READINESS",
+    "windows_gui_status": "NOT_EXECUTED"
+  },
+  "scope_boundaries": {
+    "BUILD_calibration": false,
+    "official_training": false,
+    "hyperparameter_optimization": false,
+    "heldout_evaluation": false,
+    "gis_or_osm_modified": false,
+    "synthetic_road_connectors_added": false
+  }
+}

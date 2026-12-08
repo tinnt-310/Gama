@@ -1,0 +1,119 @@
+{
+  "check": "both_modes_physical_energy",
+  "status": "PASS",
+  "verified_at": "2026-12-08T21:44:59+07:00",
+  "base_commit": "a22574e012f9cb58e99472796b1289eb48bb817a",
+  "summary": {
+    "environment_version": "vinfast-selectable-infrastructure-8-unified-core",
+    "bounded_review_status": "PASS_V11_UNIFIED_PILOT_AND_7_OF_7_NATIVE_FIXTURES",
+    "native_fixtures_passed": "7/7",
+    "pilot_window": {
+      "warmup_minutes": 360,
+      "measure_minutes": 360,
+      "drain_minutes": 360,
+      "seed": 800001
+    },
+    "runs": [
+      {
+        "mode": "fixed_station",
+        "measurement_intents": 318,
+        "completed": 318,
+        "unresolved": 0,
+        "stranded": 0,
+        "no_feasible_station": 0,
+        "mobility_planned_count": 6647,
+        "mobility_completed_count": 6647,
+        "mobility_unserved_count": 0,
+        "wait_mean_min": 11.13061725,
+        "wait_p95_min": 80.80118404,
+        "objective_J": 0.23840721,
+        "fitness_vector": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.23840721
+        ],
+        "active_stations": 11,
+        "station_demand_count": [
+          29,
+          27,
+          2,
+          21,
+          71,
+          10,
+          30,
+          28,
+          16,
+          44,
+          40
+        ],
+        "snapshots_csv_bytes": 743426
+      },
+      {
+        "mode": "mobile_robot",
+        "measurement_intents": 317,
+        "completed": 317,
+        "unresolved": 0,
+        "stranded": 0,
+        "no_feasible_station": 0,
+        "mobility_planned_count": 6647,
+        "mobility_completed_count": 6647,
+        "mobility_unserved_count": 0,
+        "wait_mean_min": 16.04520128,
+        "wait_p95_min": 81.72060871,
+        "objective_J": 0.22985646,
+        "fitness_vector": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.22985646
+        ],
+        "active_stations": 11,
+        "station_demand_count": [
+          23,
+          27,
+          3,
+          22,
+          69,
+          11,
+          30,
+          31,
+          17,
+          44,
+          40
+        ],
+        "snapshots_csv_bytes": 5613042,
+        "robot_energy_conservation_max_residual_kwh": 5.655e-10
+      }
+    ]
+  },
+  "evidence_refs": [
+    {
+      "path": "/home/tinnt/Vinuni/research/ranr-context-access-20261205/v11_validation/pilot/pilot_fixed_station_seed800001/native/collection/fixed_station/collection_1.79673921393E12_800001/metrics.json",
+      "sha256": "7c6f69ea3250bde257cc10e6fe362545ac9347d823814b76da7dc83b10be3a5d",
+      "bytes": 5392
+    },
+    {
+      "path": "/home/tinnt/Vinuni/research/ranr-context-access-20261205/v11_validation/pilot/pilot_mobile_robot_seed800001/native/collection/mobile_robot/collection_1.796739239499E12_800001/metrics.json",
+      "sha256": "e2a17057ae68a0de24e4318b6c4a9068550eaffac9ac1b8ffdf88fde3bf3a09f",
+      "bytes": 5442
+    },
+    {
+      "path": "/home/tinnt/Vinuni/research/ranr-context-access-20261205/ENERGY_CONSERVATION_REPORT.md",
+      "sha256": "ac785517894a922caaec521068631ad91cb755a087806c0e76d1fa8eb6156c0a",
+      "bytes": 2703
+    },
+    {
+      "path": "/home/tinnt/Vinuni/research/ranr-context-access-20261205/OBJECTIVE_VALIDATION_REPORT.md",
+      "sha256": "25abe2ce5639940fff166868e406f5eee1f9dc7def3c7bd57869676c0e15beda",
+      "bytes": 2034
+    },
+    {
+      "path": "/home/tinnt/Vinuni/research/ranr-context-access-20261205/MODEL_CONSISTENCY_MATRIX.json",
+      "sha256": "e5c0b65d194a1dfe8ba730387422079c748da0984ade1b82cf1249be967034e9",
+      "bytes": 7071
+    }
+  ]
+}

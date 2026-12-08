@@ -1,0 +1,52 @@
+{
+  "check": "native_turn_history",
+  "status": "PASS",
+  "verified_at": "2026-12-06T20:50:35+07:00",
+  "base_commit": "2f961b8422a5eaea9e59ce02751b4443815dcd88",
+  "summary": {
+    "relations_checked": 43,
+    "native_traces": 311,
+    "native_rejections": 77,
+    "fleet_exit_witness": {
+      "pending_after_physical_via_stop": [
+        "1"
+      ],
+      "wrong_exit_after_via": -1.0,
+      "right_exit_after_via": 10.0,
+      "installed_bad_exit": false,
+      "free": 14.14213562,
+      "from_a_restricted": -1.0,
+      "after_physical_stop": -1.0,
+      "physical_seconds": 26.0,
+      "arrival": {
+        "gaml_type": "point",
+        "x": 20.0,
+        "y": 0.0,
+        "z": 0.0
+      }
+    },
+    "production_caller_audit": "All physical callers in main.gaml, Mobility.gaml, ChargingService.gaml, Fleet.gaml, and Runtime.gaml route through ranr_kernel_route when ranr_motorcar_routing=true."
+  },
+  "evidence_refs": [
+    {
+      "path": "/home/tinnt/Vinuni/research/ranr-context-access-20261205/v7_graph/RAW_ROUTE_COMPARISON.json",
+      "sha256": "2640a74fcbbb4533c26f795fd6ad0f7fda36eb408301f05ea1330855bf36be09",
+      "bytes": 14890
+    },
+    {
+      "path": "/home/tinnt/Vinuni/research/ranr-context-access-20261205/FleetExitV7.json",
+      "sha256": "fe1dd4b41dca4b36a809cf7893a2f514271341f27d4ce1ca8843f2040578e3af",
+      "bytes": 348
+    },
+    {
+      "path": "/home/tinnt/Vinuni/research/ranr-context-access-20261205/CALLER_BEFORE_AFTER.json",
+      "sha256": "aef469022ad5bcb279bc13b977a167a2614056b5545fa80b9077aa9849c7c7f7",
+      "bytes": 1338
+    },
+    {
+      "path": "/home/tinnt/Vinuni/research/ranr-context-access-20261205/VIA_LOOP_BYPASS_WITNESS.json",
+      "sha256": "12f9716f3078528c785cc6c3c58b0efde32a45bec3556e90334981a2e878826d",
+      "bytes": 13958
+    }
+  ]
+}
