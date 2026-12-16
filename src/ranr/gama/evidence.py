@@ -72,7 +72,10 @@ def validate_collection(folder, compatibility=None):
         if compatibility is None:
             raise ValueError(f"Historical calibration needs verified compatibility: {folder}")
         proof = read_evidence(compatibility)
-        if proof.get('kind') in {'physics_calibration_import','optimizer_recovery_calibration_import','bounded_mc_recovery_calibration_import', 'native_scheduler_acceleration_calibration_import','compiled_native_execution_calibration_import','canonical_energy_contract_calibration_import','scoped_native_driving_calibration_import','scoped_coupled_clock_prior_import'}:
+        if proof.get('kind') == 'scoped_verified_collect_import_v1':
+            from .collect_import import verify_certificate
+            verify_certificate(compatibility, folder=folder)
+        elif proof.get('kind') in {'physics_calibration_import','optimizer_recovery_calibration_import','bounded_mc_recovery_calibration_import', 'native_scheduler_acceleration_calibration_import','compiled_native_execution_calibration_import','canonical_energy_contract_calibration_import','scoped_native_driving_calibration_import','scoped_coupled_clock_prior_import'}:
             from .calibration_import import verify_calibration_import
             verified = verify_calibration_import(compatibility)
             if verified['runs'].get(str(folder)) != digest(folder / 'manifest.json'):

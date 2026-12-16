@@ -1,4 +1,5 @@
 outputs/
+.venv
 .venv/
 __pycache__/
 .pytest_cache/
@@ -11,3 +12,6 @@ dist/
 
 # Local GAMA GUI workspace, OSGi cache and logs
 .gama_gui/
+
+# Local research data (provenance in ai.md); never committed
+/results/raw/

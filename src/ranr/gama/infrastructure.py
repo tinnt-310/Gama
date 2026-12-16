@@ -58,13 +58,59 @@ def validate_fleet_traits(traits, private_count, taxi_count):
             raise ValueError('VinFast category/model allocation differs')
 
 
+TELEMETRY_TOTALS = ('movement_kwh', 'movement_m', 'ev_kwh', 'transfer_loss_kwh',
+                    'grid_kwh', 'dock_loss_kwh', 'travel_seconds', 'service_seconds',
+                    'recharge_seconds', 'dock_wait_seconds', 'other_seconds')
+
+
+def _canonical_robot_telemetry(state):
+    """Decode producer binary64 values without loosening physical tolerances.
+
+    GAMA's JSON numeric display rounds to eight decimal places. Hex companions
+    preserve the original doubles; every displayed value must still match its
+    companion within that serialization bound. Legacy ledgers keep their original
+    strict checks and cannot acquire this encoding through a validator override.
+    """
+    encoding = state.get('telemetry_encoding')
+    if encoding is None:
+        return state
+    if encoding != 'binary64-hex-v1':
+        raise ValueError('Unsupported exact robot telemetry encoding')
+
+    def decode(row, fields):
+        exact = row.get('telemetry_binary64')
+        if not isinstance(exact, dict) or set(exact) != set(fields):
+            raise ValueError('Incomplete exact robot telemetry')
+        result = dict(row)
+        for key in fields:
+            text = exact[key]
+            if not isinstance(text, str) or not text.lstrip('-').startswith('0x'):
+                raise ValueError('Invalid robot telemetry hexadecimal value')
+            try:
+                value = float.fromhex(text)
+            except (ValueError, OverflowError) as error:
+                raise ValueError('Invalid robot telemetry hexadecimal value') from error
+            displayed = row.get(key, 0.)
+            if (type(displayed) not in (int, float) or not math.isfinite(displayed)
+                    or not math.isfinite(value)
+                    or abs(displayed-value) > 5e-9 + max(math.ulp(value), math.ulp(float(displayed)))):
+                raise ValueError('Displayed robot telemetry differs from exact producer value: '+key)
+            result[key] = value
+        return result
+
+    result = decode(state, TELEMETRY_TOTALS)
+    result['robots'] = [decode(row, (*TELEMETRY_TOTALS, 'energy')) for row in state['robots']]
+    return result
+
+
 def validate_robot_state(state, *, tol=1e-7):
+    state = _canonical_robot_telemetry(state)
     c = state['config']; robots = state['robots']; jobs = state['jobs']
     stored = sum(r['energy'] for r in robots)
     losses = state['movement_kwh']+state['transfer_loss_kwh']+state['dock_loss_kwh']
-    residual = state['initial_kwh']+state['grid_kwh']-stored-state['ev_kwh']-losses
-    if not math.isfinite(residual) or abs(residual) > tol:
-        raise ValueError(f'Robot energy conservation residual: {residual}')
+    station_residual = state['initial_kwh']+state['grid_kwh']-stored-state['ev_kwh']-losses
+    if not math.isfinite(station_residual) or abs(station_residual) > tol:
+        raise ValueError(f'Robot energy conservation residual: {station_residual}')
     if len(robots) != c['robots'] or len({r['id'] for r in robots}) != len(robots):
         raise ValueError('Duplicate/missing robots')
     if any(not 0 <= r['energy'] <= c['capacity_kwh']+tol for r in robots):
@@ -95,7 +141,7 @@ def validate_robot_state(state, *, tol=1e-7):
         for key in ('travel_seconds','service_seconds','recharge_seconds','dock_wait_seconds','other_seconds'):
             if abs(sum(r.get(key,0.) for r in robots)-state.get(key,0.)) > 1e-6:
                 raise ValueError('Per-robot time telemetry differs: '+key)
-    return {'energy_residual_kwh': residual, 'robot_count': len(robots),
+    return {'energy_residual_kwh': station_residual, 'robot_count': len(robots),
             'jobs': len(jobs), 'grid_kwh': state['grid_kwh'], 'stored_kwh': stored,
             'movement_m': state['movement_m'], 'losses_kwh': losses}
 

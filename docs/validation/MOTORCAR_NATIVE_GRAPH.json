@@ -1,0 +1,199 @@
+{
+  "status": "EXPLICIT_CAR_RULES_NATIVE_PASS",
+  "geometry": {
+    "nodes": 8793,
+    "arcs": 21943,
+    "maximum_length_error_metres": 3.095047418355534e-08
+  },
+  "car_direction_and_admitted_SHP_coverage": {
+    "arcs_checked": 21943,
+    "directed_source_segments": 72451,
+    "projected_EPSG": 32649,
+    "offset_x": -283064.91824166814,
+    "offset_y": 1382675.3114254964,
+    "native_y_sign": -1,
+    "geometry_tolerance_metres": 0.001
+  },
+  "car_oneway_witness": [
+    {
+      "id": 2069,
+      "from": 1651,
+      "to": 1652,
+      "metres": 125.46659938,
+      "points": [
+        [
+          21332.61951239,
+          25239.64929172
+        ],
+        [
+          21452.19614427,
+          25201.65854721
+        ]
+      ],
+      "osm_id": "752137461",
+      "tags": "\"oneway\"=>\"no\",\"oneway:motorcar\"=>\"yes\"",
+      "direction": 1
+    }
+  ],
+  "explicitly_denied_car_arcs": 0,
+  "station_inventory_coordinates_resources_bitwise_unchanged": true,
+  "station_attachment_geometry_review": [
+    {
+      "station": "cs_1",
+      "old_node": {
+        "id": 4432,
+        "x": 20469.55178912,
+        "y": 28597.73440815
+      },
+      "new_node": {
+        "id": 4307,
+        "x": 20469.55178912,
+        "y": 28597.73440815
+      },
+      "same_access_node_geometry": true
+    },
+    {
+      "station": "cs_10",
+      "old_node": {
+        "id": 6527,
+        "x": 23580.0024964,
+        "y": 22779.74967563
+      },
+      "new_node": {
+        "id": 6304,
+        "x": 23580.0024964,
+        "y": 22779.74967563
+      },
+      "same_access_node_geometry": true
+    },
+    {
+      "station": "cs_11",
+      "old_node": {
+        "id": 136,
+        "x": 13360.40176061,
+        "y": 24564.53210444
+      },
+      "new_node": {
+        "id": 139,
+        "x": 13360.40176061,
+        "y": 24564.53210444
+      },
+      "same_access_node_geometry": true
+    },
+    {
+      "station": "cs_2",
+      "old_node": {
+        "id": 3511,
+        "x": 20566.36911051,
+        "y": 28087.55661827
+      },
+      "new_node": {
+        "id": 3523,
+        "x": 20566.36911051,
+        "y": 28087.55661827
+      },
+      "same_access_node_geometry": true
+    },
+    {
+      "station": "cs_3",
+      "old_node": {
+        "id": 4457,
+        "x": 19637.74813424,
+        "y": 27946.20240145
+      },
+      "new_node": {
+        "id": 4331,
+        "x": 19637.74813424,
+        "y": 27946.20240145
+      },
+      "same_access_node_geometry": true
+    },
+    {
+      "station": "cs_4",
+      "old_node": {
+        "id": 4606,
+        "x": 17977.49833796,
+        "y": 27137.719224
+      },
+      "new_node": {
+        "id": 4480,
+        "x": 17977.49833796,
+        "y": 27137.719224
+      },
+      "same_access_node_geometry": true
+    },
+    {
+      "station": "cs_5",
+      "old_node": {
+        "id": 6482,
+        "x": 13001.97233797,
+        "y": 26974.38422218
+      },
+      "new_node": {
+        "id": 6262,
+        "x": 13001.97233797,
+        "y": 26974.38422218
+      },
+      "same_access_node_geometry": true
+    },
+    {
+      "station": "cs_6",
+      "old_node": {
+        "id": 4073,
+        "x": 20252.81055486,
+        "y": 26282.42049114
+      },
+      "new_node": {
+        "id": 3950,
+        "x": 20252.81055486,
+        "y": 26282.42049114
+      },
+      "same_access_node_geometry": true
+    },
+    {
+      "station": "cs_7",
+      "old_node": {
+        "id": 4729,
+        "x": 20884.39648304,
+        "y": 29702.39694475
+      },
+      "new_node": {
+        "id": 4604,
+        "x": 20884.39648304,
+        "y": 29702.39694475
+      },
+      "same_access_node_geometry": true
+    },
+    {
+      "station": "cs_8",
+      "old_node": {
+        "id": 73,
+        "x": 22608.86614815,
+        "y": 33370.95650703
+      },
+      "new_node": {
+        "id": 76,
+        "x": 22608.86614815,
+        "y": 33370.95650703
+      },
+      "same_access_node_geometry": true
+    },
+    {
+      "station": "cs_9",
+      "old_node": {
+        "id": 6983,
+        "x": 18652.26624216,
+        "y": 24149.05879265
+      },
+      "new_node": {
+        "id": 6739,
+        "x": 18652.26624216,
+        "y": 24149.05879265
+      },
+      "same_access_node_geometry": true
+    }
+  ],
+  "conditional_rights_and_legal_entrances_verified": false,
+  "source_commit": "e63b584",
+  "source_environment": "v4-motorcar-access"
+}

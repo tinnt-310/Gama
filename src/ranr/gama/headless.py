@@ -92,6 +92,15 @@ class RunConfig:
     charging_trigger_soc: float = -1.0
     charging_target_soc: float = -1.0
     snapshot_interval_minutes: float = 5.0
+    # V12 research & unified architecture flags (defaults preserve Canonical V11 identically)
+    incremental_externality: bool = False
+    p2p_protocol: str = "full_mesh"
+    p2p_keyframe_every: int = 6
+    state_mode: str = "canonical"
+    cost_mode: str = "k0_linear"
+    policy_mode: str = "r0_softmax"
+    use_nominal_prior: bool = True
+    margin_delta: float = 0.015
 
     def __post_init__(self):
         if self.robot_registry_file:
@@ -223,8 +232,8 @@ class RunConfig:
         ):
             if type(getattr(self, name)) is not int or getattr(self, name) < 0:
                 raise ValueError(f"{name} must be an integer")
-        if self.recommendation_method not in ("Shortest Path","Original/Legacy") and not self.development and (self.warmup_minutes,self.measure_minutes,self.deadline_minutes)!=(360,3600,360):
-            raise ValueError("Official protocol requires 6h/60h/6h")
+        if self.recommendation_method not in ("Shortest Path","Original/Legacy") and not self.development and (self.warmup_minutes,self.measure_minutes,self.deadline_minutes) not in ((360,3600,360),(360,10080,360)):
+            raise ValueError("Official protocol requires 6h/60h/6h or 6h/168h/6h")
         if self.recommendation_method not in ("Shortest Path","Original/Legacy") and not self.development and not self.calibration:
             raise ValueError("Official runs require train-only GAMA calibration")
         if self.recommendation_method not in ("Shortest Path","Original/Legacy") and not self.development and (self.coupled_physics or self.prediction_physical_clock or self.step_seconds != 60):
@@ -320,16 +329,31 @@ def provenance() -> dict[str, Any]:
     }
 
 
+def fold_mode_biased_parameters(parameters: list[float], charging_system_mode: str) -> list[float]:
+    """Fold 24-dim T-C Mode-Biased Shared vector [Theta_20, b_4] into exact 20-dim effective mode vector (requires s_0 == 1)."""
+    if len(parameters) == 20:
+        return [float(x) for x in parameters]
+    if len(parameters) != 24:
+        raise ValueError(f"Expected 20 or 24 parameters for mode folding, got {len(parameters)}")
+    eff = [float(x) for x in parameters[:20]]
+    if charging_system_mode == "mobile_robot":
+        for k in range(4):
+            eff[k * 5 + 0] += float(parameters[20 + k])
+    elif charging_system_mode != "fixed_station":
+        raise ValueError(f"Unknown charging_system_mode for folding: {charging_system_mode}")
+    return eff
+
+
 def parameter_record(
     method: str, parameters: list[float], *, trained: bool = False, **metadata
 ) -> dict:
-    expected = 4 if method == "Fixed-Weights" else 20
+    valid_dims = (4,) if method == "Fixed-Weights" else (20, 24)
     if (
         method not in METHODS
-        or len(parameters) != expected
+        or len(parameters) not in valid_dims
         or not all(math.isfinite(x) for x in parameters)
     ):
-        raise ValueError(f"{method} needs {expected} finite GAMA parameters")
+        raise ValueError(f"{method} needs {valid_dims} finite GAMA parameters")
     return {
         "schema": "gama-ranr-v4",
         "environment_version": ENVIRONMENT_VERSION,
@@ -609,6 +633,14 @@ def native_parameter_values(config: RunConfig, folder: Path, run_id: str) -> dic
         "initial_hour": config.initial_hour,
         "ranr_ev_speed": config.ev_speed_kmh,
         "ranr_car_speed": config.car_speed_kmh,
+        "ranr_incremental_externality": config.incremental_externality,
+        "ranr_p2p_protocol": config.p2p_protocol,
+        "ranr_p2p_keyframe_every": config.p2p_keyframe_every,
+        "ranr_state_mode": config.state_mode,
+        "ranr_cost_mode": config.cost_mode,
+        "ranr_policy_mode": config.policy_mode,
+        "ranr_use_nominal_prior": config.use_nominal_prior,
+        "ranr_margin_delta": config.margin_delta,
     }
     return values
 

@@ -17,7 +17,15 @@ global {
     float mobility_seed -> mobility_master_seed>=0.0 ? mobility_master_seed : float(seed);
     bool mobility_cache_distances <- true;
     graph road_network;
+    bool ranr_motorcar_routing <- false;
+    map<string,unknown> ranr_motorcar_network <- [];
     list<intersection> access_intersections <- [];
+    path ranr_road_path(intersection origin,intersection destination,vehicle driver <- nil) {
+        if !ranr_motorcar_routing { return path_between(road_network,origin,destination); }
+        map<string,unknown> routed <- ranr_kernel_route(["op"::"query_one","vehicle"::driver,"source"::origin,"target"::destination]);
+        path route <- routed["path"]; return route;
+    }
+
     float lane_width <- 1.0;
     float vehicle_icon_size_px <- 40.0;
     int batter_insufficient <- 0;
@@ -81,6 +89,8 @@ species intersection schedules: [] skills: [intersection_skill] {
 
 species road schedules: (keyed_driving ? [] : list(road)) skills: [road_skill] {
     string osm_id <- "";
+    int ranr_route_arc <- -1;
+    string ranr_osm_from <- "";string ranr_osm_to <- "";
     string other_tags <- "";
     int ranr_road_direction <- 0;
     string type;
@@ -99,6 +109,11 @@ species road schedules: (keyed_driving ? [] : list(road)) skills: [road_skill] {
 }
 
 species vehicle skills: [driving] parallel:false {
+    action ranr_compute_path(graph network,agent target,agent source <- nil) {
+        if !ranr_motorcar_routing { do compute_path graph:network source:source target:target; return nil; }
+        map<string,unknown> result <- ranr_kernel_route(["op"::"install","graph"::network,"vehicle"::self,"source"::source,"target"::target]);
+        return result["path"];
+    }
     // GAMA1.9.3 MovingSkill and DrivingSkill declare conflicting speed defaults
     // (1 and 0 m/s). Vehicles start parked; set this explicitly for every frontend.
     float speed <- 0.0;
@@ -186,7 +201,7 @@ species vehicle skills: [driving] parallel:false {
         // Morning commute (6h–9h)
         if (day_start_time and target = nil and final_target = nil and !needs_charging) {
             target <- work_place; // Workplaces
-            do compute_path graph: road_network target: target.closest_intersection;
+            do ranr_compute_path network: road_network target: target.closest_intersection;
             wait <- true;
             at_home <- false;
         }
@@ -199,7 +214,7 @@ species vehicle skills: [driving] parallel:false {
                 has_lunch <- true;
                 wait <- false;
 
-                do compute_path graph: road_network target: target.closest_intersection;
+                do ranr_compute_path network: road_network target: target.closest_intersection;
             } else {
                 has_lunch <- true;
             }
@@ -209,7 +224,7 @@ species vehicle skills: [driving] parallel:false {
         if (has_lunch and final_target = nil and temp_target != nil and !needs_charging) {
             target <- temp_target;
             temp_target <- nil;
-            do  compute_path graph: road_network target: target.closest_intersection;
+            do ranr_compute_path network: road_network target: target.closest_intersection;
         }
 
         // Native compute_path snaps to a source vertex. Finish the current trip
@@ -219,7 +234,7 @@ species vehicle skills: [driving] parallel:false {
             target <- home;
             at_home <- true;
             wait_until <- -1.0;
-            do compute_path graph: road_network target: target.closest_intersection;
+            do ranr_compute_path network: road_network target: target.closest_intersection;
 
         }
 
@@ -233,7 +248,7 @@ species vehicle skills: [driving] parallel:false {
                 at_home <- true;
                 has_lunch <- false;
             }
-            do compute_path graph: road_network target: target.closest_intersection;
+            do ranr_compute_path network: road_network target: target.closest_intersection;
         }
 
         if (simulation_hour > day_hour + 23.5) {
@@ -254,7 +269,7 @@ species vehicle skills: [driving] parallel:false {
 
                 if (mobility_flip(0.5,5)) {
                     target <- mobility_building(buildings_type_3,6);
-                    do compute_path graph: road_network target: target.closest_intersection;
+                    do ranr_compute_path network: road_network target: target.closest_intersection;
                     wait_until <- simulation_hour + mobility_range(1.0,3.0,7); // wait 1–3 hours
                 }
 
@@ -262,7 +277,7 @@ species vehicle skills: [driving] parallel:false {
             } else if (simulation_hour >= day_hour + 12 and simulation_hour < day_hour + 13) {
                 if (mobility_flip(0.5,8)) {
                     target <- keyed_driving ? (buildings_type_3 closest_to self) : one_of(buildings_type_3 closest_to self); // go out to eat
-                    do compute_path graph: road_network target: target.closest_intersection;
+                    do ranr_compute_path network: road_network target: target.closest_intersection;
                     wait_until <- simulation_hour + mobility_range(0.5,1.5,9);
                     eating <- true;
                 }
@@ -274,7 +289,7 @@ species vehicle skills: [driving] parallel:false {
         // Go home after waiting
         if (wait_until >= 0 and simulation_hour >= wait_until and final_target = nil and !needs_charging) {
             target <- home;
-            do compute_path graph: road_network target: home.closest_intersection;
+            do ranr_compute_path network: road_network target: home.closest_intersection;
             wait_until <- -1.0;
         }
     }

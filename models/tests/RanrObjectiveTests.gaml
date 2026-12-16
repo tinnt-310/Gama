@@ -47,7 +47,7 @@ global {
         service <- ranr_service_schedule([0.0],[["at"::0.0,"energy"::10.0,"max_kw"::120.0]],0.0,120.0);
         assert !bool(service["cleared"]) and sum(list<float>(service["delivered"]))=0.0;
         ranr_taper_soc <- [0.0,80.0]; ranr_taper_factors <- [1.0,0.5];
-        service <- ranr_service_schedule([60.0],[["at"::0.0,"energy"::12.0,"max_kw"::60.0,"soc"::70.0]],60.0,120.0);
+        service <- ranr_service_schedule([60.0],[["at"::0.0,"energy"::12.0,"max_kw"::60.0,"soc"::70.0,"capacity"::60.0]],60.0,120.0);
         assert bool(service["cleared"]) and abs(float(service["duration"])-20.0)<1e-7;
         write "RANR_OBJECTIVE_PASS";
     }

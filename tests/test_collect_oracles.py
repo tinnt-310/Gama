@@ -29,7 +29,7 @@ def test_shortest_is_network_distance_with_feasibility_and_stable_ties():
     with pytest.raises(ValueError):shortest_offer([math.nan],[1])
 
 
-@pytest.mark.parametrize('tags,expected',[('"oneway"=>"yes"',1),('"oneway"=>"-1"',-1),('"junction"=>"roundabout"',1),('"oneway"=>"no","junction"=>"roundabout"',0),('',0)])
+@pytest.mark.parametrize('tags,expected',[('"oneway"=>"yes"',1),('"oneway"=>"-1"',-1),('"junction"=>"roundabout"',1),('"oneway"=>"no","junction"=>"roundabout"',0),('',0),('"oneway"=>"no","oneway:motorcar"=>"yes"',1),('"oneway"=>"yes","oneway:motorcar"=>"no"',0)])
 def test_direction_rules(tags,expected):assert tags_direction(tags)==expected
 
 
@@ -95,3 +95,18 @@ def test_raw_orientation_manifest_binds_every_original_way():
         assert value['direction']==tags_direction(row.record[1])
         assert value['tags']==row.record[1]
         if value['direction']:assert len(value['points'])==len(row.shape.points)
+
+
+@pytest.mark.parametrize('tags,denied', [
+    ('"access"=>"no"',True),
+    ('"access"=>"no","motor_vehicle"=>"yes"',False),
+    ('"motor_vehicle"=>"no","motorcar"=>"yes"',False),
+    ('"access"=>"yes","motorcar"=>"no"',True),
+    ('"motorcar"=>"destination"',False),
+    ('"access"=>"private"',False),
+    ('',False),
+])
+def test_explicit_motorcar_prohibition_precedence(tags,denied):
+    from ranr.gama.collect_audit import motorcar_denied
+    # False means not explicitly prohibited; it does NOT prove legal permission.
+    assert motorcar_denied(tags)==denied

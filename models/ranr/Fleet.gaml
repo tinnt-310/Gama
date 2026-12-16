@@ -74,8 +74,8 @@ global {
             bool found <- false;
             loop node over: ordered {
                 if node in ranr_gateways or node.location distance_to centre<=radius { continue; }
-                path inbound_path <- path_between(road_network,node,anchor.closest_intersection);
-                path outbound_path <- path_between(road_network,anchor.closest_intersection,node);
+                path inbound_path <- ranr_road_path(node,anchor.closest_intersection);
+                path outbound_path <- ranr_road_path(anchor.closest_intersection,node);
                 if inbound_path!=nil and outbound_path!=nil and !empty(inbound_path.edges) and !empty(outbound_path.edges) {
                     ranr_gateways << node;
                     gateway_rows << ["id"::node.index,"x"::node.location.x,"y"::node.location.y,"direction"::direction,
@@ -91,7 +91,7 @@ global {
             if candidate=anchor { continue; }
             bool connected <- true;
             loop gate over: ranr_gateways {
-                if ranr_route_metres(path_between(road_network,gate,candidate.closest_intersection),gate,candidate.closest_intersection)<0.0 or ranr_route_metres(path_between(road_network,candidate.closest_intersection,gate),candidate.closest_intersection,gate)<0.0 { connected <- false; break; }
+                if ranr_route_metres(ranr_road_path(gate,candidate.closest_intersection),gate,candidate.closest_intersection)<0.0 or ranr_route_metres(ranr_road_path(candidate.closest_intersection,gate),candidate.closest_intersection,gate)<0.0 { connected <- false; break; }
             }
             if connected { verified << candidate; }
             if length(verified)>=16 { break; }
@@ -288,7 +288,7 @@ global {
         do ranr_configure_vehicle(v,id,kind,true);
         if ranr_phase_trace { do ranr_phase_record(v,"spawn_after_configure"); }
         v.ranr_exit_id <- gate; v.ranr_depart_at <- float(entry["depart"]); v.target <- central_target;
-        if kind="car" { ask v { do compute_path graph:road_network target:central_target.closest_intersection; } }
+        if kind="car" { ask v { do ranr_compute_path network:road_network target:central_target.closest_intersection; } }
         else { elecar(v).activity_schedule <- ranr_mobility_plans[id]; }
         ranr_inbound_created <- ranr_inbound_created+1;
         ranr_traffic_buffer <- ranr_traffic_buffer+ranr_event_minutes+","+id+","+kind+",entered,"+gate+","+v.location.x+","+v.location.y+","+(v.is_ev ? elecar(v).battery_level : -1.0)+"\n";
@@ -300,7 +300,7 @@ global {
         if !((ranr_station_distance_by_node contains_key node.index)) {
             float nearest <- -1.0;
             loop station over:list(charging_station) {
-                path route <- path_between(road_network,node,station.closest_intersection);
+                path route <- ranr_road_path(node,station.closest_intersection);
                 float metres <- ranr_route_metres(route,node,station.closest_intersection);
                 if metres>=0.0 { nearest <- nearest<0.0 ? metres : min(nearest,metres); }
             }
@@ -334,7 +334,7 @@ global {
         if ev.activity_cursor<length(ev.activity_schedule) {
             map<string,unknown> upcoming <- ev.activity_schedule[ev.activity_cursor];
             if float(upcoming["at"])-at<=float(ranr_environment["taxi_booking_notice_minutes"]) {
-                path route <- path_between(road_network,ranr_vehicle_origin(ev),ranr_nodes_by_id[int(upcoming["node"])]);
+                path route <- ranr_road_path(ranr_vehicle_origin(ev),ranr_nodes_by_id[int(upcoming["node"])],ev);
                 float metres <- ranr_route_metres(route,ranr_vehicle_origin(ev),ranr_nodes_by_id[int(upcoming["node"])]);
                 if metres>=0.0 { known_trip <- metres*ev.consumption_kwh_km/1000.0; }
             }
@@ -359,7 +359,7 @@ global {
         bool open_intent <- ev.charging_intent_id!="" and (ranr_intents contains_key ev.charging_intent_id) and ranr_intents[ev.charging_intent_id]["status"]="open";
         if insufficient { ev.charging_need_reason <- "trip_energy"; }
         else if low and ev.charging_need_reason="" { ev.charging_need_reason <- "low_soc"; }
-        ev.ranr_energy_hold <- insufficient or open_intent or (low and ev.charging_intent_id="");
+        ev.ranr_energy_hold <- insufficient or open_intent or (low and ev.charging_intent_id="" and ranr_event_minutes<ranr_warmup+ranr_measure);
         return !ev.ranr_energy_hold;
     }
     action ranr_register_exposure {
@@ -389,11 +389,12 @@ global {
                 float required <- -1.0;
                 if origin!=nil {
                     string route_key <- string(origin.index)+":"+string(destination_node.index);
-                    if !(route_energy contains_key route_key) { path route <- path_between(road_network,origin,destination_node); route_energy[route_key] <- ranr_route_metres(route,origin,destination_node); }
+                    if !(route_energy contains_key route_key) { path route <- ranr_road_path(origin,destination_node); route_energy[route_key] <- ranr_route_metres(route,origin,destination_node); }
                     map<string,unknown> traits <- ranr_ev_traits(id,vehicle_kind);
                     required <- route_energy[route_key]<0.0 ? -1.0 : route_energy[route_key]*float(traits["consumption_kwh_km"])/1000.0;
                 }
                 item["vehicle_kind"] <- vehicle_kind; item["activity_id"] <- key; item["origin_node"] <- origin=nil ? -1 : origin.index; item["planned_energy_kwh"] <- required;
+                item["route_context"] <- ranr_motorcar_routing ? "constrained_empty_history_planning_lower_bound" : "legacy";
                 map<string,unknown> result <- ranr_record(item);
                 result["status"] <- "unresolved"; result["actual_start"] <- nil; result["actual_completion"] <- nil; result["reason"] <- "not_observed";
                 ranr_activity_outcomes[key] <- result;
@@ -647,7 +648,7 @@ global {
                 remove key:v.mobility_id from:ranr_vehicle_by_id;
                 ask v { do unregister; do die; } ranr_fleet_generation <- ranr_fleet_generation+1; ranr_inbound_exited <- ranr_inbound_exited+1;
             } else if !v.is_ev {
-                v.ranr_exiting <- true; ask v { do compute_path graph:road_network target:exit_node; }
+                v.ranr_exiting <- true; ask v { do ranr_compute_path network:road_network target:exit_node; }
             }
         }
         if !ranr_coupled_physics { do ranr_check_energy(at); }

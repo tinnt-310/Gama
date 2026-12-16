@@ -157,8 +157,11 @@ def collect_calibration(folders: list[Path], target: Path, compatibility: Path |
                 for a, b in zip(lo, hi)
             ):
                 raise ValueError("Invalid calibration snapshot values")
+        from .persistent_turns import validate_recorded_context
         for context in contexts[previous_contexts:]:
             arrival_context(context)
+            if "routing_context_schema" in context:
+                validate_recorded_context(context)
             token=(str(folder),context.get("token",context.get("request_id")))
             if token in context_tokens:raise ValueError("Duplicate calibration context")
             context_tokens.add(token)

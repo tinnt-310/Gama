@@ -26,14 +26,15 @@ def write_json(path: Path, value: Any) -> None:
     path.parent.mkdir(parents=True, exist_ok=True)
     temporary = path.with_suffix(path.suffix + ".tmp")
     temporary.write_text(
-        json.dumps(value, indent=2, ensure_ascii=False, allow_nan=False) + "\n"
+        json.dumps(value, indent=2, ensure_ascii=False, allow_nan=False) + "\n",
+        encoding="utf-8",
     )
     temporary.replace(path)
 
 
 def source_manifest() -> dict[str, str]:
     return {
-        str(p.relative_to(ROOT)): digest(p)
+        p.relative_to(ROOT).as_posix(): digest(p)
         for p in sorted((ROOT / "src").rglob("*"))
         if p.suffix in (".py", ".cpp")
     }

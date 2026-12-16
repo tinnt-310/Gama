@@ -19,6 +19,19 @@ def jvm_flags(environment):
     return [f"-Xms{initial}m", f"-Xmx{heap}m", *collectors[collector]]
 
 
+def _jdk_tool(installation: Path, name: str) -> str:
+    suffix = ".exe" if os.name == "nt" else ""
+    candidate = installation / "jdk" / "bin" / f"{name}{suffix}"
+    if candidate.exists():
+        return str(candidate)
+    return str(installation / "jdk" / "bin" / name)
+
+
+def _file_uri_prefix(path: Path) -> str:
+    uri = path.resolve().as_uri()
+    return uri if uri.endswith("/") else uri + "/"
+
+
 def run(args):
     os.environ["RANR_EXECUTION_FRONTEND"] = "HEADLESS"
     installation = Path(os.environ.get("GAMA_HOME", "/opt/gama-platform")).resolve()
@@ -31,20 +44,23 @@ def run(args):
         original = installation / "headless/configuration"
         info = (
             original / "org.eclipse.equinox.simpleconfigurator/bundles.info"
-        ).read_text()
+        ).read_text(encoding="utf-8")
         from .native_kernel import registration as kernel_registration, bind_private_bundle
         # Bundle identity is included in native provenance and checked per launch.
         # Only this temporary Eclipse configuration is changed, never /opt.
         kernel = Path(kernel_registration()['jar']).resolve(strict=True)
+        plugins_uri = _file_uri_prefix(installation / "plugins")
         (bundle_dir / "bundles.info").write_text(bind_private_bundle(
-            info.replace(",plugins/", f",file:{installation}/plugins/"), kernel))
-        config = (original / "config.ini").read_text()
-        config = config.replace("file\\:plugins/", f"file\\:{installation}/plugins/")
+            info.replace(",plugins/", f",{plugins_uri}"), kernel), encoding="utf-8")
+        config = (original / "config.ini").read_text(encoding="utf-8")
+        escaped_plugins_uri = plugins_uri.replace(":", "\\:")
+        config = config.replace("file\\:plugins/", escaped_plugins_uri)
         config = config.replace(
             "reference\\:file\\:org.eclipse.equinox.simpleconfigurator_",
-            f"reference\\:file\\:{installation}/plugins/org.eclipse.equinox.simpleconfigurator_",
+            f"reference\\:{escaped_plugins_uri}org.eclipse.equinox.simpleconfigurator_",
         )
-        (configuration / "config.ini").write_text(config)
+        config += "\nosgi.configuration.cascaded=false\nosgi.sharedConfiguration.area=\n"
+        (configuration / "config.ini").write_text(config, encoding="utf-8")
         launcher = next(
             (installation / "plugins").glob("org.eclipse.equinox.launcher_*.jar")
         )
@@ -56,10 +72,10 @@ def run(args):
             source = ROOT / "scripts/java/CheckModel.java"
             subprocess.run(
                 [
-                    str(installation / "jdk/bin/javac"),
+                    _jdk_tool(installation, "javac"),
                     "-proc:none",
                     "-cp",
-                    str(installation / "plugins/*"),
+                    str(installation / "plugins" / "*"),
                     "-d",
                     str(classes),
                     str(source),
@@ -67,16 +83,18 @@ def run(args):
                 check=True,
             )
             (classes / "plugin.xml").write_text(
-                '<plugin><extension point="org.eclipse.core.runtime.applications" id="check"><application><run class="evstation.CheckModel"/></application></extension></plugin>'
+                '<plugin><extension point="org.eclipse.core.runtime.applications" id="check"><application><run class="evstation.CheckModel"/></application></extension></plugin>',
+                encoding="utf-8",
             )
             manifest = base / "MANIFEST.MF"
             manifest.write_text(
-                "Manifest-Version: 1.0\nBundle-ManifestVersion: 2\nBundle-SymbolicName: evstation.tools;singleton:=true\nBundle-Version: 1.0.0\nDynamicImport-Package: *\n\n"
+                "Manifest-Version: 1.0\nBundle-ManifestVersion: 2\nBundle-SymbolicName: evstation.tools;singleton:=true\nBundle-Version: 1.0.0\nDynamicImport-Package: *\n\n",
+                encoding="utf-8",
             )
             bundle = base / "check.jar"
             subprocess.run(
                 [
-                    str(installation / "jdk/bin/jar"),
+                    _jdk_tool(installation, "jar"),
                     "cfm",
                     str(bundle),
                     str(manifest),
@@ -86,11 +104,11 @@ def run(args):
                 ],
                 check=True,
             )
-            with (bundle_dir / "bundles.info").open("a") as handle:
-                handle.write(f"\nevstation.tools,1.0.0,file:{bundle},4,false\n")
+            with (bundle_dir / "bundles.info").open("a", encoding="utf-8") as handle:
+                handle.write(f"\nevstation.tools,1.0.0,{bundle.resolve().as_uri()},4,false\n")
             application = "evstation.tools.check"
         cmd = [
-            str(installation / "jdk/bin/java"),
+            _jdk_tool(installation, "java"),
             *flags,
             "-Djava.awt.headless=true",
             f"-Djava.util.prefs.userRoot={base}/prefs",

@@ -1,0 +1,16 @@
+{
+  "url": "https://overpass-api.de/api/interpreter",
+  "query_sha256": "de1487179a4c750a0a10e355d2031d716879c330be3f9cac66fc0004974b2960",
+  "sha256": "936d5d4be88b405d50d30e2057ba2acd0470a7f8d5d488b8e1e12bd6c3b3b7b9",
+  "bytes": 16747177,
+  "elements": 16107,
+  "status": 200,
+  "elapsed_seconds": 37.294695138931274,
+  "download_epoch": 1796466759.5479324,
+  "osm_base": {
+    "timestamp_osm_base": "2026-12-05T10:31:21Z",
+    "copyright": "The data included in this document is from www.openstreetmap.org. The data is made available under ODbL."
+  },
+  "attribution": null,
+  "scope": "Current external evidence; not automatically imported into frozen historical geometry or canonical data"
+}

@@ -1,0 +1,164 @@
+{
+  "schema": "station-access-review-v1",
+  "physical_graph_modified": true,
+  "station_locations_modified": false,
+  "stations": [
+    {
+      "station": "cs_1",
+      "sid": 0,
+      "station_xy_m": [
+        20429.51657262,
+        28612.70114888
+      ],
+      "status": "ENTRANCE_UNVERIFIED_TOPOLOGY_RECHECK_REQUIRED",
+      "entrance_evidence": [],
+      "historical_graph_node": 4432,
+      "historical_snap_metres": 42.74133699688106
+    },
+    {
+      "station": "cs_10",
+      "sid": 1,
+      "station_xy_m": [
+        23551.32583175,
+        22786.31497661
+      ],
+      "status": "ENTRANCE_UNVERIFIED_TOPOLOGY_RECHECK_REQUIRED",
+      "entrance_evidence": [],
+      "historical_graph_node": 6527,
+      "historical_snap_metres": 29.41860418861778
+    },
+    {
+      "station": "cs_11",
+      "sid": 2,
+      "station_xy_m": [
+        13584.12572132,
+        24484.00744025
+      ],
+      "status": "ENTRANCE_UNVERIFIED_TOPOLOGY_RECHECK_REQUIRED",
+      "entrance_evidence": [],
+      "historical_graph_node": 136,
+      "historical_snap_metres": 237.7743302770131
+    },
+    {
+      "station": "cs_2",
+      "sid": 3,
+      "station_xy_m": [
+        20587.64598663,
+        28056.04612735
+      ],
+      "status": "ENTRANCE_UNVERIFIED_TOPOLOGY_RECHECK_REQUIRED",
+      "entrance_evidence": [],
+      "historical_graph_node": 3511,
+      "historical_snap_metres": 38.02126372761763
+    },
+    {
+      "station": "cs_3",
+      "sid": 4,
+      "station_xy_m": [
+        19676.76736383,
+        27959.33146875
+      ],
+      "status": "ENTRANCE_UNVERIFIED_TOPOLOGY_RECHECK_REQUIRED",
+      "entrance_evidence": [],
+      "historical_graph_node": 4457,
+      "historical_snap_metres": 41.16883148651641
+    },
+    {
+      "station": "cs_4",
+      "sid": 5,
+      "station_xy_m": [
+        17943.18307376,
+        27135.56149253
+      ],
+      "status": "ENTRANCE_UNVERIFIED_TOPOLOGY_RECHECK_REQUIRED",
+      "entrance_evidence": [],
+      "historical_graph_node": 4606,
+      "historical_snap_metres": 34.38303596561231
+    },
+    {
+      "station": "cs_5",
+      "sid": 6,
+      "station_xy_m": [
+        13270.49719436,
+        26956.24548146
+      ],
+      "status": "BLOCKED_ENTRANCE_AND_DIRECTED_ATTACHMENT",
+      "entrance_evidence": [],
+      "historical_graph_node": 6482,
+      "historical_snap_metres": 269.1367912682635
+    },
+    {
+      "station": "cs_6",
+      "sid": 7,
+      "station_xy_m": [
+        20284.16026838,
+        26270.68206829
+      ],
+      "status": "ENTRANCE_UNVERIFIED_TOPOLOGY_RECHECK_REQUIRED",
+      "entrance_evidence": [],
+      "historical_graph_node": 4073,
+      "historical_snap_metres": 33.47529101877372
+    },
+    {
+      "station": "cs_7",
+      "sid": 8,
+      "station_xy_m": [
+        20834.63522724,
+        29707.42433912
+      ],
+      "status": "ENTRANCE_UNVERIFIED_TOPOLOGY_RECHECK_REQUIRED",
+      "entrance_evidence": [],
+      "historical_graph_node": 4729,
+      "historical_snap_metres": 50.0145706064199
+    },
+    {
+      "station": "cs_8",
+      "sid": 9,
+      "station_xy_m": [
+        22633.24438932,
+        33369.90115489
+      ],
+      "status": "ENTRANCE_UNVERIFIED_TOPOLOGY_RECHECK_REQUIRED",
+      "entrance_evidence": [],
+      "historical_graph_node": 73,
+      "historical_snap_metres": 24.401073965752964
+    },
+    {
+      "station": "cs_9",
+      "sid": 10,
+      "station_xy_m": [
+        18681.05982717,
+        24090.41494453
+      ],
+      "status": "ENTRANCE_UNVERIFIED_TOPOLOGY_RECHECK_REQUIRED",
+      "entrance_evidence": [],
+      "historical_graph_node": 6983,
+      "historical_snap_metres": 65.33124413364544
+    }
+  ],
+  "ready": false,
+  "road_access_contract": {
+    "status": "STATIC_NO_AND_CAR_DIRECTION_FIXED_CONTEXT_UNVERIFIED",
+    "references": [
+      "https://wiki.openstreetmap.org/wiki/Key:access",
+      "https://wiki.openstreetmap.org/wiki/Computing_access_restrictions"
+    ],
+    "evidence": "../DIRECTED_ACCESS_REVIEW.json",
+    "graph_access_audit": null,
+    "implementation_scope": "Hierarchy motorcar/motor_vehicle/vehicle/access explicit no removed; car-specific oneway honored. Other permissions, full metadata and legal entrances remain unresolved; graph inclusion is diagnostic, not authorization.",
+    "historical_forbidden_native_arcs": 644,
+    "historical_context_or_rights_required_arcs": 396,
+    "historical_restricted_station_shortest_paths": 7,
+    "candidate_explicitly_forbidden_arcs": 0,
+    "candidate_context_or_rights_required_arcs": 388,
+    "candidate_nodes": 8793,
+    "candidate_arcs": 21943,
+    "candidate_directed_source_segments": 72451,
+    "static_rules_audit": {
+      "path": "docs/validation/MOTORCAR_NATIVE_GRAPH.json",
+      "sha256": "fe2affa454e4cf47ee333fe21267b546209c63eaf7ecfc436eb03d200cb79775",
+      "source_commit": "e63b584",
+      "scope": "static explicit car restrictions/direction only; no verified field rights or canonical acceptance"
+    }
+  }
+}

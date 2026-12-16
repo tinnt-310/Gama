@@ -5,15 +5,15 @@
   "artifacts": [
     {
       "path": "scripts/java/RanrKernel.java",
-      "sha256": "31aff3fd3c37bad43b03a27873f149817c32caf8a3723445f4e1bd253d6e0490"
+      "sha256": "3a3f766c201fc5fdea4dcac6661488ae96139452e59fcc01f524f493e380264c"
     },
     {
       "path": "scripts/java/RanrGamlAdditions.java",
-      "sha256": "b6ee9ea42e57db85e8aec68f7bae63047be1dca40050e25767ed570bb9d132bc"
+      "sha256": "d2f8f4cc7fb36279ef3b132c3a4d5d2aa435a4869f4d66166f8b2788b25b271c"
     },
     {
       "path": "scripts/java/NativeRoadDriving.java",
-      "sha256": "0d569eef3b41a11db54861aade08edfcce94d1e96fca050bce6e26e4029f08bd"
+      "sha256": "7cc746a032df7a9d2f2fd41cd44b32a45499ed764c515a71b80a11702a19d867"
     },
     {
       "path": "scripts/java/NativeMobil.java",
@@ -21,7 +21,7 @@
     },
     {
       "path": "scripts/java/VinfastInfrastructure.java",
-      "sha256": "acaa25eff325714c1262a9eef0d65991c85e9f01eeda6f11e3906dcb6667d4f2"
+      "sha256": "4c1fe21b9714809d25ce98abe1e56351b7f23760f650bea6e3eb5c6d8421fcae"
     },
     {
       "path": "scripts/java/GAMA_TRAFFIC_LICENSE.txt",
@@ -33,7 +33,7 @@
     },
     {
       "path": "extensions/ranrkernel/evstation.ranrkernel_1.0.0.jar",
-      "sha256": "835441f904d239afa963e3f553eb2498357baf8ebbab6bf677c4282f2ffdcb59"
+      "sha256": "e01bff54a5aa8787804605cfa89dbd72ee4c85d74cd07d9ea90f5a5154f6adfd"
     }
   ],
   "scientific_acceptance": false

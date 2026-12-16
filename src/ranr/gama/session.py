@@ -28,11 +28,15 @@ def config_from_live(raw):
     values['seed'] = int(raw['seed'])
     values['min_send_seconds'] = float(raw['min_send_seconds']) if 'min_send_seconds' in raw else float(raw['min_send_minutes'])*60
     values['calibration'] = raw['calibration_file']
+    # GUI owns no external wall-time watchdog; do not invent a six-hour limit
+    # in its live manifest. An explicitly supplied execution limit is retained.
+    values.setdefault('timeout_seconds',None)
     return RunConfig(**values)
 
 
 def protocol_deviations(config, kind):
-    baseline = RunConfig.load(ROOT/'configs/gama/calibration.json')
+    profile = 'calibration_7day.json' if config.measure_minutes == 10080 else 'calibration.json'
+    baseline = RunConfig.load(ROOT / 'configs/gama' / profile)
     keys = ('warmup_minutes','measure_minutes','deadline_minutes','step_seconds','coupled_physics',
         'physical_substep_seconds','prediction_physical_clock','background_cars','private_evs',
         'electric_taxis','compliance','defer_probability','decline_probability','behavior_case',
@@ -55,6 +59,9 @@ def validate_session_kind(config, kind):
         raise ValueError('Collection requires calibrating=True')
     if kind == 'scientific_evaluation' and (config.development or config.effective_recommendation_method in BASELINES):
         raise ValueError('Scientific evaluation requires trained research artifacts; use Run me for development or baselines')
+    if kind == 'collection' and not protocol_deviations(config, kind):
+        from .precollect import require_collect_readiness
+        require_collect_readiness()
 
 
 def prepare(folder):
@@ -77,6 +84,8 @@ def prepare(folder):
         run_id=folder.name,experiment_kind=kind,experiment_name=names[kind],
         data_split=request['data_split'],config=asdict(config),configuration_sha256=canonical_hash(asdict(config)),
         source=source,source_sha256=canonical_hash(source),started_at=time.time(),
+        collection_protocol=(None if deviations else
+            ('collect-7day-measurement-v1' if config.measure_minutes == 10080 else 'collect-3day-total-v1')),
         protocol_deviations=deviations,protocol_eligible=(kind=='collection' and not deviations),
         dataset_verified=False,calibration_acceptance=False,MODEL=False,official_training=False)
     write_json(folder/'manifest.json',record)
@@ -104,13 +113,18 @@ def complete(folder):
     physical=validate_physical_records(folder,record['config'])
     write_json(folder/'physical_validation.json',physical)
     dataset_verified=False
+    if record['experiment_kind']=='collection' and not record['protocol_eligible']:
+        from .collection_payloads import validate_collection_payloads
+        write_json(folder/'payload_validation.json',validate_collection_payloads(folder))
     if record['protocol_eligible']:
         from .gui_collection import complete as complete_full_collection
         from .collect_audit import audit_collect_folder
         from .long_collection import validate_days
         record=complete_full_collection(folder)
-        write_json(folder/'collection_audit.json',audit_collect_folder(folder,ROOT))
-        write_json(folder/'day_validation.json',validate_days(folder))
+        write_json(folder/'collection_audit.json',audit_collect_folder(folder,ROOT,full=True))
+        write_json(folder/'day_validation.json',validate_days(folder, int(expected // 1440)))
+        from .collection_coverage import validate_measurement_coverage
+        write_json(folder/'measurement_validation.json',validate_measurement_coverage(folder,record['config']))
         dataset_verified=True
 
     write_json(folder/'verification_receipt.json',dict(status='NATIVE_SESSION_VERIFIED',source_sha256=record['source_sha256'],configuration_sha256=record['configuration_sha256'],experiment_name=record['experiment_name'],recommendation_method=record['config']['recommendation_method'],finished_min=end['finished_min'],physical_validation=physical,dataset_verified=dataset_verified,scientific_acceptance=False))
@@ -156,8 +170,8 @@ def run_headless(config, output, *, kind='manual', parameters_file=None):
     from .validation import run_model
     from .headless import native_parameter_values
     import math
-    output=Path(output).resolve();output.mkdir(parents=True,exist_ok=False)
     validate_session_kind(config, kind)
+    output=Path(output).resolve();output.mkdir(parents=True,exist_ok=False)
     names={'manual':'Run me','preview':'Quick Preview','collection':'Collect training data','scientific_evaluation':'Scientific Evaluation'}
     if kind not in names: raise ValueError('Unknown session kind')
     values=native_parameter_values(config,output,'managed_headless')

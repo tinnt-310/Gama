@@ -43,7 +43,7 @@ def execute(folder, suite, modes):
                     output=folder/(name+'.json')
                     parameters={'fixture_output':('STRING',str(output)),'charging_system_mode':('STRING',mode)}
                     if kind=='fleet':
-                        parameters.update(ranr_output=('STRING',str(folder/(name+'_raw'))),ranr_run_id=('STRING',name))
+                        parameters.update(ranr_managed_session=('BOOLEAN','false'),ranr_output=('STRING',str(folder/(name+'_raw'))),ranr_run_id=('STRING',name))
                     console=run_model(model,experiment,2,marker,parameters,seed=77123,resource_output=folder/(name+'_resources.json'))
                     (folder/(name+'.console.log')).write_text(console)
                     record=json.loads(output.read_text())

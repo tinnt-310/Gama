@@ -5,14 +5,20 @@ from pathlib import Path
 from ranr.paths import ROOT, digest
 
 
+def development_folder():
+    """Sibling worktrees must never overwrite another worktree's loaded jar."""
+    return ROOT.parent/('kernel-'+ROOT.name)
+
+
 def registration():
-    """Retain the kernel identity of an explicitly source-bound development build."""
-    legacy = ROOT.parent / 'kernel/build.json'
-    if legacy.is_file():
-        inventory = json.loads(legacy.read_text(encoding='utf-8'))
-        if any(ref.get('path') == str(ROOT / 'scripts/java/RanrKernel.java')
-               for ref in inventory.get('artifacts', [])):
-            return local_registration()
+    """Prefer the actual source-bound build; retain read-only legacy support."""
+    for folder in (development_folder(),ROOT.parent/'kernel'):
+        proof=folder/'build.json'
+        if proof.is_file():
+            inventory=json.loads(proof.read_text(encoding='utf-8'))
+            if any(ref.get('path')==str(ROOT/'scripts/java/RanrKernel.java')
+                   for ref in inventory.get('artifacts',[])):
+                return local_registration(folder)
     return portable_registration()
 
 
@@ -46,8 +52,8 @@ def portable_registration():
     return local_registration()
 
 
-def local_registration():
-    folder = ROOT.parent / 'kernel'
+def local_registration(folder=None):
+    folder = development_folder() if folder is None else Path(folder)
     path = folder / 'ranrkernel.jar'
     override = os.environ.get('RANR_EXPERIMENTAL_KERNEL_JAR')
     if override and Path(override).resolve() != path.resolve():
@@ -79,14 +85,23 @@ def build():
     import subprocess
     from ranr.paths import write_json
     installation = Path(os.environ.get('GAMA_HOME', '/opt/gama-platform')).resolve()
-    folder = ROOT.parent / 'kernel'
+    folder = development_folder()
     classes = folder / 'classes'
     classes.mkdir(parents=True, exist_ok=True)
     api = ROOT / 'scripts/java/RanrGamlAdditions.java'
     generated = folder / 'gaml/additions/ranrkernel/GamlAdditions.java'
     generated.parent.mkdir(parents=True, exist_ok=True)
     generated.write_text(api.read_text().replace('class RanrGamlAdditions ', 'class GamlAdditions '))
-    subprocess.run([str(installation/'jdk/bin/javac'), '-proc:none', '-cp', str(installation/'plugins/*'),
+    # OSGi exposes nested dependencies at runtime; javac needs their actual jars.
+    import zipfile
+    dependencies=folder/'compiler_dependencies';dependencies.mkdir(exist_ok=True)
+    extension,=installation.glob('plugins/msi.gama.ext_*.jar')
+    with zipfile.ZipFile(extension) as archive:
+        for stem in ('jgrapht-core-', 'jts-core-'):
+            name,=[n for n in archive.namelist() if Path(n).name.startswith(stem) and n.endswith('.jar')]
+            (dependencies/Path(name).name).write_bytes(archive.read(name))
+    classpath=os.pathsep.join((str(installation/'plugins/*'),str(dependencies/'*')))
+    subprocess.run([str(installation/'jdk/bin/javac'), '-proc:none', '-cp', classpath,
         '-d', str(classes), str(ROOT/'scripts/java/RanrKernel.java'), str(ROOT/'scripts/java/NativeRoadDriving.java'), str(ROOT/'scripts/java/NativeMobil.java'), str(ROOT/'scripts/java/VinfastInfrastructure.java'), str(generated)], check=True)
     (classes/'plugin.xml').write_text('<plugin><extension point="gaml.extension"/></plugin>\n')
     manifest = folder/'MANIFEST.MF'

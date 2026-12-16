@@ -19,6 +19,8 @@ species ranr_station_agent {
     float ranr_last_capacity <- -1.0;
     int ranr_duplicate_packets <- 0;
     list<float> ranr_received_ages <- [];
+    map<string,bool> ranr_delta_sent_exp <- [];
+    map<string,bool> ranr_delta_sent_res <- [];
     int ranr_sequence <- 0;
     float ranr_next_broadcast <- 0.0;
     list<float> ranr_local_requests <- [];
@@ -31,7 +33,19 @@ species ranr_station_agent {
         if source in ranr_received_sequence.keys and version<=ranr_received_sequence[source] { ranr_duplicate_packets <- ranr_duplicate_packets+1; return nil; }
         if "expires" in packet.keys and float(packet["expires"])<at { return nil; }
         if source in ranr_received.keys and float(packet["issued"])<float(ranr_received[source]["issued"]) { ranr_duplicate_packets <- ranr_duplicate_packets+1; return nil; }
-        ranr_received[source] <- world.ranr_clone_packet(packet); ranr_received_sequence[source] <- version;
+        map<string,unknown> incoming <- world.ranr_clone_packet(packet);
+        if ranr_p2p_protocol="delta_ttl" and ("delta" in incoming.keys) and bool(incoming["delta"]) and (source in ranr_received.keys) {
+            map<string,unknown> prev <- ranr_received[source];
+            map<string,map<string,unknown>> merged_res <- [];
+            loop r over:list<map<string,unknown>>(prev["resolutions"]) { if float(r["expires"])>=at { merged_res[string(r["token"])] <- r; } }
+            loop r over:list<map<string,unknown>>(incoming["resolutions"]) { if float(r["expires"])>=at { merged_res[string(r["token"])] <- r; } }
+            map<string,map<string,unknown>> merged_exp <- [];
+            loop e over:list<map<string,unknown>>(prev["exposure"]) { string tk <- string(e["token"]); if float(e["expires"])>=at and !(tk in merged_res.keys) { merged_exp[tk] <- e; } }
+            loop e over:list<map<string,unknown>>(incoming["exposure"]) { string tk <- string(e["token"]); if float(e["expires"])>=at and !(tk in merged_res.keys) { merged_exp[tk] <- e; } }
+            incoming["exposure"] <- list(merged_exp.values);
+            incoming["resolutions"] <- list(merged_res.values);
+        }
+        ranr_received[source] <- incoming; ranr_received_sequence[source] <- version;
         ranr_received_ages << at-float(packet["issued"]);
         if "critical" in packet.keys and bool(packet["critical"]) { ranr_forecast_history <- []; }
     }
@@ -95,13 +109,39 @@ species ranr_station_agent {
             loads << load;
             ages << (string(snapshot["source"])="prior" ? ranr_ttl : max(0.0,float(observation["at"])-float(snapshot["issued"])));
         }
-        float variance <- 0.0;
-        loop cohort over: list<map<string,unknown>>(observation["exposure"]) {
-            list<float> mass <- world.ranr_outstanding_mass(cohort,float(observation["at"]));
-            float workload <- 60.0*float(cohort["energy"])/(charge_efficiency*120.0);
-            variance <- variance+int(cohort["count"])*workload^2*max(0.0,sum(mass)-sum(mass collect (each^2)));
+        list<float> state <- [];
+        if ranr_state_mode="unified" {
+            float mean_load <- mean(loads);
+            list<float> obs_rates <- list<float>(observation["rates"]);
+            float sum_cap_def <- 0.0; int cap_cnt <- 0;
+            loop sid from: 0 to: length(snapshots)-1 {
+                if travel[sid]>=0.0 {
+                    sum_cap_def <- sum_cap_def + (1.0 - world.ranr_effective_cap_ratio(snapshots[sid]));
+                    cap_cnt <- cap_cnt + 1;
+                }
+            }
+            if cap_cnt=0 {
+                loop sid from: 0 to: length(snapshots)-1 {
+                    sum_cap_def <- sum_cap_def + (1.0 - world.ranr_effective_cap_ratio(snapshots[sid]));
+                    cap_cnt <- cap_cnt + 1;
+                }
+            }
+            float mean_cap_def <- cap_cnt>0 ? (sum_cap_def / cap_cnt) : 0.0;
+            state <- [1.0,min(1.0,mean_load/1.5),min(1.0,sum(obs_rates)/(max(1,length(snapshots))*0.15)),min(1.0,max(0.0,mean_cap_def)),min(1.0,mean(ages)/15.0)];
+        } else if ranr_state_mode="repaired" {
+            float mean_load <- mean(loads);
+            float load_std <- sqrt(mean(loads collect ((each-mean_load)^2)));
+            list<float> obs_rates <- list<float>(observation["rates"]);
+            state <- [1.0,min(1.0,mean_load/1.5),min(1.0,sum(obs_rates)/(max(1,length(snapshots))*0.15)),min(1.0,load_std/0.8),min(1.0,mean(ages)/15.0)];
+        } else {
+            float variance <- 0.0;
+            loop cohort over: list<map<string,unknown>>(observation["exposure"]) {
+                list<float> mass <- world.ranr_outstanding_mass(cohort,float(observation["at"]));
+                float workload <- 60.0*float(cohort["energy"])/(charge_efficiency*120.0);
+                variance <- variance+int(cohort["count"])*workload^2*max(0.0,sum(mass)-sum(mass collect (each^2)));
+            }
+            state <- [1.0,min(1.0,mean(loads)),min(1.0,length(ranr_local_requests)/10.0),min(1.0,sqrt(variance)/(60.0*sqrt(max(1.0,ports)))),min(1.0,mean(ages)/15.0)];
         }
-        list<float> state <- [1.0,min(1.0,mean(loads)),min(1.0,length(ranr_local_requests)/10.0),min(1.0,sqrt(variance)/(60.0*sqrt(max(1.0,ports)))),min(1.0,mean(ages)/15.0)];
         list<float> weights <- world.ranr_weights(state); list<map<string,unknown>> estimates <- []; list<float> costs <- []; list<list<float>> raw_features <- []; list<list<float>> normalized_features <- [];
         loop sid from: 0 to: length(snapshots)-1 {
             if travel[sid]<0.0 {
@@ -125,7 +165,19 @@ species ranr_station_agent {
             list<float> features <- [travel[sid]+float(estimate["charge"]),float(estimate["mean"]),float(estimate["p95"]),float(estimate["externality"]),float(estimate["uncertainty"])];
             raw_features << copy(features); list<float> normalized <- [];
             float cost <- 0.0;
-            loop j from: 0 to: 4 { float value <- min(5.0,max(j=3 ? -5.0 : 0.0,features[j]/ranr_scales[j])); normalized << value; cost <- cost+weights[j]*value; }
+            if ranr_cost_mode="k2_lp2" {
+                float cost_sq <- 0.0;
+                loop j from: 0 to: 4 { float value <- min(5.0,max(j=3 ? -5.0 : 0.0,features[j]/ranr_scales[j])); normalized << value; float pos <- max(0.0,value); cost_sq <- cost_sq+weights[j]*pos*pos; }
+                cost <- sqrt(max(0.0,cost_sq));
+            } else if ranr_cost_mode="k3_signed_h" {
+                loop j from: 0 to: 4 {
+                    float value <- min(5.0,max(j=3 ? -5.0 : 0.0,features[j]/ranr_scales[j]));
+                    normalized << value;
+                    if j=3 { cost <- cost+weights[j]*value; } else { float pos <- max(0.0,value); cost <- cost+weights[j]*pos*pos; }
+                }
+            } else {
+                loop j from: 0 to: 4 { float value <- min(5.0,max(j=3 ? -5.0 : 0.0,features[j]/ranr_scales[j])); normalized << value; cost <- cost+weights[j]*value; }
+            }
             normalized_features << normalized; costs << cost;
         }
         list<float> base <- world.ranr_base(travel);
@@ -133,7 +185,7 @@ species ranr_station_agent {
             map<string,unknown> unavailable <- world.ranr_record(["selected"::-1,"probabilities"::base,"weights"::weights,"estimates"::estimates,"state"::state,"feasible_travel"::travel]);
             ranr_request_cache[key] <- unavailable; return unavailable;
         }
-        list<float> logits <- []; list<int> feasible <- [];
+        list<float> logits <- []; list<int> feasible <- []; list<float> expected_costs <- [];
         float alternative <- 0.0;
         // Explicit indexed dot product avoids duplicate-probability index ambiguity.
         alternative <- 0.0; loop sid from: 0 to: length(base)-1 { alternative <- alternative+base[sid]*costs[sid]; }
@@ -142,18 +194,51 @@ species ranr_station_agent {
             list<float> response <- world.ranr_response_mass(travel,sid,"context" in request.keys ? string(request["context"]) : "default");
             float expected <- 0.0; loop j from:0 to:length(travel)-1 { expected <- expected+response[j]*costs[j]; }
             expected <- expected+response[length(travel)]*2.0*ranr_deadline/ranr_scales[1];
-            float prior <- sum(list<float>(snapshots[sid]["powers"]))/ (1.0+travel[sid]/30.0);
-            logits << ln(prior)-expected/ranr_temperature; feasible << sid;
+            expected_costs << expected;
+            float prior_term <- ranr_use_nominal_prior ? ln(sum(list<float>(snapshots[sid]["powers"]))/(1.0+travel[sid]/30.0)) : 0.0;
+            logits << prior_term-expected/ranr_temperature; feasible << sid;
         }
-        list<float> mass <- world.ranr_softmax(logits); list<float> probabilities <- world.zero_vector(length(base));
-        loop j from: 0 to: length(feasible)-1 { probabilities[feasible[j]] <- mass[j]; }
-        int selected <- feasible[world.ranr_categorical(mass,world.ranr_uniform(201,key,0))];
+        list<float> probabilities <- world.zero_vector(length(base));
+        int selected <- -1;
+        if ranr_policy_mode="r1_argmin" or ranr_policy_mode="r2_exposure_argmin" {
+            int best_idx <- 0; float best_q <- expected_costs[0];
+            if length(feasible)>1 {
+                loop j from: 1 to: length(feasible)-1 {
+                    if expected_costs[j]<best_q-1e-12 { best_q <- expected_costs[j]; best_idx <- j; }
+                }
+            }
+            selected <- feasible[best_idx];
+            probabilities[selected] <- 1.0;
+        } else if ranr_policy_mode="r3_margin_only" or ranr_policy_mode="r3_margin_softmax" {
+            float q_min <- min(expected_costs);
+            bool adaptive_margin <- (ranr_policy_mode="r3_margin_softmax");
+            float burst_scale <- adaptive_margin ? (1.0+state[2]+0.5*state[4]) : 1.0;
+            float eff_delta <- ranr_margin_delta*burst_scale;
+            float eff_tau <- max(0.005,ranr_temperature*burst_scale);
+            list<int> active_idx <- []; list<float> active_logits <- [];
+            loop j from: 0 to: length(feasible)-1 {
+                if expected_costs[j]-q_min<=eff_delta {
+                    active_idx << j;
+                    active_logits << -(expected_costs[j]-q_min)/eff_tau;
+                }
+            }
+            list<float> sub_mass <- world.ranr_softmax(active_logits);
+            loop k from: 0 to: length(active_idx)-1 { probabilities[feasible[active_idx[k]]] <- sub_mass[k]; }
+            selected <- feasible[active_idx[world.ranr_categorical(sub_mass,world.ranr_uniform(201,key,0))]];
+        } else {
+            list<float> mass <- world.ranr_softmax(logits);
+            loop j from: 0 to: length(feasible)-1 { probabilities[feasible[j]] <- mass[j]; }
+            selected <- feasible[world.ranr_categorical(mass,world.ranr_uniform(201,key,0))];
+        }
         map<string,unknown> result <- ["selected"::selected,"probabilities"::probabilities,"weights"::weights,"estimates"::estimates,"state"::state,"feasible_travel"::travel];
         ranr_request_cache[key] <- result;
         ranr_local_rate <- 0.5*ranr_prior_rate+0.5*length(ranr_local_requests)/5.0;
         string token <- "token" in request.keys ? string(request["token"]) : string(ranr_sid)+":"+string(key)+":0";
+        float exp_expires <- (ranr_p2p_protocol="full_mesh")
+            ? (float(observation["at"])+("remaining_observation" in request.keys ? float(request["remaining_observation"]) : ranr_warmup+ranr_measure+ranr_deadline))
+            : (float(observation["at"])+ranr_ttl);
         map<string,unknown> cohort <- world.ranr_record(["key"::key,"token"::token,"anonymous"::false,"sender"::ranr_sid,"recommended"::selected,"count"::1,"version"::1,
-            "context"::("context" in request.keys ? request["context"] : "default"),"issued"::observation["at"],"expires"::(float(observation["at"])+("remaining_observation" in request.keys ? float(request["remaining_observation"]) : ranr_warmup+ranr_measure+ranr_deadline)),
+            "context"::("context" in request.keys ? request["context"] : "default"),"issued"::observation["at"],"expires"::exp_expires,
             "eta_profile"::ranr_calibration_source,"bucket"::int(floor(float(observation["at"])/5.0)),"travel"::copy(travel),"energy"::request["energy"],"max_kw"::request["max_kw"],"capacity"::request["capacity"],"soc"::request["soc"],"vehicle_model"::request["vehicle_model"],"resolved"::false]);
         if "energy_by_station" in request.keys { cohort["energy_by_station"] <- copy(request["energy_by_station"]); }
         ranr_local_exposure[token] <- cohort; ranr_dirty <- true;
@@ -166,7 +251,8 @@ species ranr_station_agent {
     action ranr_resolve(string token,string status,float at) {
         if token="" { return nil; }
         if token in ranr_resolutions.keys and string(ranr_resolutions[token]["status"])=status { return nil; }
-        map<string,unknown> resolution <- world.ranr_record(["token"::token,"status"::status,"version"::(status="arrived" ? 1 : 2),"at"::at,"source"::ranr_sid,"expires"::max(at+ranr_ttl,ranr_warmup+ranr_measure+ranr_deadline)]);
+        float res_expires <- (ranr_p2p_protocol="full_mesh") ? max(at+ranr_ttl,ranr_warmup+ranr_measure+ranr_deadline) : (at+ranr_ttl);
+        map<string,unknown> resolution <- world.ranr_record(["token"::token,"status"::status,"version"::(status="arrived" ? 1 : 2),"at"::at,"source"::ranr_sid,"expires"::res_expires]);
         if token in ranr_resolutions.keys {
             map<string,unknown> previous <- ranr_resolutions[token];
             if previous["status"]="arrived" or "arrival_at" in previous.keys {

@@ -1,0 +1,51 @@
+{
+  "check": "directed_native_graph",
+  "status": "PASS",
+  "verified_at": "2026-12-08T21:44:59+07:00",
+  "base_commit": "a22574e012f9cb58e99472796b1289eb48bb817a",
+  "summary": {
+    "native_traces": 311,
+    "native_rejections": 77,
+    "station_pairs": 121,
+    "all_11_stations_mutually_reachable": true,
+    "maximum_distance_error_m": 1.7922684492077678e-07,
+    "identical_java_and_gis_files_to_source7": 174,
+    "identical_portable_bundle_bytes": true,
+    "v11_trap_free_accessible_nodes": 21688,
+    "v11_total_graph_nodes": 22929,
+    "v11_excluded_barrier_trap_nodes": 1241,
+    "v11_all_11_stations_in_accessible_core": true,
+    "v11_pilot_mobility_unserved_fixed": 0,
+    "v11_pilot_mobility_unserved_robot": 0,
+    "v11_pilot_no_feasible_station_fixed": 0,
+    "v11_pilot_no_feasible_station_robot": 0,
+    "portable_kernel_jar_sha256": "3d3975be2c3cfc9a9898153e7d4d151a16bf4bf17266d233d57e768b9b684467"
+  },
+  "evidence_refs": [
+    {
+      "path": "/home/tinnt/Vinuni/research/ranr-context-access-20261205/v7_graph/RAW_ROUTE_COMPARISON.json",
+      "sha256": "2640a74fcbbb4533c26f795fd6ad0f7fda36eb408301f05ea1330855bf36be09",
+      "bytes": 14890
+    },
+    {
+      "path": "/home/tinnt/Vinuni/research/ranr-context-access-20261205/v7_graph/GEOMETRY_INPUT_NONINTERFERENCE.json",
+      "sha256": "746ca4a2495364c23559edf11f1b506dcadd8a580182bf63f37b6fc0bbcfe8c7",
+      "bytes": 254
+    },
+    {
+      "path": "/home/tinnt/Vinuni/research/ranr-context-access-20261205/TELEMETRY_SOURCE_NONINTERFERENCE.json",
+      "sha256": "45b95960c82af0f7573d98edb5b32957899032e99b8e26bf72f8a934774f2deb",
+      "bytes": 581
+    },
+    {
+      "path": "/home/tinnt/Vinuni/research/ranr-context-access-20261205/CS6_ROOT_CAUSE_ANALYSIS.md",
+      "sha256": "bfdbf356cf5122383d6ac84422c947831dfe41ebf85d2ca4c8cdf00a7ca80c44",
+      "bytes": 3146
+    },
+    {
+      "path": "/home/tinnt/Vinuni/research/ranr-context-access-20261205/CS5_ROOT_CAUSE_ANALYSIS.md",
+      "sha256": "87bb0021ab3f3606b5dfeada491d212dff4ece94c011762b389d4028885d6086",
+      "bytes": 3289
+    }
+  ]
+}

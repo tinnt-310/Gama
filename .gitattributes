@@ -1,6 +1,12 @@
-# Keep inputs to the portable kernel inventory byte-identical on checkout.
-scripts/java/*.java text eol=lf
-scripts/java/GAMA_TRAFFIC_LICENSE.txt text eol=lf
-scripts/java/GAMA_TRAFFIC_SOURCE.md text eol=lf
-*.cmd -text
-*.jar binary
+# Preserve scientific source/input hashes on Windows even with core.autocrlf=true.
+* -text
+.gitattributes text eol=lf
+*.py text eol=lf
+*.java text eol=lf
+*.gaml text eol=lf
+*.json text eol=lf
+*.md text eol=lf
+*.toml text eol=lf
+*.sh text eol=lf
+*.cmd text eol=crlf
+*.bat text eol=crlf

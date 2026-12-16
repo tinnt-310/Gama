@@ -1,0 +1,74 @@
+{
+  "check": "paired_exogenous_and_reproducibility",
+  "status": "PASS",
+  "verified_at": "2026-12-06T20:50:35+07:00",
+  "base_commit": "2f961b8422a5eaea9e59ce02751b4443815dcd88",
+  "summary": {
+    "all_six_exogenous_match_source7": true,
+    "all_six_exogenous_match_source8": true,
+    "cache_policy_decision": "agent_query_cache=true APPROVED (byte-identical physical/event parity in both modes; bounded generation-invalidated lists)",
+    "cache_parity": [
+      {
+        "mode": "fixed_station",
+        "identical_physical_event_files": 29,
+        "speedup": 2.570659628176981,
+        "cache_on_wall_seconds": 976.539767104201,
+        "cache_off_wall_seconds": 2510.3513546041213,
+        "cache_on_max_rss_kib": 2259000,
+        "cache_off_max_rss_kib": 1933500
+      },
+      {
+        "mode": "mobile_robot",
+        "identical_physical_event_files": 31,
+        "speedup": 2.159791758061626,
+        "cache_on_wall_seconds": 1001.6008988060057,
+        "cache_off_wall_seconds": 2163.249366108328,
+        "cache_on_max_rss_kib": 2040756,
+        "cache_off_max_rss_kib": 1963084
+      }
+    ],
+    "paired_exogenous_hashes": [
+      {
+        "name": "activity_plan.json",
+        "sha256": "98415b9e13d67e71a1c64170f41c2e6a5494ca477ca293df014e1395f02c236f"
+      },
+      {
+        "name": "traffic_plan.json",
+        "sha256": "a11d7133b449baaf0346e2066b4df15a9be6c1afbad9019550f986954c127191"
+      },
+      {
+        "name": "initial_fleet.json",
+        "sha256": "65177e683e62e9dc05be345baa3f4c9970cb95f4360b6f83e4566fc65b562e51"
+      },
+      {
+        "name": "vehicle_traits.json",
+        "sha256": "22e3c4e73dad4c7b869abf40fd734133e881a5993a076587e4e21e48cff3cab1"
+      },
+      {
+        "name": "planned_exposure.json",
+        "sha256": "7a0bc13d0610a17f779609af25c17d46c1aff3e595d0094c2204756f67399e7c"
+      },
+      {
+        "name": "road_graph.json",
+        "sha256": "c94a9e480bbecc3d63a2d59b7957283741941cfd976cb0f1b634b82dda7355d2"
+      }
+    ]
+  },
+  "evidence_refs": [
+    {
+      "path": "/home/tinnt/Vinuni/research/ranr-context-access-20261205/v7_analysis_recovery/REPRODUCIBILITY_AND_BENCHMARK.json",
+      "sha256": "3f5964a7da2a0f3690d00b4609fa9f4780b03a8044369c7512903848e4beceeb",
+      "bytes": 4892
+    },
+    {
+      "path": "/home/tinnt/Vinuni/research/ranr-context-access-20261205/V8_BOUNDED_FINAL_REVIEW.json",
+      "sha256": "33c2722b163a73f19db3217e8ae3e440e21fa2f2615e16cfd37c1849e30968a0",
+      "bytes": 10287
+    },
+    {
+      "path": "/home/tinnt/Vinuni/research/ranr-context-access-20261205/V7_EARLY_EXOGENOUS_CHECKPOINT.json",
+      "sha256": "7a71a0a8bc019e90f9bf7b788492224f76443926dbe4c81e77bf6a941caebae3",
+      "bytes": 4878
+    }
+  ]
+}

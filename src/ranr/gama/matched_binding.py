@@ -81,7 +81,7 @@ def calibration_identity(path):
                 and manifest.get('source')==data['input_sources'][name]==data.get('source'),
                 'Calibration collection provenance/train split changed')
         require(tuple(config.get(k) for k in ('warmup_minutes','measure_minutes','deadline_minutes'))
-                ==(360,3600,360) and tuple(config.get(k) for k in
+                in ((360,3600,360),(360,10080,360)) and tuple(config.get(k) for k in
                 ('background_cars','private_evs','electric_taxis'))==(3000,1000,700),
                 'Matched collection registered horizon/fleet differs')
         for file in ('configuration.json','completion.json','fitness_validation.json','physical_validation.json'):

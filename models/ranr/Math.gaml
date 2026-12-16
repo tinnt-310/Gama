@@ -66,6 +66,14 @@ global {
     bool ranr_prediction_physical_clock <- false;
     // Experimental shared-prefix queue DES; default preserves the registered kernel.
     bool ranr_incremental_externality <- false;
+    // V12 feature-flagged architectural research switches (defaults preserve Canonical V11).
+    string ranr_p2p_protocol <- "full_mesh"; // full_mesh | full_mesh_ttl | delta_ttl
+    int ranr_p2p_keyframe_every <- 6;
+    string ranr_state_mode <- "canonical"; // canonical | repaired | unified
+    string ranr_cost_mode <- "k0_linear"; // k0_linear | k2_lp2 | k3_signed_h
+    string ranr_policy_mode <- "r0_softmax"; // r0_softmax | r1_argmin | r2_exposure_argmin | r3_margin_only | r3_margin_softmax
+    bool ranr_use_nominal_prior <- true;
+    float ranr_margin_delta <- 0.02;
     float charge_efficiency <- 0.9;
     list<float> zero_vector(int count) { list<float> result <- []; if count>0 { loop k from:0 to:count-1 { result << 0.0; } } return result; }
     string ranr_method <- "RANR-AW";
@@ -254,7 +262,9 @@ global {
                 ranr_calibration_file <- string(config["calibration"]);
             }
         }
-        if length(ranr_parameters)!=(ranr_method="Fixed-Weights" ? 4 : 20) { ranr_error <- "Invalid dimensions: adaptive methods need 20, Fixed-Weights needs 4"; return nil; }
+        int n_p <- length(ranr_parameters);
+        bool valid_dim <- (ranr_method="Fixed-Weights" ? n_p=4 : (n_p=20 or n_p=24));
+        if !valid_dim { ranr_error <- "Invalid dimensions: adaptive methods need 20 or 24, Fixed-Weights needs 4"; return nil; }
         loop value over: ranr_parameters { if !(value=value and abs(value)<1e100) { ranr_error <- "Nonfinite parameters"; return nil; } }
         ranr_candidate_loaded <- true;
     }
@@ -328,6 +338,36 @@ global {
         list<map<string,unknown>> queue <- snapshot["queue"];
         float energy <- sum(queue collect ((float(each["low"])+float(each["high"]))/2.0));
         return (sum(lo)+sum(hi))/(2.0*max(1,length(powers))*60.0)+energy/(charge_efficiency*max(1e-9,sum(powers)));
+    }
+    float ranr_effective_cap_ratio(map<string,unknown> snapshot) {
+        if charging_system_mode="mobile_robot" {
+            if !("robot_state" in snapshot.keys) { return 0.5; }
+            map<string,unknown> rs <- map<string,unknown>(snapshot["robot_state"]);
+            list<map<string,unknown>> robots <- ("robots" in rs.keys) ? list<map<string,unknown>>(rs["robots"]) : [];
+            if empty(robots) { return 0.0; }
+            float cap_kwh <- ranr_robot_capacity_kwh;
+            if "config" in rs.keys {
+                map<string,unknown> rcfg <- map<string,unknown>(rs["config"]);
+                if "capacity_kwh" in rcfg.keys { cap_kwh <- float(rcfg["capacity_kwh"]); }
+            }
+            float idle_ready <- 0.0;
+            loop r over: robots {
+                float soc <- ("energy" in r.keys ? float(r["energy"]) : 0.0) / max(1e-9, cap_kwh);
+                string st <- "state" in r.keys ? string(r["state"]) : "IDLE";
+                if st="IDLE" and soc>0.25 { idle_ready <- idle_ready + 1.0; }
+                else if st!="OUT_OF_SERVICE" and st!="RECHARGING" and soc>0.25 { idle_ready <- idle_ready + 0.35; }
+            }
+            return min(1.0, max(0.0, idle_ready / max(1.0, float(length(robots)))));
+        } else {
+            list<float> powers <- list<float>(snapshot["powers"]);
+            if empty(powers) { return 0.0; }
+            float nom_p <- sum(powers);
+            if nom_p<=1e-9 { return 0.0; }
+            float agg_kw <- ("aggregate_kw" in snapshot.keys) ? float(snapshot["aggregate_kw"]) : nom_p;
+            int n_busy <- ("busy" in snapshot.keys) ? length(list(snapshot["busy"])) : 0;
+            float free_ports <- max(0.0, float(length(powers) - n_busy));
+            return min(1.0, max(0.0, (agg_kw / max(1e-9, nom_p)) * (0.3 + 0.7 * (free_ports / max(1.0, float(length(powers)))))));
+        }
     }
     float ranr_normal(int domain,int entity,int draw) {
         return sqrt(-2.0*ln(ranr_uniform(domain,entity,2*draw)))*cos(360.0*ranr_uniform(domain,entity,2*draw+1));
@@ -411,13 +451,19 @@ global {
     }
     list<float> ranr_weights(list<float> state) {
         assert length(state)=5;
-        int count <- ranr_method="Fixed-Weights" ? 4 : 20;
-        assert length(ranr_parameters)=count;
+        int n_params <- length(ranr_parameters);
+        bool mode_biased <- (ranr_method!="Fixed-Weights" and n_params=24);
+        int count <- ranr_method="Fixed-Weights" ? 4 : (mode_biased ? 24 : 20);
+        assert n_params=count;
+        float mode_flag <- (charging_system_mode="mobile_robot") ? 1.0 : 0.0;
         list<float> logits <- [];
         loop k from: 0 to: 3 {
             float value <- 0.0;
             if ranr_method="Fixed-Weights" { value <- ranr_parameters[k]; }
-            else { loop j from: 0 to: 4 { value <- value+ranr_parameters[k*5+j]*state[j]; } }
+            else {
+                loop j from: 0 to: 4 { value <- value+ranr_parameters[k*5+j]*state[j]; }
+                if mode_biased { value <- value+ranr_parameters[20+k]*mode_flag; }
+            }
             logits << value;
         }
         logits << 0.0;

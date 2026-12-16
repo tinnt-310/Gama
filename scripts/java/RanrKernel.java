@@ -9,6 +9,11 @@ import msi.gaml.operators.Containers;
 
 /** Experimental GAMA operator. It is not an independent simulator or fitness evaluator. */
 public final class RanrKernel {
+    public static IMap<String,Object> route(IScope scope,IMap<String,Object> input) {return MotorcarRouting.apply(scope,input);}
+    public static Integer utf8Bytes(IScope scope, IMap<String,Object> input) {
+        String payload = (String) input.get("payload");
+        return payload.getBytes(java.nio.charset.StandardCharsets.UTF_8).length;
+    }
     public static IMap<String,Object> fleet(IScope scope,IMap<String,Object> input) { return gamaMap(VinfastInfrastructure.fleet(input)); }
     public static IMap<String,Object> robot(IScope scope,IMap<String,Object> input) { return gamaMap(VinfastInfrastructure.robot(input)); }
     private static IMap<String,Object> gamaMap(Map<?,?> source) {
@@ -265,7 +270,7 @@ public final class RanrKernel {
         final double[] powers,taperSoc,taperFactors,at,stop,maxKw,soc,energy,starts,finishes,received,remaining,freeAfter,rates;
         final int n,ports;final int[] owner;final boolean[] observed;final Integer[] arrivalOrder;
         final List<Integer> cancellable=new ArrayList<>();final List<?> jobs;final ReadyQueue ready;
-        double clock=0;int iterations=0,nextArrival=0,unfinishedCount=0,energyCount=0;boolean terminal=false;
+        double clock=0;int iterations=0,nextArrival=0,unfinishedCount=0,energyCount=0,unstartedCount=0;boolean terminal=false;
         EventState(double tick,double eta,double capacity,double[] powers,List<?> jobs,double aggregate,double until,
                    double[] taperSoc,double[] taperFactors,boolean physical) {
             this.tick=tick;this.eta=eta;this.capacity=capacity;this.powers=powers;this.jobs=jobs;
@@ -293,63 +298,82 @@ public final class RanrKernel {
                     observed[p]=true;starts[j]=0.0;if(remaining[j]==0.0)finishes[j]=0.0;else owner[p]=j;
                 }
             }
-            for(int j=0;j<n;j++){if(finishes[j]<0.0)unfinishedCount++;if(remaining[j]>1e-9)energyCount++;}
+            for(int j=0;j<n;j++){if(finishes[j]<0.0)unfinishedCount++;if(remaining[j]>1e-9)energyCount++;if(starts[j]<0.0 && finishes[j]<0.0)unstartedCount++;}
             terminal=n==0;
+        }
+        boolean isAllIdleAtClock() {
+            if(ready.size>0)return false;
+            for(int p=0;p<ports;p++)if(owner[p]>=0 || freeAfter[p]>clock+1e-9)return false;
+            return true;
+        }
+        boolean stepTo(double boundary,int requireFinishIdx) {
+            if(terminal || clock>=Math.min(until,boundary)-1e-10 || iterations>=100000)return false;
+            if(requireFinishIdx==-1 && unstartedCount==0){terminal=true;return false;}
+            if(requireFinishIdx>=0 && unstartedCount==0 && finishes[requireFinishIdx]>=0.0){terminal=true;return false;}
+            iterations++;
+            for(int j:cancellable)if(finishes[j]<0.0 && clock>=stop[j]-1e-9) {
+                if(starts[j]<0.0)unstartedCount--;
+                finishes[j]=clock;unfinishedCount--;
+                for(int p=0;p<ports;p++)if(owner[p]==j){owner[p]=-1;freeAfter[p]=clock;}
+            }
+            while(nextArrival<n) {
+                int j=arrivalOrder[nextArrival];
+                if(starts[j]>=0.0 || finishes[j]>=0.0){nextArrival++;continue;}
+                if(at[j]>clock+1e-9)break;
+                ready.add(j);nextArrival++;
+            }
+            while(ready.size>0) {
+                int j=ready.peek();if(finishes[j]>=0.0){ready.poll();continue;}
+                int selected=-1;
+                for(int p=0;p<ports;p++)if(owner[p]<0 && freeAfter[p]<=clock+1e-9 && powers[p]>0.0
+                    && (selected<0 || powers[p]>powers[Math.max(0,selected)]))selected=p;
+                if(selected<0)break;
+                ready.poll();starts[j]=clock;unstartedCount--;
+                if(remaining[j]==0.0){finishes[j]=clock;unfinishedCount--;}else owner[selected]=j;
+            }
+            if(requireFinishIdx==-1 && unstartedCount==0){terminal=true;return false;}
+            if(requireFinishIdx>=0 && unstartedCount==0 && finishes[requireFinishIdx]>=0.0){terminal=true;return false;}
+            double demand=0;
+            for(int p=0;p<ports;p++) {
+                int j=owner[p];double limit=0;
+                if(j>=0){double factor=taperFactors[0];for(int k=0;k<taperSoc.length;k++)if(soc[j]>=taperSoc[k]-1e-9)factor=taperFactors[k];limit=Math.max(0.0,maxKw[j]*factor);}
+                rates[p]=Math.max(0.0,Math.min(powers[p],limit));demand+=rates[p];
+            }
+            if(demand>aggregate && demand>0.0)for(int p=0;p<ports;p++)rates[p]=rates[p]*aggregate/demand;
+            double interval=until-clock;boolean future=false;
+            for(int j:cancellable)if(finishes[j]<0.0 && stop[j]>clock+1e-9 && stop[j]<until){interval=Math.min(interval,stop[j]-clock);future=true;}
+            if(nextArrival<n){interval=Math.min(interval,at[arrivalOrder[nextArrival]]-clock);future=true;}
+            for(int p=0;p<ports;p++) {
+                if(freeAfter[p]>clock+1e-9){interval=Math.min(interval,freeAfter[p]-clock);future=true;}
+                int j=owner[p];double rate=rates[p];
+                if(j>=0 && rate>0.0){future=true;interval=Math.min(interval,60.0*remaining[j]/(eta*rate));
+                    for(double b:taperSoc)if(b>soc[j]+1e-7)interval=Math.min(interval,60.0*(b-soc[j])*get(map(jobs.get(j)),"capacity",capacity)/(100.0*eta*rate));}
+            }
+            if(!future || interval<=0.0){terminal=true;return false;}
+            interval=Math.min(interval,boundary-clock);
+            for(int p=0;p<ports;p++) {
+                int j=owner[p];if(j<0)continue;
+                double delivered=Math.min(remaining[j],eta*rates[p]*interval/60.0),before=remaining[j];remaining[j]-=delivered;
+                if(before>1e-9 && remaining[j]<=1e-9)energyCount--;
+                received[j]+=delivered;soc[j]+=100.0*delivered/get(map(jobs.get(j)),"capacity",capacity);
+                if(remaining[j]==0.0 || (energy[j]>1e-9 && remaining[j]<=1e-9)) {
+                    finishes[j]=clock+interval;unfinishedCount--;owner[p]=-1;
+                    freeAfter[p]=physical?clock+interval:tick*Math.ceil((clock+interval)/tick-1e-10);
+                    if(!physical && freeAfter[p]<=clock)freeAfter[p]=tick*(Math.floor(clock/tick)+1.0);
+                }
+            }
+            clock+=interval;if(energyCount==0 && unfinishedCount==0)terminal=true;
+            return true;
         }
         /** Left limit: integrate to the fork, defer cancellations/arrivals there. */
         void advance(double boundary) {
-            while(!terminal && clock<Math.min(until,boundary)-1e-10 && iterations<100000) {
-                iterations++;
-                for(int j:cancellable)if(finishes[j]<0.0 && clock>=stop[j]-1e-9) {
-                    finishes[j]=clock;unfinishedCount--;
-                    for(int p=0;p<ports;p++)if(owner[p]==j){owner[p]=-1;freeAfter[p]=clock;}
-                }
-                while(nextArrival<n) {
-                    int j=arrivalOrder[nextArrival];
-                    if(starts[j]>=0.0 || finishes[j]>=0.0){nextArrival++;continue;}
-                    if(at[j]>clock+1e-9)break;
-                    ready.add(j);nextArrival++;
-                }
-                while(ready.size>0) {
-                    int j=ready.peek();if(finishes[j]>=0.0){ready.poll();continue;}
-                    int selected=-1;
-                    for(int p=0;p<ports;p++)if(owner[p]<0 && freeAfter[p]<=clock+1e-9 && powers[p]>0.0
-                        && (selected<0 || powers[p]>powers[Math.max(0,selected)]))selected=p;
-                    if(selected<0)break;
-                    ready.poll();starts[j]=clock;
-                    if(remaining[j]==0.0){finishes[j]=clock;unfinishedCount--;}else owner[selected]=j;
-                }
-                double demand=0;
-                for(int p=0;p<ports;p++) {
-                    int j=owner[p];double limit=0;
-                    if(j>=0){double factor=taperFactors[0];for(int k=0;k<taperSoc.length;k++)if(soc[j]>=taperSoc[k]-1e-9)factor=taperFactors[k];limit=Math.max(0.0,maxKw[j]*factor);}
-                    rates[p]=Math.max(0.0,Math.min(powers[p],limit));demand+=rates[p];
-                }
-                if(demand>aggregate && demand>0.0)for(int p=0;p<ports;p++)rates[p]=rates[p]*aggregate/demand;
-                double interval=until-clock;boolean future=false;
-                for(int j:cancellable)if(finishes[j]<0.0 && stop[j]>clock+1e-9 && stop[j]<until){interval=Math.min(interval,stop[j]-clock);future=true;}
-                if(nextArrival<n){interval=Math.min(interval,at[arrivalOrder[nextArrival]]-clock);future=true;}
-                for(int p=0;p<ports;p++) {
-                    if(freeAfter[p]>clock+1e-9){interval=Math.min(interval,freeAfter[p]-clock);future=true;}
-                    int j=owner[p];double rate=rates[p];
-                    if(j>=0 && rate>0.0){future=true;interval=Math.min(interval,60.0*remaining[j]/(eta*rate));
-                        for(double b:taperSoc)if(b>soc[j]+1e-7)interval=Math.min(interval,60.0*(b-soc[j])*get(map(jobs.get(j)),"capacity",capacity)/(100.0*eta*rate));}
-                }
-                if(!future || interval<=0.0){terminal=true;break;}
-                interval=Math.min(interval,boundary-clock);
-                for(int p=0;p<ports;p++) {
-                    int j=owner[p];if(j<0)continue;
-                    double delivered=Math.min(remaining[j],eta*rates[p]*interval/60.0),before=remaining[j];remaining[j]-=delivered;
-                    if(before>1e-9 && remaining[j]<=1e-9)energyCount--;
-                    received[j]+=delivered;soc[j]+=100.0*delivered/get(map(jobs.get(j)),"capacity",capacity);
-                    if(remaining[j]==0.0 || (energy[j]>1e-9 && remaining[j]<=1e-9)) {
-                        finishes[j]=clock+interval;unfinishedCount--;owner[p]=-1;
-                        freeAfter[p]=physical?clock+interval:tick*Math.ceil((clock+interval)/tick-1e-10);
-                        if(!physical && freeAfter[p]<=clock)freeAfter[p]=tick*(Math.floor(clock/tick)+1.0);
-                    }
-                }
-                clock+=interval;if(energyCount==0 && unfinishedCount==0)terminal=true;
-            }
+            while(stepTo(boundary,-2)){}
+        }
+        double waitFor(int j) {
+            return starts[j]>=0.0?Math.max(0.0,starts[j]-at[j]):Math.max(0.0,(finishes[j]>=0.0?finishes[j]:Math.min(until,clock))-at[j]);
+        }
+        double serviceFor(int j) {
+            return finishes[j]>=0.0?Math.max(0.0,finishes[j]-starts[j]):(starts[j]>=0.0?Math.max(0.0,clock-starts[j]):0.0);
         }
         private static double[] insert(double[] old,int index,double value) {
             double[] copy=new double[old.length+1];System.arraycopy(old,0,copy,0,index);copy[index]=value;
@@ -386,7 +410,7 @@ public final class RanrKernel {
             copy.ready.size=ready.size;
             for(int k=0;k<ready.size;k++){int j=ready.heap[k];copy.ready.heap[k]=j<index?j:j+1;}
             copy.clock=clock;copy.iterations=iterations;copy.unfinishedCount=unfinishedCount+1;
-            copy.energyCount=energyCount+(copy.energy[index]>1e-9?1:0);copy.terminal=false;
+            copy.energyCount=energyCount+(copy.energy[index]>1e-9?1:0);copy.unstartedCount=unstartedCount+1;copy.terminal=false;
             return copy;
         }
         Schedule finish() {
@@ -421,9 +445,31 @@ public final class RanrKernel {
                 return new ForkedPair(scheduleRaw(tick,eta,capacity,powers,jobs,aggregate,until,taperSoc,taperFactors,physical),
                     scheduleRaw(tick,eta,capacity,powers,inserted,aggregate,until,taperSoc,taperFactors,physical),index,0,true);
             }
-            Schedule baseline=shared.finish(),candidate=with.finish();
-            if(baseline.iterations<100000 && candidate.iterations<100000)
+            if(shared.unstartedCount==0) {
+                while(with.stepTo(until,index)){}
+            } else {
+                while(!shared.terminal || !with.terminal) {
+                    if(with.finishes[index]>=0.0 && Math.abs(shared.clock-with.clock)<=1e-10
+                        && shared.isAllIdleAtClock() && with.isAllIdleAtClock() && shared.nextArrival+1==with.nextArrival) break;
+                    if(!shared.terminal && (with.terminal || shared.clock<=with.clock)) shared.stepTo(until,-1);
+                    else if(!with.terminal) with.stepTo(until,index);
+                    else break;
+                }
+            }
+            if(shared.iterations<100000 && with.iterations<100000) {
+                double[] bw=new double[shared.n],bs=new double[shared.n],iw=new double[with.n],is=new double[with.n];
+                double bt=0,it=0;
+                for(int j=0;j<shared.n;j++) {
+                    int jIns=j<index?j:j+1;
+                    if(shared.starts[j]<0.0 && shared.finishes[j]<0.0 && with.starts[jIns]<0.0 && with.finishes[jIns]<0.0)continue;
+                    bw[j]=shared.waitFor(j);bs[j]=shared.serviceFor(j);bt+=bw[j];
+                    iw[jIns]=with.waitFor(jIns);is[jIns]=with.serviceFor(jIns);it+=iw[jIns];
+                }
+                iw[index]=with.waitFor(index);is[index]=with.serviceFor(index);it+=iw[index];
+                Schedule baseline=new Schedule(shared.starts,shared.finishes,shared.received,shared.remaining,bs,bw,bt,shared.clock,true,shared.iterations);
+                Schedule candidate=new Schedule(with.starts,with.finishes,with.received,with.remaining,is,iw,it,with.clock,true,with.iterations);
                 return new ForkedPair(baseline,candidate,index,sharedIterations,false);
+            }
         }
         return new ForkedPair(scheduleRaw(tick,eta,capacity,powers,jobs,aggregate,until,taperSoc,taperFactors,physical),
             scheduleRaw(tick,eta,capacity,powers,inserted,aggregate,until,taperSoc,taperFactors,physical),index,0,true);
@@ -540,26 +586,36 @@ public final class RanrKernel {
             IList<IMap<String,Object>> withProbe=GamaListFactory.create(Types.MAP);withProbe.addAll(jobs);withProbe.add(probe);
             withProbe.sort(Comparator.comparingDouble(row->get(row,"at",0)));int probeIndex=withProbe.indexOf(probe);
             long insertedStart=System.nanoTime();
-            Shadow inserted,baseline=null;
-            if(Boolean.TRUE.equals(payload.get("incremental_externality")) && !method.equals("No-Prediction")) {
+            double waiting,nominal,extVal;
+            if(Boolean.TRUE.equals(payload.get("incremental_externality")) && !method.equals("No-Prediction") && snapshot.containsKey("robot_state")) {
                 long pairedStart=System.nanoTime();
-                Shadow[] pair=shadowPair(scope,snapshot,releases,jobs,probe,payload);baseline=pair[0];inserted=pair[1];
-                externalNanos+=System.nanoTime()-pairedStart;
-            } else inserted=shadow(scope,snapshot,releases,withProbe,payload);
-            pairedNanos+=System.nanoTime()-insertedStart;
-            queueCalls++;
-            double waiting=inserted.waits[probeIndex];waits[sample]=waiting;
-            if(waiting>5.0)congested++;
-            double nominal=inserted.services[probeIndex];double maxPower=powers[0];
-            for(double v:powers)maxPower=Math.max(maxPower,v);
+                List<?> res=observation.containsKey("resolutions")?values(observation.get("resolutions")):Collections.emptyList();
+                Map<String,Object> pair=VinfastInfrastructure.shadowPair(map(snapshot.get("robot_state")),jobs,probe,res,1e6);
+                long elapsed=System.nanoTime()-pairedStart;externalNanos+=elapsed;pairedNanos+=System.nanoTime()-insertedStart;
+                queueCalls+=2;
+                waiting=get(pair,"probe_wait",0);nominal=get(pair,"probe_service",0);extVal=get(pair,"externality",0);
+            } else {
+                Shadow inserted,baseline=null;
+                if(Boolean.TRUE.equals(payload.get("incremental_externality")) && !method.equals("No-Prediction")) {
+                    long pairedStart=System.nanoTime();
+                    Shadow[] pair=shadowPair(scope,snapshot,releases,jobs,probe,payload);baseline=pair[0];inserted=pair[1];
+                    externalNanos+=System.nanoTime()-pairedStart;
+                } else inserted=shadow(scope,snapshot,releases,withProbe,payload);
+                pairedNanos+=System.nanoTime()-insertedStart;
+                queueCalls++;
+                waiting=inserted.waits[probeIndex];nominal=inserted.services[probeIndex];
+                if(method.equals("No-Prediction"))extVal=0.0;
+                else {
+                    boolean separateBaseline=baseline==null;long start=System.nanoTime();if(separateBaseline)baseline=shadow(scope,snapshot,releases,jobs,payload);queueCalls++;
+                    extVal=inserted.total-waiting-baseline.total;long elapsed=System.nanoTime()-start;externalNanos+=elapsed;if(separateBaseline)pairedNanos+=elapsed;
+                }
+            }
+            waits[sample]=waiting;if(waiting>5.0)congested++;
+            double maxPower=powers[0];for(double v:powers)maxPower=Math.max(maxPower,v);
             charges[sample]=nominal>0.0?nominal:60.0*get(request,"energy",0)/(efficiency*Math.max(1e-9,Math.min(maxPower,get(request,"max_kw",0))));
             double[] energies=new double[jobs.size()];for(int j=0;j<jobs.size();j++)energies[j]=get(jobs.get(j),"energy",0);
             workloads[sample]=sum(scope,energies);
-            if(method.equals("No-Prediction"))externalities[sample]=0.0;
-            else {
-                boolean separateBaseline=baseline==null;long start=System.nanoTime();if(separateBaseline)baseline=shadow(scope,snapshot,releases,jobs,payload);queueCalls++;
-                externalities[sample]=inserted.total-waiting-baseline.total;long elapsed=System.nanoTime()-start;externalNanos+=elapsed;if(separateBaseline)pairedNanos+=elapsed;
-            }
+            externalities[sample]=extVal;
         }
         double meanWait=mean(scope,waits);double[] squared=new double[samples];
         for(int i=0;i<samples;i++)squared[i]=Math.pow(waits[i]-meanWait,2.0);
@@ -861,5 +917,282 @@ public final class RanrKernel {
             total+=waits[j];
         }
         return new Schedule(starts,finishes,received,remaining,services,waits,total,clock,cleared,iterations);
+    }
+}
+
+/** Simulation-owned deterministic road planner. No static mutable cross-run cache. */
+final class MotorcarRouting {
+    private static final String ENGINE="ranr_motorcar_routing_v2";
+    private static final String HISTORY="ranr_motorcar_turn_state_v2";
+    private static final String RECORDED_PATH="ranr_motorcar_recorded_path";
+    private static final String RECORDED_INDEX="ranr_motorcar_recorded_index";
+    private static final class Rule {
+        final Set<Integer> next; final boolean only;
+        Rule(Map r) { next=new HashSet<>(); for(Object x:(List)r.get("next"))next.add(((Number)x).intValue());only=(Boolean)r.get("only"); }
+    }
+    private static final class Trie {
+        final Map<Integer,Integer> children=new HashMap<>();final List<Rule> rules=new ArrayList<>();final List<Integer> prefix=new ArrayList<>();int fail;
+    }
+    private static final class Arc {
+        int id,from,to; String way,osmSource,osmTarget; double weight; msi.gama.metamodel.agent.IAgent agent;
+    }
+    private static final class Tree {
+        final Map<Long,Double> distance=new HashMap<>();final Map<Long,Long> parent=new HashMap<>();final Map<Long,Integer> edge=new HashMap<>();final Map<Integer,Long> best=new HashMap<>();
+    }
+    private static final class Via {
+        final String id,way; final boolean only; final Set<String> from,to,nodes;
+        Via(Map row) {
+            id=String.valueOf(row.get("id"));way=String.valueOf(row.get("via_way"));only=(Boolean)row.get("only");
+            from=strings(row.get("from_ways"));to=strings(row.get("to_ways"));nodes=strings(row.get("entry_nodes"));
+            if(from.contains(way)||to.contains(way))throw new IllegalArgumentException("Repeated from/via/to role requires a separately verified profile");
+        }
+        private static Set<String> strings(Object values) {Set<String> result=new HashSet<>();for(Object v:(List)values)result.add(String.valueOf(v));return result;}
+    }
+    private record State(int incoming,java.math.BigInteger pending) {}
+    private static final class Engine {
+        final msi.gama.util.graph.IGraph graph;
+        final List<msi.gama.metamodel.agent.IAgent> vertices=new ArrayList<>();
+        final IdentityHashMap<Object,Integer> vertexIndex=new IdentityHashMap<>();
+        final List<List<Arc>> outgoing=new ArrayList<>();final Arc[] arcs;
+        final Map<Integer,List<Rule>> nodeRules=new HashMap<>();final List<Via> vias=new ArrayList<>();
+        final Map<Integer,List<Integer>> entries=new HashMap<>();
+        final Map<Integer,Map<String,java.math.BigInteger>> entryMasks=new HashMap<>();
+        final Map<java.math.BigInteger,String> maskWay=new HashMap<>();
+        final Set<Integer> relevant=new HashSet<>();final List<State> states=new ArrayList<>();final Map<State,Integer> stateIndex=new HashMap<>();
+        final LinkedHashMap<Long,Tree> trees=new LinkedHashMap<>(8,.75f,true) {
+            @Override protected boolean removeEldestEntry(Map.Entry<Long,Tree> e) {return size()>4;}
+        };
+        Engine(msi.gama.util.graph.IGraph g,Map policy) {
+            if(!"motorcar-road-profile-v2-way-state".equals(policy.get("schema")))throw new IllegalArgumentException("Unsupported motorcar route policy schema");
+            graph=g;List rows=(List)policy.get("arcs");arcs=new Arc[rows.size()];
+            for(Object v:g.getVertices()) {vertexIndex.put(v,vertices.size());vertices.add((msi.gama.metamodel.agent.IAgent)v);outgoing.add(new ArrayList<>());}
+            for(Object object:g.getEdges()) {
+                var agent=(msi.gama.metamodel.agent.IAgent)object;int id=((Number)agent.getAttribute("ranr_route_arc")).intValue();
+                if(id<0||id>=arcs.length||arcs[id]!=null)throw new IllegalArgumentException("Motorcar arc identity mismatch");
+                Map row=(Map)rows.get(id);Arc a=new Arc();a.id=id;a.agent=agent;a.from=vertexIndex.get(g.getEdgeSource(object));a.to=vertexIndex.get(g.getEdgeTarget(object));a.weight=g.getEdgeWeight(object);
+                a.way=String.valueOf(row.get("way"));a.osmSource=String.valueOf(row.get("source"));a.osmTarget=String.valueOf(row.get("target"));
+                if(!(a.weight>0.0)||!Double.isFinite(a.weight))throw new IllegalArgumentException("Invalid motorcar arc length");
+                arcs[id]=a;outgoing.get(a.from).add(a);
+            }
+            for(Arc a:arcs)if(a==null)throw new IllegalArgumentException("Missing motorcar arc");
+            for(List<Arc> xs:outgoing)xs.sort(Comparator.comparingInt(a->a.id));
+            for(Object value:(List)policy.get("turn_rules")) {
+                Map row=(Map)value;List prefix=(List)row.get("prefix");if(prefix.size()!=1)throw new IllegalArgumentException("Via-way rules must retain way context, not edge prefixes");
+                int incoming=((Number)prefix.get(0)).intValue();nodeRules.computeIfAbsent(incoming,k->new ArrayList<>()).add(new Rule(row));relevant.add(incoming);
+            }
+            List<Map> viaRows=new ArrayList<>((List)policy.get("via_rules"));viaRows.sort(Comparator.comparing(r->new java.math.BigInteger(String.valueOf(r.get("id")))));
+            for(Map row:viaRows)vias.add(new Via(row));
+            for(Arc a:arcs) {
+                for(int i=0;i<vias.size();i++) {
+                    Via v=vias.get(i);
+                    if(v.from.contains(a.way)&&v.nodes.contains(a.osmTarget)) {
+                        entries.computeIfAbsent(a.id,k->new ArrayList<>()).add(i);relevant.add(a.id);
+                        Map<String,java.math.BigInteger> masks=entryMasks.computeIfAbsent(a.id,k->new HashMap<>());
+                        masks.put(v.way,masks.getOrDefault(v.way,java.math.BigInteger.ZERO).setBit(i));
+                    }
+                }
+            }
+            Set<State> possible=new HashSet<>();possible.add(new State(-1,java.math.BigInteger.ZERO));
+            for(int incoming:relevant)possible.add(new State(incoming,java.math.BigInteger.ZERO));
+            for(var group:entryMasks.values())for(var e:group.entrySet()) {
+                maskWay.put(e.getValue(),e.getKey());
+                for(Arc a:arcs)if(a.way.equals(e.getKey()))possible.add(new State(relevant.contains(a.id)?a.id:-1,e.getValue()));
+            }
+            states.addAll(possible);states.sort(Comparator.comparing(State::pending).thenComparingInt(State::incoming));
+            for(int i=0;i<states.size();i++)stateIndex.put(states.get(i),i);
+            if(!states.get(0).equals(new State(-1,java.math.BigInteger.ZERO)))throw new IllegalStateException("Initial routing state must be canonical zero");
+        }
+        IList<msi.gama.metamodel.agent.IAgent> accessibleVertices() {
+            int n=arcs.length,vCount=vertices.size();
+            List<List<Integer>> adj=new ArrayList<>(n),radj=new ArrayList<>(n);
+            for(int i=0;i<n;i++) {adj.add(new ArrayList<>());radj.add(new ArrayList<>());}
+            for(Arc a:arcs) {
+                for(Arc b:outgoing.get(a.to)) {
+                    boolean ok=true;
+                    for(Rule r:nodeRules.getOrDefault(a.id,List.of()))if(r.only!=r.next.contains(b.id)) {ok=false;break;}
+                    if(ok) {adj.get(a.id).add(b.id);radj.get(b.id).add(a.id);}
+                }
+            }
+            boolean[] vis=new boolean[n];int[] order=new int[n];int ordPos=0;
+            int[] stNode=new int[n],stIdx=new int[n];
+            for(int start=0;start<n;start++) {
+                if(vis[start])continue;
+                int top=0;vis[start]=true;stNode[top]=start;stIdx[top]=0;top++;
+                while(top>0) {
+                    int u=stNode[top-1],idx=stIdx[top-1];
+                    List<Integer> nxt=adj.get(u);
+                    if(idx<nxt.size()) {
+                        stIdx[top-1]=idx+1;int w=nxt.get(idx);
+                        if(!vis[w]) {vis[w]=true;stNode[top]=w;stIdx[top]=0;top++;}
+                    } else {top--;order[ordPos++]=u;}
+                }
+            }
+            Arrays.fill(vis,false);
+            List<Integer> bestComp=Collections.emptyList();
+            int[] stack=new int[n];
+            for(int i=n-1;i>=0;i--) {
+                int start=order[i];if(vis[start])continue;
+                List<Integer> comp=new ArrayList<>();
+                int top=0;vis[start]=true;stack[top++]=start;
+                while(top>0) {
+                    int u=stack[--top];comp.add(u);
+                    for(int w:radj.get(u))if(!vis[w]) {vis[w]=true;stack[top++]=w;}
+                }
+                if(comp.size()>bestComp.size())bestComp=comp;
+            }
+            IList<msi.gama.metamodel.agent.IAgent> result=GamaListFactory.create(Types.AGENT);
+            if(bestComp.size()<=1) {result.addAll(vertices);return result;}
+            boolean[] fwd=new boolean[n],bwd=new boolean[n];
+            ArrayDeque<Integer> q=new ArrayDeque<>();
+            for(int a:bestComp) {fwd[a]=true;q.add(a);}
+            while(!q.isEmpty()) {int u=q.poll();for(int w:adj.get(u))if(!fwd[w]) {fwd[w]=true;q.add(w);}}
+            for(int a:bestComp) {bwd[a]=true;q.add(a);}
+            while(!q.isEmpty()) {int u=q.poll();for(int w:radj.get(u))if(!bwd[w]) {bwd[w]=true;q.add(w);}}
+            List<List<Integer>> incByV=new ArrayList<>(vCount),outByV=new ArrayList<>(vCount);
+            for(int v=0;v<vCount;v++) {incByV.add(new ArrayList<>());outByV.add(new ArrayList<>());}
+            for(Arc a:arcs) {incByV.get(a.to).add(a.id);outByV.get(a.from).add(a.id);}
+            for(int v=0;v<vCount;v++) {
+                boolean hasInc=false,hasOut=false,safe=true;
+                for(int a:outByV.get(v))if(bwd[a]) {hasOut=true;break;}
+                if(!hasOut)continue;
+                for(int a:incByV.get(v))if(fwd[a]) {
+                    hasInc=true;
+                    boolean canExit=false;
+                    for(int nxt:adj.get(a))if(bwd[nxt]) {canExit=true;break;}
+                    if(!canExit) {safe=false;break;}
+                }
+                if(hasInc&&safe)result.add(vertices.get(v));
+            }
+            if(result.isEmpty())result.addAll(vertices);
+            return result;
+        }
+        int advance(int state,int edge) {
+            State s=states.get(state);Arc a=arcs[edge];
+            for(Rule r:nodeRules.getOrDefault(s.incoming(),List.of()))if(r.only!=r.next.contains(edge))return -1;
+            java.math.BigInteger carried=java.math.BigInteger.ZERO;
+            if(s.pending().signum()!=0) {
+                if(a.way.equals(maskWay.get(s.pending())))carried=s.pending();
+                else {
+                    java.math.BigInteger remaining=s.pending();
+                    while(remaining.signum()!=0) {
+                        int i=remaining.getLowestSetBit();Via v=vias.get(i);
+                        if(v.only!=v.to.contains(a.way))return -1;
+                        remaining=remaining.clearBit(i);
+                    }
+                }
+            }
+            for(int i:entries.getOrDefault(s.incoming(),List.of())) {
+                Via v=vias.get(i);if(v.only&&!a.way.equals(v.way))return -1;
+            }
+            java.math.BigInteger entered=entryMasks.getOrDefault(s.incoming(),Map.of()).getOrDefault(a.way,java.math.BigInteger.ZERO);
+            java.math.BigInteger pending=carried.or(entered);int incoming=relevant.contains(edge)?edge:-1;
+            if(incoming<0&&pending.signum()==0)return 0;
+            Integer next=stateIndex.get(new State(incoming,pending));
+            if(next==null)throw new IllegalStateException("Unregistered persistent via-way state");return next;
+        }
+        IList<String> viaIds(int state) {
+            IList<String> result=GamaListFactory.create(Types.STRING);java.math.BigInteger bits=states.get(state).pending();
+            while(bits.signum()!=0) {int i=bits.getLowestSetBit();result.add(vias.get(i).id);bits=bits.clearBit(i);}return result;
+        }
+        String describe(int state) {return "incoming="+states.get(state).incoming()+" via_relations="+viaIds(state);}
+        long key(int vertex,int state) {return ((long)state)*vertices.size()+vertex;}
+        Tree tree(int source,int initial) {
+            long root=key(source,initial);Tree cached=trees.get(root);if(cached!=null)return cached;
+            Tree t=search(source,initial,null);trees.put(root,t);return t;
+        }
+        Tree search(int source,int initial,Integer target) {
+            long root=key(source,initial);Tree t=new Tree();t.distance.put(root,0.0);
+            record Item(long key,double distance) {}
+            PriorityQueue<Item> queue=new PriorityQueue<>(Comparator.comparingDouble(Item::distance).thenComparingLong(Item::key));queue.add(new Item(root,0.0));
+            while(!queue.isEmpty()) {
+                Item item=queue.remove();long at=item.key();if(item.distance()!=t.distance.get(at))continue;
+                int node=(int)(at%vertices.size()),state=(int)(at/vertices.size());t.best.putIfAbsent(node,at);
+                if(target!=null&&node==target)break;
+                for(Arc arc:outgoing.get(node)) {
+                    int next=advance(state,arc.id);if(next<0)continue;long nk=key(arc.to,next);double nd=item.distance()+arc.weight;
+                    if(nd<t.distance.getOrDefault(nk,Double.POSITIVE_INFINITY)) {
+                        t.distance.put(nk,nd);t.parent.put(nk,at);t.edge.put(nk,arc.id);queue.add(new Item(nk,nd));
+                    }
+                }
+            }
+            return t;
+        }
+        record Route(msi.gama.util.path.IPath path,double distance) {}
+        Route path(msi.gama.runtime.IScope scope,int source,int target,int state,boolean early) {
+            if(source==target)return new Route(null,0.0);
+            Tree t=early?search(source,state,target):tree(source,state);Long at=t.best.get(target);if(at==null)return new Route(null,-1.0);
+            double distance=t.distance.get(at);LinkedList<Object> route=new LinkedList<>();long root=key(source,state);
+            while(at!=root) {route.addFirst(arcs[t.edge.get(at)].agent);at=t.parent.get(at);}
+            IList edges=GamaListFactory.create(Types.AGENT);edges.addAll(route);
+            return new Route(msi.gama.util.path.PathFactory.newInstance(graph,vertices.get(source),vertices.get(target),edges),distance);
+        }
+    }
+    private static Engine engine(IScope scope) {return (Engine)scope.getSimulation().getAttribute(ENGINE);}
+    static void completed(IScope scope,msi.gama.metamodel.agent.IAgent v) {
+        Engine e=engine(scope);if(e==null)return;
+        var path=simtools.gaml.extensions.traffic.driving.DrivingSkill.getCurrentPath(v);
+        int index=simtools.gaml.extensions.traffic.driving.DrivingSkill.getCurrentIndex(v);
+        var target=simtools.gaml.extensions.traffic.driving.DrivingSkill.getCurrentTarget(v);
+        if(path==null||index<0||target==null||!v.getLocation().equals(target.getLocation()))return;
+        if(v.getAttribute(RECORDED_PATH)==path&&Objects.equals(v.getAttribute(RECORDED_INDEX),index))return;
+        var road=(msi.gama.metamodel.agent.IAgent)path.getEdgeList().get(index);
+        int edge=((Number)road.getAttribute("ranr_route_arc")).intValue();int state=v.getAttribute(HISTORY)==null?0:((Number)v.getAttribute(HISTORY)).intValue();
+        int next=e.advance(state,edge);
+        if(next<0) {
+            String reason="Physical route violated a registered turn restriction: vehicle="+v.getName()+
+                " mobility_id="+v.getAttribute("mobility_id")+" edge="+edge+" prefix="+e.describe(state)+" path_index="+index;
+            var world=scope.getSimulation();
+            // Prevent a known-invalid partial step from being retried at an
+            // earlier physical clock in subsequent ticks. No completion receipt
+            // is emitted: the managed session remains failed and preserves raw.
+            for(var entry:Map.<String,Object>of("ranr_failed",true,"ranr_done",true,"ranr_error",reason).entrySet())
+                if(world.getSpecies().getVar(entry.getKey())!=null)world.setDirectVarValue(scope,entry.getKey(),entry.getValue());
+            throw msi.gama.runtime.exceptions.GamaRuntimeException.error(reason,scope);
+        }
+        v.setAttribute(HISTORY,next);v.setAttribute(RECORDED_PATH,path);v.setAttribute(RECORDED_INDEX,index);
+    }
+    private static int state(Engine e,msi.gama.metamodel.agent.IAgent v,Object origin) {
+        int s=v==null||v.getAttribute(HISTORY)==null?0:((Number)v.getAttribute(HISTORY)).intValue();
+        if(v!=null&&simtools.gaml.extensions.traffic.driving.DrivingSkill.getCurrentTarget(v)==origin&&!v.getLocation().equals(((msi.gama.metamodel.agent.IAgent)origin).getLocation())) {
+            var road=simtools.gaml.extensions.traffic.driving.DrivingSkill.getCurrentRoad(v);
+            if(road!=null) {int edge=((Number)road.getAttribute("ranr_route_arc")).intValue();s=e.advance(s,edge);if(s<0)throw new IllegalStateException("Pending physical road violates turn state");}
+        }
+        return s;
+    }
+    static IMap<String,Object> apply(IScope scope,IMap<String,Object> input) {
+        IMap<String,Object> result=GamaMapFactory.create(Types.STRING,Types.NO_TYPE);String op=(String)input.get("op");
+        if("configure".equals(op)) {
+            if(engine(scope)!=null)throw new IllegalStateException("Motorcar graph is immutable for the registered simulation; start a fresh simulation to reconfigure");
+            var graph=(msi.gama.util.graph.IGraph)input.get("graph");Engine e=new Engine(graph,(Map)input.get("policy"));scope.getSimulation().setAttribute(ENGINE,e);
+            IList<msi.gama.metamodel.agent.IAgent> accessible=e.accessibleVertices();
+            result.put("configured",true);result.put("arcs",e.arcs.length);result.put("states",e.states.size());
+            result.put("accessible_nodes",accessible);result.put("accessible_node_count",accessible.size());return result;
+        }
+        Engine e=engine(scope);if(e==null)throw new IllegalStateException("Motorcar routing not configured");
+        if(!Set.of("key","query","query_one","install","trace").contains(op))throw new IllegalArgumentException("Unknown motorcar routing operation");
+        if(input.get("graph")!=null&&input.get("graph")!=e.graph)throw new IllegalArgumentException("Foreign graph cannot reuse motorcar cache");
+        if("trace".equals(op)) {
+            int state=0,index=0,previous=-1;boolean valid=true;
+            for(Object x:(List)input.get("arcs")) {
+                int edge=((Number)x).intValue();
+                if(edge<0||edge>=e.arcs.length||previous>=0&&e.arcs[previous].to!=e.arcs[edge].from)throw new IllegalArgumentException("Discontinuous/foreign trace arc");
+                int next=e.advance(state,edge);if(next<0) {valid=false;break;}state=next;previous=edge;index++;
+            }
+            result.put("valid",valid);result.put("first_rejected_index",valid?-1:index);result.put("via_relations",e.viaIds(state));return result;
+        }
+        var vehicle=(msi.gama.metamodel.agent.IAgent)input.get("vehicle");Object source=input.get("source"),target=input.get("target");
+        if(source==null) {double best=Double.POSITIVE_INFINITY;for(var n:e.vertices) {double d=n.getLocation().euclidianDistanceTo(vehicle.getLocation());if(d<best) {best=d;source=n;}}}
+        Integer from=e.vertexIndex.get(source),to=e.vertexIndex.get(target);if(from==null)throw new IllegalArgumentException("Routing source outside configured graph");
+        int initial=state(e,vehicle,source);result.put("context_key",String.valueOf(e.key(from,initial)));
+        IList<Integer> prefix=GamaListFactory.create(Types.INT);if(e.states.get(initial).incoming()>=0)prefix.add(e.states.get(initial).incoming());result.put("turn_prefix",prefix);result.put("via_relations",e.viaIds(initial));
+        if("key".equals(op))return result;
+        if(to==null)throw new IllegalArgumentException("Routing target outside configured graph");
+        var found=e.path(scope,from,to,initial,!"query".equals(op));var path=found.path();result.put("path",path);result.put("distance",found.distance());
+        if("install".equals(op)) {
+            // Same public lifecycle setters as the GAMA1.9.3 primitive.
+            if(path!=null)simtools.gaml.extensions.traffic.driving.DrivingSkill.setCurrentPath(vehicle,path);
+            else {simtools.gaml.extensions.traffic.driving.DrivingSkill.setCurrentIndex(vehicle,-1);simtools.gaml.extensions.traffic.driving.DrivingSkill.setCurrentTarget(vehicle,null);simtools.gaml.extensions.traffic.driving.DrivingSkill.setFinalTarget(vehicle,null);simtools.gaml.extensions.traffic.driving.DrivingSkill.setCurrentPath(vehicle,null);}
+        }
+        return result;
     }
 }

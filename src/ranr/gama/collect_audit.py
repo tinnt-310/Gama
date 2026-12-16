@@ -20,12 +20,18 @@ def finite_payload(value):
 
 def tags_direction(tags):
     tags=dict(re.findall(r'"([^"]+)"=>"([^"]*)"',tags))
-    value=tags.get('oneway')
+    value=next((tags[k] for k in ('oneway:motorcar','oneway:motor_vehicle','oneway:vehicle','oneway') if k in tags),None)
     if value in ('yes','1','true'):return 1
     if value == '-1':return -1
     if value in ('no','0','false'):return 0
     if value is not None:raise ValueError('Unsupported direction tag: '+value)
     return 1 if tags.get('junction')=='roundabout' else 0
+
+
+def motorcar_denied(raw_tags):
+    values=dict(re.findall(r'"([^"]+)"=>"([^"]*)"',raw_tags))
+    permission=next((values[k] for k in ('motorcar','motor_vehicle','vehicle','access') if k in values),None)
+    return permission=='no'
 
 
 def shortest_paths(adjacency,start):
@@ -86,7 +92,8 @@ def audit_graph(graph):
         if len(pts)<2 or not math.isfinite(length) or length<=0 or error>max(1e-7,3e-8*len(pts)):raise ValueError('Native polyline length differs from independent geometry')
         for point,identity in ((pts[0],arc['from']),(pts[-1],arc['to'])):
             if math.hypot(point[0]-nodes[identity]['x'],point[1]-nodes[identity]['y'])>1e-7:raise ValueError('Road does not meet graph vertex')
-        if graph['road_direction_policy']=='osm_oneway' and arc['direction']!=tags_direction(arc['tags']):raise ValueError('Native direction differs from tags')
+        if not str(graph.get('routing_model','')).startswith('motorcar-road-profile-v') and graph['road_direction_policy']=='osm_oneway' and motorcar_denied(arc['tags']):raise ValueError('Explicitly forbidden car arc in native graph')
+        if not str(graph.get('routing_model','')).startswith('motorcar-road-profile-v') and graph['road_direction_policy']=='osm_oneway' and arc['direction']!=tags_direction(arc['tags']):raise ValueError('Native direction differs from tags')
         adjacency[arc['from']].append((arc['to'],arc['metres']))
     return adjacency,dict(nodes=len(nodes),arcs=len(graph['arcs']),maximum_length_error_metres=maximum_error)
 
@@ -102,6 +109,7 @@ def audit_shapefile_directions(graph,shapefile_path):
     transform=Transformer.from_crs(4326,epsg,always_xy=True)
     for item in reader.iterShapeRecords():
         identifier=str(item.record[0]);points=[transform.transform(*p[:2]) for p in item.shape.points]
+        if not str(graph.get('routing_model','')).startswith('motorcar-road-profile-v') and graph['road_direction_policy']=='osm_oneway' and motorcar_denied(item.record[1]):continue
         records[identifier].append((points,tags_direction(item.record[1])))
     offset=None
     for arc in graph['arcs']:
@@ -147,15 +155,36 @@ def audit_shapefile_directions(graph,shapefile_path):
 
 def audit_collect_folder(folder,source,*,full=False):
     folder=Path(folder);source=Path(source);graph=json.loads((folder/'road_graph.json').read_text())
-    adjacency,geometry=audit_graph(graph);directions=audit_shapefile_directions(graph,source/'includes/line.shp')
+    adjacency,geometry=audit_graph(graph)
+    motorcar=str(graph.get('routing_model','')).startswith('motorcar-road-profile-v')
+    if motorcar:
+        from .motorcar_audit import audit_compiled_geometry,station_distances
+        directions=audit_compiled_geometry(graph,source)
+    else:directions=audit_shapefile_directions(graph,source/'includes/line.shp')
     config=json.loads((folder/'configuration.json').read_text());cache={};contexts=0;max_distance_error=0.
+    planner=None
+    if graph.get('routing_model')=='motorcar-road-profile-v2-way-state':
+        from .persistent_turns import PersistentTurns
+        planner=PersistentTurns(graph)
     with (folder/'calibration_contexts.csv').open() as stream:
         for row in csv.DictReader(stream):
             c=json.loads(row['context']);finite_payload(c);origin=c['origin']
+            if graph.get('routing_model')=='motorcar-road-profile-v2-way-state':
+                from .persistent_turns import validate_recorded_context
+                validate_recorded_context(c)
             if len(c['distances'])!=11 or len(c['travel'])!=11:raise ValueError('Context station vector shape')
-            if origin not in cache:cache[origin]=shortest_paths(adjacency,origin)
+            prefix=tuple(c['route_turn_prefix']) if motorcar else ()
+            pending=tuple(c.get('route_via_relations',()))
+            if graph.get('routing_model')=='motorcar-road-profile-v2-way-state' and 'route_via_relations' not in c:raise ValueError('Missing persistent via telemetry')
+            key=(origin,prefix,pending)
+            if key not in cache:
+                # Retain 11 station distances, not a whole-city distance tree.
+                if motorcar:cache[key]=station_distances(graph,origin,prefix,pending,planner)
+                else:
+                    tree=shortest_paths(adjacency,origin)
+                    cache[key]=[tree.get(n,math.inf)for n in graph['station_nodes']]
             for sid,node in enumerate(graph['station_nodes']):
-                distance=cache[origin].get(node,math.inf)
+                distance=cache[key][sid]
                 actual=c['distances'][sid]
                 if math.isinf(distance):
                     if actual!=-1:raise ValueError('Unreachable station reported reachable')

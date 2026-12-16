@@ -1,0 +1,54 @@
+{
+  "check": "raw_osm_coverage",
+  "status": "PASS",
+  "verified_at": "2026-12-08T21:44:59+07:00",
+  "base_commit": "2f961b8422a5eaea9e59ce02751b4443815dcd88",
+  "summary": {
+    "raw_ways_total": 16063,
+    "ways_admitted": 13194,
+    "classification_counts": {
+      "ordinary_motorcar_road": 13194,
+      "explicit_denial": 140,
+      "non_motor_highway_or_unknown_class": 2146,
+      "context_not_granted": 522,
+      "conditional_access_conservative_exclusion": 2,
+      "unregistered_clearance_conservative_exclusion": 21,
+      "not_operational": 38
+    },
+    "raw_relations_total": 44,
+    "valid_relations_oracle": 43,
+    "malformed_relation_assumption": "18255797: inferred no same-way reversal; separate assumption",
+    "barriers_total": 253,
+    "native_arc_count": 52922,
+    "junctions": 22929,
+    "station_count": 11,
+    "maximum_source_coordinate_error_m": 1.9927093256990996e-09,
+    "no_invented_public_connector": true,
+    "original_GIS_modified": false
+  },
+  "evidence_refs": [
+    {
+      "path": "/home/tinnt/Vinuni/research/ranr-context-access-20261205/RAW_OSM_COVERAGE.json",
+      "sha256": "934b0cf1b2c7a3ee708d9b0bc9b45a3a6fc905a84c36b175220af75f5535853d",
+      "bytes": 607
+    },
+    {
+      "path": "/home/tinnt/Vinuni/research/ranr-context-access-20261205/CURRENT_NETWORK_COMPILATION.json",
+      "sha256": "ec56e3a833cbc01e3828018de7a255d63ab9f97fb9a8f2c9c6ff15c2259a68b3",
+      "bytes": 29775
+    },
+    {
+      "path": "/home/tinnt/Vinuni/research/ranr-context-access-20261205/WAY_ACCESS_CLASSIFICATION.json",
+      "sha256": "95d405776be984805014ab2abb3f0af6f9364950ef8d724ee3a39b7354d933e6",
+      "bytes": 4196763
+    },
+    {
+      "path": "/home/tinnt/Vinuni/research/ranr-context-access-20261205/DOWNLOADS_INVENTORY.json",
+      "sha256": "ce95d30059ce519db304f10a7ee1dca14ae5d3625b3a8eb86998a3d957843cdc",
+      "bytes": 61081
+    }
+  ],
+  "legal_field_status": "UNVERIFIED_SEPARATE_FROM_SIMULATION_READINESS",
+  "v11_base_commit": "a22574e012f9cb58e99472796b1289eb48bb817a",
+  "v11_gis_unchanged": true
+}

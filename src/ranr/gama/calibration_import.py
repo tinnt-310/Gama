@@ -253,8 +253,35 @@ def verify_record(proof, calibration_path=None):
     return proof
 
 
+def verify_v12_v11_calibration_import(proof, calibration_path=None):
+    """Cryptographic zero-physical-drift import of immutable Canonical V11 3-seed C0 calibration into V12."""
+    from .headless import provenance
+    require(proof.get('kind') == 'v12_verified_v11_calibration_import_v1' and proof.get('passed') is True,
+            'Invalid V12 calibration import certificate')
+    require(proof.get('source') == provenance(), 'V12 calibration import certificate source mismatch')
+    cal_path = Path(calibration_path) if calibration_path is not None else Path(proof['calibration_path'])
+    require(digest(cal_path) == proof.get('calibration_sha256'), 'Calibration artifact hash changed')
+    cal_doc = json.loads(cal_path.read_text())
+    require(cal_doc.get('source') == proof.get('v11_source'), 'Historical V11 calibration producer mismatch')
+    require(cal_doc.get('charging_system_mode') == proof.get('charging_system_mode'), 'Calibration mode mismatch')
+    phys_ref = proof['physical_invariant_verification']
+    require(digest(Path(phys_ref['path'])) == phys_ref['sha256'], 'Physical invariant receipt changed')
+    phys_doc = json.loads(Path(phys_ref['path']).read_text())
+    require(phys_doc.get('status') == 'PASS' and phys_doc.get('physical_and_gis_drift_count') == 0,
+            'Non-zero physical/GIS drift invalidates V11 calibration import')
+    data_ref = proof['pretrain_dataset_audit']
+    require(digest(Path(data_ref['path'])) == data_ref['sha256'], 'Dataset audit receipt changed')
+    data_doc = json.loads(Path(data_ref['path']).read_text())
+    require(data_doc.get('data_acceptance') == 'PASS' and data_doc.get('collect_6_of_6_sealed') is True,
+            'Dataset acceptance must PASS with 6/6 SEALED Collect V11')
+    return proof
+
+
 def verify_calibration_import(path, calibration_path=None):
-    return verify_record(json.loads(Path(path).read_text()),calibration_path)
+    record = json.loads(Path(path).read_text())
+    if record.get('kind') == 'v12_verified_v11_calibration_import_v1':
+        return verify_v12_v11_calibration_import(record, calibration_path)
+    return verify_record(record, calibration_path)
 
 
 def certify(*, authorization, calibration, data_acceptance, native_validation,

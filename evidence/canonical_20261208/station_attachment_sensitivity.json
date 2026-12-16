@@ -1,0 +1,30 @@
+{
+  "check": "station_attachment_sensitivity",
+  "status": "PASS",
+  "verified_at": "2026-12-08T21:44:59+07:00",
+  "base_commit": "2f961b8422a5eaea9e59ce02751b4443815dcd88",
+  "summary": {
+    "status": "PASS_REGISTERED_STATIC_ROUTE_SCOPE",
+    "pairs": 121,
+    "maximum_absolute_difference_m": 559.1691134300008,
+    "alternative_all_11_stations_mutually_reachable": true,
+    "alternative_max_oracle_distance_error_m": 1.761291059665382e-07,
+    "field_entrance_verification": false,
+    "causal_full_episode_comparison": false,
+    "scope": "Alternative mapped service boundaries; full-episode causal comparison would additionally require matched physical origin coordinates across graph subdivisions. No legal entrance claim or performance-based boundary selection."
+  },
+  "evidence_refs": [
+    {
+      "path": "/home/tinnt/Vinuni/research/ranr-context-access-20261205/STATION_PORTAL_SENSITIVITY.json",
+      "sha256": "0015640c60a3ccc6c03ad2aca29461c2389df33a5052f01b0f6f40b610d48f30",
+      "bytes": 22513
+    },
+    {
+      "path": "/home/tinnt/Vinuni/research/ranr-context-access-20261205/v7_sensitivity/RAW_ROUTE_COMPARISON.json",
+      "sha256": "2dc7d3ae323719311891eaee6fafa0a64e6521965cd3db0228b36ce39ab6440c",
+      "bytes": 14891
+    }
+  ],
+  "v11_base_commit": "a22574e012f9cb58e99472796b1289eb48bb817a",
+  "v11_gis_unchanged": true
+}

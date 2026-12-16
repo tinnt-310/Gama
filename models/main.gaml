@@ -16,6 +16,7 @@ global {
     list<road> open_roads;
     float source_road_length <- 0.0;
     map<string,unknown> ranr_raw_orientation <- json_file("../configs/gama/road_orientation.json").contents;
+    map<string,unknown> ranr_motorcar_network <- json_file("../configs/gama/motorcar_network.json").contents;
     point ranr_projection_offset <- {0,0};
     map<rgb, string> legends <- [color_car::"Cars", color_road::"Roads", color_lake::"Rivers & Lakes", color_private::"Private EVs"];
     rgb color_car <- #red;
@@ -41,14 +42,15 @@ global {
     list <charging_station> all_stations <- [];
     list <int> served_pep <- [];
     string resources_dir <- "../includes/";
-    shape_file roads_shape_file <- shape_file(resources_dir + "line.shp");
+    shape_file roads_shape_file <- shape_file(resources_dir + "roads_motorcar_20261205.shp");
+    shape_file original_roads_envelope <- shape_file(resources_dir+"line.shp");
     shape_file buildings_shape_file <- shape_file(resources_dir + "Middle.shp");
     shape_file add_buildings_shape_file <- shape_file(resources_dir + "final.shp");
     shape_file top_buildings_shape_file <- shape_file(resources_dir + "Part1.shp");
     shape_file bottom_buildings_shape_file <- shape_file(resources_dir + "Part2.shp");
 
     // The road dataset covers all loaded buildings/stations and establishes one GIS projection.
-    geometry shape <- envelope(roads_shape_file);
+    geometry shape <- envelope(original_roads_envelope);
     int working_car <- int(elecars * 0.3);
     // Caps apply separately to each base species, including surviving old extras.
     int rush_cars <- 0;
@@ -93,22 +95,12 @@ global {
         do refresh_population_targets;
         // Load roads
         write "Simulation Start";
-        create road from: roads_shape_file with:[osm_id::string(read("osm_id")),other_tags::string(read("other_tags"))];
-        map<string,map<string,unknown>> raw_ways <- ranr_raw_orientation["ways"];
-        ask road {
-            assert osm_id in raw_ways.keys;
-            map<string,unknown> raw_way <- raw_ways[osm_id];
-            // Explicit string(read(...)) strips outer quote characters in OSM tags.
-            // Preserve the parsed raw JSON string and source-derived direction.
-            other_tags <- raw_way["tags"];
-            ranr_road_direction <- ranr_road_direction_policy="osm_oneway" ? int(raw_way["direction"]) : 0;
-        }
+        // Coherent OSM snapshot; directed open arcs were clipped/subdivided from
+        // mapped ways. Original GIS and station points remain untouched.
+        assert ranr_road_direction_policy="osm_oneway";
+        create road from:roads_shape_file with:[osm_id::string(read("osm_id")),ranr_route_arc::int(read("arc_id"))];
+        do ranr_restore_motorcar_arcs;
         source_road_length <- sum(list(road) collect each.shape.perimeter);
-        do node_shared_road_vertices;
-        if ranr_road_direction_policy="osm_oneway" { do ranr_restore_source_orientations; }
-        loop r over: copy(list(road)) where (each.ranr_road_direction=0) {
-            create road with: (shape: polyline(reverse(r.shape.points)), name: r.name, type: r.type, chargeroad: r.chargeroad,osm_id:r.osm_id,other_tags:r.other_tags,ranr_road_direction:r.ranr_road_direction);
-        }
         loop r over: road {
             if (r.chargeroad){
                 write r.name;
@@ -339,6 +331,42 @@ global {
         assert abs(sum(list(road) collect each.shape.perimeter)-source_road_length)<1e-5;
     }
 
+    action ranr_restore_motorcar_arcs {
+        list<map<string,unknown>> arcs <- ranr_motorcar_network["arcs"];
+        bool anchored <- false;
+        loop r over:list(road) {
+            map<string,unknown> arc <- arcs[r.ranr_route_arc];
+            list<list<float>> pts <- arc["points"];
+            point start <- {first(pts)[0],-first(pts)[1]};
+            point finish <- {last(pts)[0],-last(pts)[1]};
+            point delta <- last(r.shape.points)-first(r.shape.points);
+            if !anchored {
+                assert (delta-(finish-start)) distance_to {0,0}<0.001 or (delta-(start-finish)) distance_to {0,0}<0.001;
+                ranr_projection_offset <- (delta-(finish-start)) distance_to {0,0}<0.001 ? first(r.shape.points)-start : first(r.shape.points)-finish;
+                anchored <- true;
+            }
+            point expected <- start+ranr_projection_offset;
+            if first(r.shape.points) distance_to expected>=0.001 {
+                assert last(r.shape.points) distance_to expected<0.001;
+                ask r { shape <- polyline(reverse(shape.points)); }
+            }
+            assert first(r.shape.points) distance_to expected<0.001;
+            assert last(r.shape.points) distance_to (finish+ranr_projection_offset)<0.001;
+            ask r {
+                ranr_road_direction <- 1;ranr_osm_from <- string(arc["source"]);ranr_osm_to <- string(arc["target"]);
+                map<string,unknown> tags <- ranr_motorcar_network["ways"][osm_id]["tags"];
+                other_tags <- to_json(tags);
+                if "maxspeed:motorcar" in tags.keys or "maxspeed" in tags.keys {
+                    float limit_kmh <- float("maxspeed:motorcar" in tags.keys ? tags["maxspeed:motorcar"] : tags["maxspeed"]);
+                    assert limit_kmh>0.0;
+                    // RoadSkill consumes m/s; retain vehicle/IDM parameters.
+                    maxspeed <- limit_kmh #km / #h;
+                }
+            }
+        }
+        assert anchored;
+    }
+
     action update_road (int scenario) {
         ask building {
             closest_intersection <- nil;
@@ -370,14 +398,24 @@ global {
         }
         //build the graph from the roads and intersections
         road_network <- as_driving_graph(open_roads, intersection) with_shortest_path_algorithm "Dijkstra";
-        // Attach sites to the public connected network, not isolated parking paths.
+        map<string,unknown> routing <- ranr_kernel_route(["op"::"configure","graph"::road_network,"policy"::ranr_motorcar_network]);
+        assert bool(routing["configured"]);
+        ranr_motorcar_routing <- true;
+        // Attach sites to the directed, barrier-respecting, trap-free public motorcar core.
         // Their GIS shapes/locations are unchanged; this is the road access node.
-        access_intersections <- list(connected_components_of(road_network) with_max_of length(each)) sort_by intersection(each).index;
+        list<intersection> motorcar_core <- list<intersection>(routing["accessible_nodes"]);
+        access_intersections <- (!empty(motorcar_core) ? motorcar_core : list(connected_components_of(road_network) with_max_of length(each))) sort_by intersection(each).index;
         assert !empty(access_intersections);
         ask building { closest_intersection <- access_intersections closest_to self; }
+        list<map<string,unknown>> portals <- ranr_motorcar_network["portals"];
         ask charging_station {
-            closest_intersection <- access_intersections closest_to self;
-            assert location distance_to closest_intersection.location <= 300.0;
+            map<string,unknown> portal <- first(portals where (string(each["station"]["station"])=name));
+            list<float> xy <- portal["selected"]["projection_utm"];
+            point wanted <- {xy[0],-xy[1]}+ranr_projection_offset;
+            closest_intersection <- list(intersection) closest_to wanted;
+            assert closest_intersection.location distance_to wanted<0.001;
+            assert location distance_to closest_intersection.location<=300.0;
+            assert closest_intersection in access_intersections;
         }
     }
 }
@@ -416,6 +454,14 @@ experiment "Run me" type: gui{
     parameter "Train calibration file (restart required)" category:"Recommendation" var:ranr_calibration_file;
     parameter "Scenario (restart required)" category:"Recommendation" var:ranr_case among:["normal","high","burst","low_compliance","delayed","combined"];
     parameter "Monte Carlo samples (restart required)" category:"Recommendation" var:ranr_samples min:1;
+    parameter "Incremental externality DES (restart required)" category:"Recommendation" var:ranr_incremental_externality;
+    parameter "V12 P2P protocol (restart required)" category:"Communication" var:ranr_p2p_protocol among:["full_mesh","full_mesh_ttl","delta_ttl"];
+    parameter "V12 P2P keyframe interval (restart required)" category:"Communication" var:ranr_p2p_keyframe_every min:1;
+    parameter "V12 state representation (restart required)" category:"Recommendation" var:ranr_state_mode among:["canonical","repaired","unified"];
+    parameter "V12 cost function (restart required)" category:"Recommendation" var:ranr_cost_mode among:["k0_linear","k2_lp2","k3_signed_h"];
+    parameter "V12 recommendation policy (restart required)" category:"Recommendation" var:ranr_policy_mode among:["r0_softmax","r1_argmin","r2_exposure_argmin","r3_margin_only","r3_margin_softmax"];
+    parameter "V12 nominal capacity prior (restart required)" category:"Recommendation" var:ranr_use_nominal_prior;
+    parameter "V12 margin delta (restart required)" category:"Recommendation" var:ranr_margin_delta min:0.0;
     parameter "Driver compliance (restart required)" category:"Recommendation" var:ranr_true_compliance min:0.0 max:1.0 slider:false;
     parameter "Driver deferral probability (restart required)" category:"Recommendation" var:ranr_true_defer min:0.0 max:1.0 slider:false;
     parameter "Driver refusal probability (restart required)" category:"Recommendation" var:ranr_true_decline min:0.0 max:1.0 slider:false;
@@ -429,7 +475,7 @@ experiment "Run me" type: gui{
     parameter "Duplicate packet probability (restart required)" category:"Communication" var:ranr_duplicate_probability;
     parameter "Partition begin minutes (-1 disabled; restart required)" category:"Communication" var:ranr_partition_begin;
     parameter "Partition end minutes (-1 disabled; restart required)" category:"Communication" var:ranr_partition_end;
-    parameter "Road direction policy (restart required)" category:"Research" var:ranr_road_direction_policy among:["osm_oneway","legacy_bidirectional"];
+    parameter "Road direction policy (restart required)" category:"Research" var:ranr_road_direction_policy among:["osm_oneway"] read_only:true;
     parameter "Population query cache (experimental; restart required)" category:"Research" var:ranr_agent_query_cache;
     parameter "Station outage JSON file (restart required)" category:"Research" var:ranr_station_events_file;
     parameter "Forecast stabilization (restart required)" category:"Research" var:ranr_stabilization among:["off","smoothing","smoothing_hysteresis"];
@@ -589,7 +635,7 @@ experiment "Collect training data" type:gui parent:"Run me" {
     parameter "Record full event trace (restart required)" var:ranr_trace <- true;
     parameter "Data split (restart required)" var:ranr_data_split <- "train" among:["train"];
     parameter "Warm-up minutes (restart required)" var:ranr_warmup <- 360.0;
-    parameter "Measurement minutes (restart required)" var:ranr_measure <- 3600.0;
+    parameter "Measurement minutes (restart required)" var:ranr_measure <- 10080.0;
     parameter "Drain minutes (restart required)" var:ranr_deadline <- 360.0;
     user_command "Validate and build calibration" {
         ask world { do ranr_build_gui_calibration; }

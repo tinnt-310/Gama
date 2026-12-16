@@ -93,6 +93,8 @@ def complete(folder: Path) -> dict:
     ):
         raise ValueError("Nonfinite metrics")
     validate_fitness(metrics)
+    from .collection_payloads import validate_collection_payloads
+    write_json(folder / "payload_validation.json", validate_collection_payloads(folder))
     validate_charging_files(folder)
     write_json(folder / "physical_validation.json", validate_physical_records(folder, config))
     if abs(rescore_components(metrics["objective_components"])-metrics["operational_objective"])>1e-6:

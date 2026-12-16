@@ -1,0 +1,42 @@
+{
+  "check": "long_duration_resource_admission",
+  "status": "PASS",
+  "verified_at": "2026-12-06T20:50:35+07:00",
+  "base_commit": "2f961b8422a5eaea9e59ce02751b4443815dcd88",
+  "summary": {
+    "host_cpu_cores": 32,
+    "host_ram_total_gib": 30.46,
+    "host_ram_available_gib_at_freeze": 20.0,
+    "host_disk_free_gib_at_freeze": 593.0,
+    "bounded_730min_cache_on_fixed_wall_s": 857.93,
+    "bounded_730min_cache_on_robot_wall_s": 861.68,
+    "bounded_730min_cache_on_max_rss_gib": 2.16,
+    "historical_7day_10800min_fixed_rss_gib": 4.366,
+    "historical_7day_10800min_robot_rss_gib": 4.983,
+    "historical_7day_fixed_disk_mib": 455.71,
+    "historical_7day_robot_disk_mib": 2928.67,
+    "estimated_6_episode_disk_gib": 10.5,
+    "admitted_jvm_heap_mib": 8192,
+    "admitted_jvm_gc": "serial",
+    "admitted_max_concurrency": 2,
+    "dynamic_admission_policy": "Spawn up to 2 concurrent JVMs only when MemAvailable - uncommitted_reservation >= 9 GiB + 4 GiB reserve and free disk >= 40 GiB; otherwise serialize to 1 JVM.",
+    "gama_gui_pid_855603_preserved": true
+  },
+  "evidence_refs": [
+    {
+      "path": "/home/tinnt/Vinuni/research/ranr-context-access-20261205/V7_RESOURCE_SNAPSHOT.json",
+      "sha256": "1a3308b95fa25124c15875a1fc9abd6bb199b3ae6f188c5c271304326d5ffb86",
+      "bytes": 2940
+    },
+    {
+      "path": "/home/tinnt/Vinuni/research/ranr-context-access-20261205/v8_validation/fixed_context_on/native/resources.json",
+      "sha256": "5382d13aebebaf19121ca43f517d17ce159945168e9dff9e2e87463791cbcb69",
+      "bytes": 8173
+    },
+    {
+      "path": "/home/tinnt/Vinuni/research/ranr-context-access-20261205/v8_validation/robot_context_on/native/resources.json",
+      "sha256": "619b81ac4ca6892f3492b31ef835f08a2d0653cb79a97dbba60cbb2965c6d484",
+      "bytes": 8172
+    }
+  ]
+}

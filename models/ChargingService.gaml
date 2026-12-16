@@ -358,22 +358,28 @@ species charging_station parent:ranr_station_agent {
     bool check_in_queue(vehicle ev) { return ev in waiting_queue; }
     action ranr_capture(float at) {
         if charging_system_mode="mobile_robot" {
-            list<float> powers <- list<map<string,unknown>>(robot_state["robots"]) collect float(robot_config["ev_power_kw"]);
-            list<map<string,unknown>> queue <- waiting_queue collect ["low"::max(0.0,each.requested_energy-each.delivered_energy),"high"::max(0.0,each.requested_energy-each.delivered_energy),"max_kw"::each.ranr_max_kw,"capacity"::each.battery_capacity_kwh,"soc"::each.battery_level,"token"::each.ranr_token];
+            list<float> powers <- list<map<string,unknown>>(robot_state["robots"]) collect (string(each["state"])="OUT_OF_SERVICE" ? 0.0 : (ranr_operational ? float(robot_config["ev_power_kw"]) : 0.0));
+            list<map<string,unknown>> queue <- waiting_queue collect ["low"::max(0.0,each.requested_energy-each.delivered_energy),"high"::max(0.0,each.requested_energy-each.delivered_energy),"max_kw"::each.ranr_max_kw,"capacity"::each.battery_capacity_kwh,"soc"::each.battery_level,"token"::each.ranr_token,"service_until"::1e100];
+            list<map<string,unknown>> busy <- charging_vehicles collect ["port"::each.ranr_port_id,"physical_port"::each.ranr_port_id,"at"::0.0,"energy"::max(0.0,each.requested_energy-each.delivered_energy),"max_kw"::each.ranr_max_kw,"capacity"::each.battery_capacity_kwh,"soc"::each.battery_level,"token"::each.ranr_token,"service_until"::1e100];
+            map<string,unknown> snap <- ranr_kernel_robot(["action"::"snapshot_state","state"::robot_state]);
+            map<string,unknown> compact_state <- snap["state"];
+            list<float> release <- list<float>(snap["release_minutes"]);
             if ranr_calibrating and at>=ranr_warmup {
-                map<string,unknown> replay <- ranr_kernel_robot(["action"::"shadow","state"::robot_state,"jobs"::[]]);
-                map<string,unknown> future_state <- replay["state"];
-                list<map<string,unknown>> future_jobs <- future_state["jobs"];
-                loop row over:future_jobs where (float(each["finish"])>float(robot_state["clock"])) {
-                    float release <- (float(row["finish"])-float(robot_state["clock"]))/60.0;
-                    if ranr_snapshot_width>0.0 { ranr_release_observed_fractions << release/ranr_snapshot_width-floor(release/ranr_snapshot_width); }
+                if !empty(busy) or !empty(queue) {
+                    map<string,unknown> replay <- ranr_kernel_robot(["action"::"shadow","state"::compact_state,"jobs"::[]]);
+                    map<string,unknown> future_state <- replay["state"];
+                    list<map<string,unknown>> future_jobs <- future_state["jobs"];
+                    loop row over:future_jobs where (float(each["finish"])>float(robot_state["clock"])) {
+                        float rel <- (float(row["finish"])-float(robot_state["clock"]))/60.0;
+                        if ranr_snapshot_width>0.0 { ranr_release_observed_fractions << rel/ranr_snapshot_width-floor(rel/ranr_snapshot_width); }
+                    }
                 }
                 loop ev over:waiting_queue {
                     float energy <- max(0.0,ev.requested_energy-ev.delivered_energy);
                     if ranr_energy_width>0.0 { ranr_energy_observed_fractions << energy/ranr_energy_width-floor(energy/ranr_energy_width); }
                 }
             }
-            ranr_local_snapshot <- ["sid"::ranr_sid,"issued"::at,"powers"::powers,"release_lo"::(powers collect 0.0),"release_hi"::(powers collect 0.0),"queue"::queue,"busy"::[],"aggregate_kw"::float(robot_config["grid_limit_kw"]),"source"::"local","operational"::ranr_operational,"connectors"::copy(ranr_connectors),"robot_state"::ranr_kernel_robot(["state"::robot_state,"until"::float(robot_state["clock"])]),"charging_system_mode"::charging_system_mode,"anonymous_count"::length(ranr_anonymous_arrivals where (each>max(0.0,at-5.0) and each<=at)),"anonymous_window"::max(0.0,at-5.0)];
+            ranr_local_snapshot <- ["sid"::ranr_sid,"issued"::at,"powers"::powers,"release_lo"::release,"release_hi"::copy(release),"queue"::queue,"busy"::busy,"aggregate_kw"::float(robot_config["grid_limit_kw"]),"source"::"local","operational"::ranr_operational,"connectors"::copy(ranr_connectors),"robot_state"::compact_state,"charging_system_mode"::charging_system_mode,"anonymous_count"::length(ranr_anonymous_arrivals where (each>max(0.0,at-5.0) and each<=at)),"anonymous_window"::max(0.0,at-5.0)];
             return nil;
         }
         do ranr_index_ports;
@@ -425,8 +431,15 @@ species charging_station parent:ranr_station_agent {
     action ranr_measure_pressure {
         if charging_system_mode="mobile_robot" {
             float energy <- sum(waiting_queue collect max(0.0,each.requested_energy-each.delivered_energy));
-            float capacity <- sum(list<map<string,unknown>>(robot_state["robots"]) collect (string(each["state"])="OUT_OF_SERVICE" ? 0.0 : float(robot_config["ev_power_kw"])));
-            ranr_pressure <- energy>0.0 ? energy/(energy+capacity*6.0*charge_efficiency) : 0.0;
+            ranr_pressure <- 0.0;
+            if energy>1e-9 {
+                float backlog <- energy + sum(charging_vehicles collect max(0.0,each.requested_energy-each.delivered_energy));
+                map<string,unknown> snap <- ranr_kernel_robot(["action"::"snapshot_state","state"::robot_state]);
+                map<string,unknown> forecast <- ranr_kernel_robot(["action"::"shadow","state"::snap["state"],"jobs"::[],"until_minutes"::1e6]);
+                float effective <- bool(forecast["cleared"]) and float(forecast["duration"])>1e-9 ? backlog*60.0/float(forecast["duration"]) : 0.0;
+                ranr_pressure <- effective>0.0 ? energy/(energy+effective*6.0) : 1.0;
+                if effective<=0.0 { ranr_zero_capacity <- ranr_zero_capacity+1; }
+            }
             ranr_peak_pressure <- max(ranr_peak_pressure,ranr_pressure); return nil;
         }
         float energy <- sum(waiting_queue collect max(0.0,each.requested_energy-each.delivered_energy));
@@ -626,7 +639,7 @@ species elecar parent: vehicle {
         session_state <- "en_route";
         station_arrival_due <- -1.0;
         ask world { do record_event(myself,"choice"); do record_event(myself,"en_route"); }
-        do compute_path graph: road_network source:world.ranr_vehicle_origin(self) target: destination_station.closest_intersection;
+        do ranr_compute_path network: road_network source:world.ranr_vehicle_origin(self) target: destination_station.closest_intersection;
         if final_target = nil and location distance_to destination_station.closest_intersection.location < 2.0 { do start_charging; }
     }
 
@@ -751,10 +764,10 @@ species elecar parent: vehicle {
             do unregister; final_target <- nil;
             ranr_road_clear_pending <- false; ranr_at_replan_node <- false; activity_prepared <- false;
         }
-        if needs_charging and current_station != nil and final_target = nil and travelled > 0.0 {
+        if needs_charging and current_station != nil and final_target = nil and seconds > 0.0 {
             station_arrival_due <- (physical_begin+seconds)/60.0;
         }
-        if activity_in_progress and final_target=nil and travelled>0.0 {
+        if activity_in_progress and final_target=nil and seconds>0.0 {
             activity_arrival_due <- (physical_begin+seconds)/60.0;
         }
         if final_target = nil { do unregister; }
@@ -805,7 +818,7 @@ species elecar parent: vehicle {
             activity_arrival_due <- -1.0;
             current_activity <- string(activity["kind"]);
             intersection activity_node <- world.ranr_activity_destination(int(activity["node"]));
-            do compute_path graph:road_network source:world.ranr_vehicle_origin(self) target:activity_node;
+            do ranr_compute_path network:road_network source:world.ranr_vehicle_origin(self) target:activity_node;
             activity_prepared <- true; charging_activity_event <- true;
         if world.ranr_phase_trace { ask world { do ranr_phase_record(myself,"activity_prepared"); } }
 
