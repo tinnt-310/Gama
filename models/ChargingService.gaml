@@ -285,6 +285,7 @@ species charging_station parent:ranr_station_agent {
         // The EV deliberately presents its protocol token on physical arrival.
         if ev.ranr_token!="" {
             do ranr_resolve(ev.ranr_token,"arrived",ev.arrival_time);
+            do ranr_observe_arrival_compliance(ev.ranr_token);
             map<string,unknown> resolution <- world.ranr_record(ranr_resolutions[ev.ranr_token]); resolution["energy"] <- max(0.0,ev.requested_energy-ev.delivered_energy); resolution["max_kw"] <- ev.ranr_max_kw; resolution["capacity"] <- ev.battery_capacity_kwh; resolution["soc"] <- ev.battery_level; resolution["vehicle_model"] <- ev.vehicle_model; resolution["deadline"] <- ev.ranr_deadline_at; ranr_resolutions[ev.ranr_token] <- resolution;
         }
         else { ranr_anonymous_arrivals << ev.arrival_time; }

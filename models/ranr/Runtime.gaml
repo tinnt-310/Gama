@@ -46,6 +46,8 @@ global {
     list<map<string,unknown>> ranr_outage_schedule <- [];
     int ranr_periodic_broadcasts <- 0;
     int ranr_event_broadcasts <- 0;
+    int ranr_p2p_recovery_broadcasts <- 0;
+    int ranr_p2p_nack_count <- 0;
     list<map<string,unknown>> ranr_public_priors <- [];
     map<string,map<string,unknown>> ranr_demands <- [];
     map<string,map<string,unknown>> ranr_outcomes <- [];
@@ -126,7 +128,9 @@ global {
             "run_id"::ranr_run_id,"output"::ranr_output,"parameter_file"::ranr_parameter_file,"calibration_file"::ranr_calibration_file,"station_events"::ranr_station_events_file,
             "parameters"::copy(ranr_parameters),"development"::ranr_development,"gui_preview"::ranr_gui_preview,"trace"::ranr_trace,
             "calibrating"::ranr_calibrating,"collect_gui"::ranr_collect_gui,"collection_seed"::ranr_collection_seed,
-            "environment_version"::ranr_environment_version,"objective_version"::ranr_objective_version,"observation_version"::ranr_observation_version]);
+            "environment_version"::ranr_environment_version,"objective_version"::ranr_objective_version,"observation_version"::ranr_observation_version,
+            "p2p_protocol"::ranr_p2p_protocol,"p2p_keyframe_every"::ranr_p2p_keyframe_every,"state_mode"::ranr_state_mode,"cost_mode"::ranr_cost_mode,"policy_mode"::ranr_policy_mode,"use_nominal_prior"::ranr_use_nominal_prior,"margin_delta"::ranr_margin_delta,
+            "feature_mask"::ranr_feature_mask,"behavior_aware"::ranr_behavior_aware,"immediate_exposure"::ranr_immediate_exposure,"age_penalty"::ranr_age_penalty,"nonnegative_h"::ranr_nonnegative_h,"no_background_demand"::ranr_no_background_demand,"compliance_estimator"::ranr_compliance_estimator,"compliance_ema_alpha"::ranr_compliance_ema_alpha,"compliance_beta_prior"::ranr_compliance_beta_prior]);
     }
     action ranr_reconcile_physical_events {
         float at <- ranr_event_minutes;
@@ -425,6 +429,7 @@ global {
                 prior["aggregate_kw"] <- ranr_public_priors[sid]["aggregate_kw"];
                 prior["operational"] <- true; prior["connectors"] <- copy(ranr_public_priors[sid]["connectors"]);
                 ranr_public_priors[sid] <- prior; ranr_stations[sid].ranr_local_rate <- ranr_prior_rate;
+                ranr_stations[sid].ranr_obs_comp_ema <- ranr_assumed_compliance;
             }
         } else {
             if !ranr_development and !ranr_baseline { do ranr_abort("Train-only GAMA calibration required"); return nil; }
@@ -468,13 +473,30 @@ global {
         ranr_initialized <- true; ranr_init_ms <- machine_time-started;
         do ranr_report_progress("initialized");
     }
+    action ranr_send_keyframe_nack(int requester_sid,int target_sid,float at) {
+        if ranr_method="No-P2P" or ranr_baseline { return nil; }
+        ranr_p2p_nack_count <- ranr_p2p_nack_count+1;
+        map<string,unknown> nack_pkt <- ranr_record(["schema"::"peer-nack-1","nack"::true,"sender"::requester_sid,"sequence"::(-ranr_p2p_nack_count),"issued"::at,"expires"::(at+ranr_ttl)]);
+        int bytes <- ranr_kernel_utf8_bytes(["payload"::to_json(nack_pkt)]);
+        int entity <- requester_sid*100000+ranr_p2p_nack_count;
+        ranr_message_count <- ranr_message_count+1; ranr_message_bytes <- ranr_message_bytes+bytes;
+        bool partition <- at>=ranr_partition_begin and at<ranr_partition_end and requester_sid mod 2 != target_sid mod 2;
+        if partition or ranr_uniform(404,entity,target_sid)<ranr_loss {
+            ranr_message_buffer <- ranr_message_buffer+requester_sid+","+target_sid+","+(-ranr_p2p_nack_count)+","+at+",-1,"+bytes+","+(partition ? "nack_partition" : "nack_lost")+"\n";
+        } else {
+            float deliver_at <- at-ranr_delay*ln(ranr_uniform(405,entity,target_sid));
+            map<string,unknown> entry <- ranr_record(["receiver"::target_sid,"at"::deliver_at,"epoch"::ranr_tick_epoch,"packet"::nack_pkt,"bytes"::bytes]);
+            ranr_message_queue << entry;
+        }
+    }
     action ranr_broadcast(charging_station sender,float at) {
-        if ranr_method="No-P2P" { return nil; }
+        if ranr_method="No-P2P" or ranr_baseline { return nil; }
         float started <- machine_time;
         float workload <- ranr_snapshot_load(sender.ranr_local_snapshot)*60.0;
         float capacity <- sum(list<float>(sender.ranr_local_snapshot["powers"]));
         int count <- length(sender.ranr_local_exposure);
-        bool critical <- sender.ranr_critical or workload>sender.ranr_last_workload+ranr_event_workload or (sender.ranr_last_capacity>=0.0 and abs(capacity-sender.ranr_last_capacity)>1e-9);
+        bool forced_kf <- sender.ranr_keyframe_requested;
+        bool critical <- forced_kf or sender.ranr_critical or workload>sender.ranr_last_workload+ranr_event_workload or (sender.ranr_last_capacity>=0.0 and abs(capacity-sender.ranr_last_capacity)>1e-9);
         bool heartbeat <- at>=sender.ranr_next_broadcast;
         bool res_trigger <- (ranr_p2p_protocol="full_mesh") and (length(sender.ranr_resolutions)!=sender.ranr_last_resolution);
         bool event <- critical or abs(workload-sender.ranr_last_workload)>=ranr_event_workload or abs(count-sender.ranr_last_exposure)>=ranr_event_exposure or res_trigger;
@@ -482,31 +504,34 @@ global {
         sender.ranr_sequence <- sender.ranr_sequence+1;
         sender.ranr_local_requests <- sender.ranr_local_requests where (each>at-5.0);
         sender.ranr_local_rate <- 0.5*ranr_prior_rate+0.5*length(sender.ranr_local_requests)/5.0;
-        loop key over:copy(sender.ranr_local_exposure.keys) { if float(sender.ranr_local_exposure[key]["expires"])<at { remove key:key from:sender.ranr_local_exposure; } }
-        loop key over:copy(sender.ranr_resolutions.keys) { if float(sender.ranr_resolutions[key]["expires"])<at { remove key:key from:sender.ranr_resolutions; } }
+        ask sender { do ranr_prune_local(at); }
         map<string,unknown> published <- ranr_clone_snapshot(sender.ranr_local_snapshot);
         // Published precision is identical for Proposed and No-Prediction.
         list<float> lo <- list<float>(published["release_lo"]); list<float> hi <- [];
         loop j from:0 to:length(lo)-1 { float value <- lo[j]; lo[j] <- ranr_snapshot_width>0.0 ? ranr_snapshot_width*floor(value/ranr_snapshot_width) : value; hi << (value<=0.0 ? 0.0 : lo[j]+ranr_snapshot_width); }
         published["release_lo"] <- lo; published["release_hi"] <- hi;
-        bool send_delta <- (ranr_p2p_protocol="delta_ttl") and (sender.ranr_sequence mod max(1,ranr_p2p_keyframe_every) != 1) and !critical;
+        bool send_delta <- (ranr_p2p_protocol="delta_ttl") and (sender.ranr_sequence mod max(1,ranr_p2p_keyframe_every) != 1) and !critical and !forced_kf;
         list<map<string,unknown>> out_exp <- [];
         list<map<string,unknown>> out_res <- [];
         if send_delta {
             loop tk over:sender.ranr_local_exposure.keys { if !(tk in sender.ranr_delta_sent_exp.keys) { out_exp << sender.ranr_local_exposure[tk]; sender.ranr_delta_sent_exp[tk] <- true; } }
-            loop tk over:sender.ranr_resolutions.keys { if !(tk in sender.ranr_delta_sent_res.keys) { out_res << sender.ranr_resolutions[tk]; sender.ranr_delta_sent_res[tk] <- true; } }
+            loop tk over:sender.ranr_resolutions.keys {
+                string rkey <- tk+":"+string(sender.ranr_resolutions[tk]["version"]);
+                if !(rkey in sender.ranr_delta_sent_res.keys) { out_res << sender.ranr_resolutions[tk]; sender.ranr_delta_sent_res[rkey] <- true; }
+            }
         } else {
             out_exp <- list(sender.ranr_local_exposure.values);
             out_res <- list(sender.ranr_resolutions.values);
             if ranr_p2p_protocol="delta_ttl" {
                 sender.ranr_delta_sent_exp <- []; loop tk over:sender.ranr_local_exposure.keys { sender.ranr_delta_sent_exp[tk] <- true; }
-                sender.ranr_delta_sent_res <- []; loop tk over:sender.ranr_resolutions.keys { sender.ranr_delta_sent_res[tk] <- true; }
+                sender.ranr_delta_sent_res <- []; loop tk over:sender.ranr_resolutions.keys { sender.ranr_delta_sent_res[tk+":"+string(sender.ranr_resolutions[tk]["version"])] <- true; }
             }
+            if forced_kf { ranr_p2p_recovery_broadcasts <- ranr_p2p_recovery_broadcasts+1; }
         }
         map<string,unknown> packet <- ranr_record(["schema"::"peer-packet-3","sender"::sender.ranr_sid,"sequence"::sender.ranr_sequence,"issued"::at,"expires"::(at+ranr_ttl),"coverage"::at,
             "snapshot"::published,"exposure"::out_exp,"resolutions"::out_res,"rate"::sender.ranr_local_rate,"critical"::critical,"delta"::send_delta]);
         sender.ranr_last_send <- at; sender.ranr_next_broadcast <- at+ranr_broadcast_period; sender.ranr_last_workload <- workload; sender.ranr_last_capacity <- capacity;
-        sender.ranr_last_exposure <- count; sender.ranr_last_resolution <- length(sender.ranr_resolutions); sender.ranr_dirty <- false; sender.ranr_critical <- false;
+        sender.ranr_last_exposure <- count; sender.ranr_last_resolution <- length(sender.ranr_resolutions); sender.ranr_dirty <- false; sender.ranr_critical <- false; sender.ranr_keyframe_requested <- false;
         if heartbeat { ranr_periodic_broadcasts <- ranr_periodic_broadcasts+1; } else { ranr_event_broadcasts <- ranr_event_broadcasts+1; }
         int bytes <- ranr_kernel_utf8_bytes(["payload"::to_json(packet)]);
         loop receiver over:ranr_stations where (each!=sender) {
@@ -609,6 +634,15 @@ global {
                     offered <- ranr_shortest_feasible(list<float>(request["distances"]),list<float>(request["travel"]));
                     calibration_mass <- zero_vector(length(calibration_mass));
                     if offered>=0 { calibration_mass[offered] <- 1.0; }
+                } else if ranr_effective_method="Random" {
+                    list<int> feas_sids <- [];
+                    list<float> ft <- list<float>(request["travel"]);
+                    loop sid from:0 to:length(ft)-1 { if ft[sid]>=0.0 { feas_sids << sid; } }
+                    calibration_mass <- zero_vector(length(calibration_mass));
+                    if !empty(feas_sids) {
+                        offered <- feas_sids[min(length(feas_sids)-1,int(ranr_uniform(203,ev.ranr_demand_key,ev.ranr_leg)*length(feas_sids)))];
+                        loop sid over:feas_sids { calibration_mass[sid] <- 1.0/length(feas_sids); }
+                    }
                 } else {
                     assert ranr_effective_method="Original/Legacy";
                     offered <- sum(calibration_mass)>0.0 ? ranr_categorical(calibration_mass,ranr_uniform(202,ev.ranr_demand_key,ev.ranr_leg)) : -1;
@@ -798,7 +832,7 @@ global {
         }
         float requested <- sum(intent_results collect float(each["requested_kwh"]));
         float delivered <- sum(intent_results collect float(each["delivered_kwh"]));
-        map<string,unknown> metrics <- ["backend"::"GAMA","run_id"::ranr_run_id,"method"::ranr_method,"operational_objective"::components["operational_objective"],"demand_count"::length(measured),
+        map<string,unknown> metrics <- ["backend"::"GAMA","run_id"::ranr_run_id,"method"::ranr_method,"effective_method"::ranr_effective_method,"recommendation_method"::ranr_effective_method,"operational_objective"::components["operational_objective"],"demand_count"::length(measured),
             "all_demand_count"::length(ranr_demands),"all_outcome_count"::length(ranr_outcomes),"served_count"::length(measured where (each["status"]="completed")),
             "mean_travel_min"::(empty(measured) ? 0.0 : mean(measured collect float(each["travel_min"]))),"mean_wait_min"::(empty(waits) ? 0.0 : mean(waits)),"p95_wait_min"::(empty(waits) ? 0.0 : ranr_quantile(waits,0.95)),
             "mean_total_min"::(empty(measured) ? 0.0 : mean(measured collect (float(each["service_time_min"])))),"peak_queue"::ranr_peak_queue,
@@ -840,6 +874,12 @@ global {
         metrics["recommendation_latency_p99_ms"] <- empty(ranr_policy_latencies) ? 0.0 : ranr_quantile(ranr_policy_latencies,0.99);
         metrics["recommendation_latency_max_ms"] <- empty(ranr_policy_latencies) ? 0.0 : max(ranr_policy_latencies);
         metrics["event_broadcasts"] <- ranr_event_broadcasts; metrics["periodic_broadcasts"] <- ranr_periodic_broadcasts;
+        metrics["p2p_gap_count"] <- sum(ranr_stations collect each.ranr_p2p_gap_count);
+        metrics["p2p_recovery_broadcasts"] <- ranr_p2p_recovery_broadcasts;
+        metrics["p2p_nack_count"] <- ranr_p2p_nack_count;
+        metrics["obs_compliance_mean_ema"] <- empty(ranr_stations) ? 0.0 : mean(ranr_stations collect each.ranr_obs_comp_ema);
+        metrics["obs_compliance_total"] <- sum(ranr_stations collect each.ranr_obs_comp_total);
+        metrics["obs_compliance_matches"] <- sum(ranr_stations collect each.ranr_obs_comp_matches);
         metrics["duplicate_packets"] <- sum(ranr_stations collect each.ranr_duplicate_packets);
         list<float> ages <- []; loop station over:ranr_stations { ages <- ages+station.ranr_received_ages; }
         metrics["received_information_age_min"] <- empty(ages) ? 0.0 : mean(ages);
@@ -878,18 +918,22 @@ global {
         metrics["load_balance_cv"] <- mean(station_utilization)>0.0 ? sqrt(mean(station_utilization collect ((each-mean(station_utilization))^2)))/mean(station_utilization) : 0.0;
         loop terminal_status over: ["completed","no_feasible_station","voluntary_deferred","declined","abandoned","deadline_missed","stranded"] { metrics[terminal_status+"_count"] <- length(measured where (each["status"]=terminal_status)); }
         metrics["deadline_missed_count"] <- length(intent_results where bool(each["deadline_missed"]));
-        list<float> uncensored_errors <- []; list<float> tail_covered <- [];
+        list<float> uncensored_errors <- []; list<float> tail_covered <- []; list<float> tail_covered_strict <- [];
         loop event_record over:session_events where (each["event"]="service_started") {
             string rid <- string(event_record["request_id"]);
             if !((ranr_decisions contains_key rid)) or !((ranr_demands contains_key rid)) or !bool(ranr_demands[rid]["measured"]) { continue; }
             map<string,unknown> decision <- ranr_decisions[rid]; int chosen <- int(decision["chosen"]); list<map<string,unknown>> estimates <- decision["estimates"];
             if chosen<0 or empty(estimates) { continue; }
-            uncensored_errors << float(estimates[chosen]["mean"])+float(decision["known_waiting_at_decision"])-float(event_record["waiting_min"]);
-            tail_covered << (float(event_record["waiting_min"])<=float(estimates[chosen]["p95"])+float(decision["known_waiting_at_decision"]) ? 1.0 : 0.0);
+            float wait_val <- float(event_record["waiting_min"]);
+            float p95_bound <- float(estimates[chosen]["p95"])+float(decision["known_waiting_at_decision"]);
+            uncensored_errors << float(estimates[chosen]["mean"])+float(decision["known_waiting_at_decision"])-wait_val;
+            tail_covered << (wait_val<=p95_bound+1e-6 ? 1.0 : 0.0);
+            tail_covered_strict << (wait_val<=p95_bound ? 1.0 : 0.0);
         }
         metrics["prediction_service_start_count"] <- length(uncensored_errors);
         metrics["prediction_service_start_mae_min"] <- empty(uncensored_errors) ? 0.0 : mean(uncensored_errors collect abs(each));
         metrics["prediction_p95_coverage"] <- empty(tail_covered) ? 0.0 : mean(tail_covered);
+        metrics["prediction_p95_coverage_strict"] <- empty(tail_covered_strict) ? 0.0 : mean(tail_covered_strict);
         loop kind_name over:["private","taxi"] {
             list<map<string,unknown>> group <- intent_results where (each["kind"]=kind_name);
             metrics[kind_name+"_intent_count"] <- length(group);
@@ -905,10 +949,11 @@ global {
         assert length(ranr_intent_outcomes)=length(ranr_intents);
         save list(ranr_outcomes.values) to: ranr_output+"/outcomes.json" format:"json";
         save metrics to: ranr_output+"/metrics.json" format:"json";
-        save ["schema"::"ranr-v12-effective-runtime-config-v1","run_id"::ranr_run_id,"charging_system_mode"::charging_system_mode,"method"::ranr_method,"case"::ranr_case,"seed"::float(seed),
+        save ["schema"::"ranr-v12.1-effective-runtime-config-v1","run_id"::ranr_run_id,"charging_system_mode"::charging_system_mode,"method"::ranr_method,"effective_method"::ranr_effective_method,"case"::ranr_case,"seed"::float(seed),
             "step_seconds"::step,"coupled_physics"::ranr_coupled_physics,"physical_substep_seconds"::ranr_physical_substep,"prediction_physical_clock"::ranr_prediction_physical_clock,"event_clock"::(ranr_coupled_physics ? "physical_boundary" : "world_tick"),
             "incremental_externality"::ranr_incremental_externality,"p2p_protocol"::ranr_p2p_protocol,"p2p_keyframe_every"::ranr_p2p_keyframe_every,
             "state_mode"::ranr_state_mode,"cost_mode"::ranr_cost_mode,"policy_mode"::ranr_policy_mode,"use_nominal_prior"::ranr_use_nominal_prior,"margin_delta"::ranr_margin_delta,
+            "feature_mask"::ranr_feature_mask,"behavior_aware"::ranr_behavior_aware,"immediate_exposure"::ranr_immediate_exposure,"age_penalty"::ranr_age_penalty,"nonnegative_h"::ranr_nonnegative_h,"no_background_demand"::ranr_no_background_demand,"compliance_estimator"::ranr_compliance_estimator,"compliance_ema_alpha"::ranr_compliance_ema_alpha,"compliance_beta_prior"::ranr_compliance_beta_prior,
             "samples"::ranr_samples,"horizon_min"::ranr_horizon,"ttl_min"::ranr_ttl,"parameter_dim"::length(ranr_parameters),
             "calibration_file"::ranr_calibration_file,"objective_version"::ranr_objective_version,"objective_config_hash"::ranr_objective_config_hash]
             to: ranr_output+"/effective_runtime_config.json" format:"json";
@@ -967,7 +1012,7 @@ global {
             do ranr_report_progress("request_complete");
         }
         loop station over:ranr_stations {
-            ask station { do ranr_capture(at); }
+            ask station { do ranr_capture(at); do ranr_prune_local(at); }
             bool sampling <- at>=station.ranr_next_broadcast;
             do ranr_broadcast(station,at);
             if ranr_calibrating and at>=ranr_next_snapshot_log and at>=ranr_warmup and at<ranr_warmup+ranr_measure {

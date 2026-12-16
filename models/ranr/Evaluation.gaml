@@ -17,11 +17,11 @@ global {
         if length(all_results)!=length(all_intents) or !empty(all_results where (!(string(each["intent_id"]) in ids))) { return ranr_invalid_score("missing_or_orphan_outcome"); }
         float exposure <- float(input["planned_ev_days"]);
         if !(exposure>0.0 and exposure<1e100) { return ranr_invalid_score("invalid_planned_exposure"); }
-        if float(input["observation_end"])+1e-7<ranr_warmup+ranr_measure+360.0 { return ranr_invalid_score("incomplete_drain"); }
+        if float(input["observation_end"])+1e-7<ranr_warmup+ranr_measure+ranr_deadline { return ranr_invalid_score("incomplete_drain"); }
         list<map<string,unknown>> measured <- all_results where (float(each["issued_min"])>=ranr_warmup and float(each["issued_min"])<ranr_warmup+ranr_measure);
         loop result over:all_results {
             if !(result["status"] in ["completed","failed","unresolved"]) or float(result["finished_min"])+1e-7<float(result["issued_min"]) or
-               abs(float(result["deadline"])-float(result["issued_min"])-360.0)>1e-7 { return ranr_invalid_score("invalid_lifecycle"); }
+               abs(float(result["deadline"])-float(result["issued_min"])-ranr_deadline)>1e-7 { return ranr_invalid_score("invalid_lifecycle"); }
             if !(float(result["requested_kwh"])>=0.0 and float(result["requested_kwh"])<1e100 and float(result["delivered_kwh"])>=0.0 and
                  float(result["delivered_kwh"])<=float(result["requested_kwh"])+ranr_energy_tolerance) { return ranr_invalid_score("invalid_energy"); }
             float ledger_duration_min <- 0.0;
@@ -36,8 +36,8 @@ global {
         list<map<string,unknown>> complete <- measured where (each["status"]="completed");
         list<map<string,unknown>> queued <- measured where bool(each["queue_eligible"]);
         list<float> waits <- queued collect float(each["waiting_min"]);
-        float time_component <- empty(complete) ? 0.0 : 0.5*mean(complete collect float(each["completion_time_min"]))/360.0;
-        float tail_component <- empty(waits) ? 0.0 : 0.3*ranr_quantile(values:waits,probability:0.95)/360.0;
+        float time_component <- empty(complete) ? 0.0 : 0.5*mean(complete collect float(each["completion_time_min"]))/ranr_deadline;
+        float tail_component <- empty(waits) ? 0.0 : 0.3*ranr_quantile(values:waits,probability:0.95)/ranr_deadline;
         float pressure <- float(input["queue_pressure"]);
         if !(pressure>=0.0 and pressure<=1.0) { return ranr_invalid_score("invalid_queue_pressure"); }
         float queue_component <- 0.2*pressure;

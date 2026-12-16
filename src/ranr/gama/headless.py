@@ -101,13 +101,31 @@ class RunConfig:
     policy_mode: str = "r0_softmax"
     use_nominal_prior: bool = True
     margin_delta: float = 0.015
+    # V12.1 ablation, strong-baseline & decentralized online-compliance flags
+    feature_mask: str = "11111"
+    behavior_aware: bool = True
+    immediate_exposure: bool = True
+    age_penalty: bool = True
+    nonnegative_h: bool = False
+    no_background_demand: bool = False
+    compliance_estimator: str = "fixed"
+    compliance_ema_alpha: float = 0.15
+    compliance_beta_prior: float = 10.0
 
     def __post_init__(self):
         if self.robot_registry_file:
             from .infrastructure import validate_robot_registry_file
             validate_robot_registry_file(Path(self.robot_registry_file))
-        if self.recommendation_method not in ('', 'Shortest Path', 'Original/Legacy', *METHODS):
+        if self.recommendation_method not in ('', 'Shortest Path', 'Original/Legacy', 'Random', *METHODS):
             raise ValueError('Unsupported recommendation_method')
+        if len(self.feature_mask) != 5 or any(ch not in ('0', '1') for ch in self.feature_mask) or '1' not in self.feature_mask:
+            raise ValueError('feature_mask must be a 5-bit binary string with at least one active feature')
+        if self.compliance_estimator not in ('fixed', 'ema', 'beta'):
+            raise ValueError('Unsupported compliance_estimator')
+        if not math.isfinite(self.compliance_ema_alpha) or not 0 < self.compliance_ema_alpha <= 1:
+            raise ValueError('Invalid compliance_ema_alpha')
+        if not math.isfinite(self.compliance_beta_prior) or self.compliance_beta_prior <= 0:
+            raise ValueError('Invalid compliance_beta_prior')
         if self.recommendation_method in METHODS and self.recommendation_method != self.method:
             raise ValueError('Recommendation method and research method differ')
         if self.calibrating and self.recommendation_method in METHODS:
@@ -232,11 +250,11 @@ class RunConfig:
         ):
             if type(getattr(self, name)) is not int or getattr(self, name) < 0:
                 raise ValueError(f"{name} must be an integer")
-        if self.recommendation_method not in ("Shortest Path","Original/Legacy") and not self.development and (self.warmup_minutes,self.measure_minutes,self.deadline_minutes) not in ((360,3600,360),(360,10080,360)):
+        if self.recommendation_method not in ("Shortest Path","Original/Legacy","Random") and not self.development and (self.warmup_minutes,self.measure_minutes,self.deadline_minutes) not in ((360,3600,360),(360,10080,360)):
             raise ValueError("Official protocol requires 6h/60h/6h or 6h/168h/6h")
-        if self.recommendation_method not in ("Shortest Path","Original/Legacy") and not self.development and not self.calibration:
+        if self.recommendation_method not in ("Shortest Path","Original/Legacy","Random") and not self.development and not self.calibration:
             raise ValueError("Official runs require train-only GAMA calibration")
-        if self.recommendation_method not in ("Shortest Path","Original/Legacy") and not self.development and (self.coupled_physics or self.prediction_physical_clock or self.step_seconds != 60):
+        if self.recommendation_method not in ("Shortest Path","Original/Legacy","Random") and not self.development and (self.coupled_physics or self.prediction_physical_clock or self.step_seconds != 60):
             from .fixed_step import verify_canonical_temporal_profile
             verify_canonical_temporal_profile(self)
 
@@ -641,6 +659,15 @@ def native_parameter_values(config: RunConfig, folder: Path, run_id: str) -> dic
         "ranr_policy_mode": config.policy_mode,
         "ranr_use_nominal_prior": config.use_nominal_prior,
         "ranr_margin_delta": config.margin_delta,
+        "ranr_feature_mask": config.feature_mask,
+        "ranr_behavior_aware": config.behavior_aware,
+        "ranr_immediate_exposure": config.immediate_exposure,
+        "ranr_age_penalty": config.age_penalty,
+        "ranr_nonnegative_h": config.nonnegative_h,
+        "ranr_no_background_demand": config.no_background_demand,
+        "ranr_compliance_estimator": config.compliance_estimator,
+        "ranr_compliance_ema_alpha": config.compliance_ema_alpha,
+        "ranr_compliance_beta_prior": config.compliance_beta_prior,
     }
     return values
 
@@ -849,6 +876,8 @@ def run(
                 raise ValueError("Nonfinite GAMA metrics")
             if config.method == "No-P2P" and metrics["messages"] != 0:
                 raise ValueError("No-P2P leaked communication")
+            if config.effective_recommendation_method in ("Shortest Path", "Original/Legacy", "Random") and metrics["messages"] != 0:
+                raise ValueError(f"{config.effective_recommendation_method} leaked P2P communication")
             if config.method == "No-Prediction" and metrics["future_calls"] != 0:
                 raise ValueError("No-Prediction called future predictor")
             if json.loads((folder / "candidate.json").read_text()) != record:

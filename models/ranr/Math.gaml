@@ -53,9 +53,10 @@ global {
     float ranr_snapshot_interval_minutes <- 5.0;
 
     string ranr_effective_method -> ranr_recommendation_method!="" ? ranr_recommendation_method : (ranr_calibrating ? (ranr_collection_policy="shortest_path" ? "Shortest Path" : "Original/Legacy") : ranr_method);
-    bool ranr_baseline -> ranr_effective_method in ["Shortest Path","Original/Legacy"];
+    bool ranr_baseline -> ranr_effective_method in ["Shortest Path","Original/Legacy","Random"];
     map<string,unknown> ranr_extra_settings {
-        return ["robot_registry_file"::ranr_robot_registry_file,"recommendation_method"::ranr_effective_method,"robot_capacity_kwh"::ranr_robot_capacity_kwh,"robot_ev_power_kw"::ranr_robot_ev_power_kw,"robot_dock_power_kw"::ranr_robot_dock_power_kw,"robot_speed_mps"::ranr_robot_speed_mps,"robot_initial_soc"::ranr_robot_initial_soc,"robot_reserve_soc"::ranr_robot_reserve_soc,"robot_recharge_target_soc"::ranr_robot_recharge_target_soc,"charging_trigger_soc"::ranr_charging_trigger_soc,"charging_target_soc"::ranr_charging_target_soc,"snapshot_interval_minutes"::ranr_snapshot_interval_minutes];
+        return ["robot_registry_file"::ranr_robot_registry_file,"recommendation_method"::ranr_effective_method,"robot_capacity_kwh"::ranr_robot_capacity_kwh,"robot_ev_power_kw"::ranr_robot_ev_power_kw,"robot_dock_power_kw"::ranr_robot_dock_power_kw,"robot_speed_mps"::ranr_robot_speed_mps,"robot_initial_soc"::ranr_robot_initial_soc,"robot_reserve_soc"::ranr_robot_reserve_soc,"robot_recharge_target_soc"::ranr_robot_recharge_target_soc,"charging_trigger_soc"::ranr_charging_trigger_soc,"charging_target_soc"::ranr_charging_target_soc,"snapshot_interval_minutes"::ranr_snapshot_interval_minutes,
+            "v12_1_feature_mask"::ranr_feature_mask,"v12_1_behavior_aware"::ranr_behavior_aware,"v12_1_immediate_exposure"::ranr_immediate_exposure,"v12_1_age_penalty"::ranr_age_penalty,"v12_1_nonnegative_h"::ranr_nonnegative_h,"v12_1_no_background_demand"::ranr_no_background_demand,"v12_1_compliance_estimator"::ranr_compliance_estimator,"v12_1_compliance_ema_alpha"::ranr_compliance_ema_alpha,"v12_1_compliance_beta_prior"::ranr_compliance_beta_prior];
     }
     bool ranr_enabled <- true;
     // Experimental only; requires an explicitly registered local GAMA plugin.
@@ -74,6 +75,17 @@ global {
     string ranr_policy_mode <- "r0_softmax"; // r0_softmax | r1_argmin | r2_exposure_argmin | r3_margin_only | r3_margin_softmax
     bool ranr_use_nominal_prior <- true;
     float ranr_margin_delta <- 0.02;
+    // V12.1 explicit ablation, baseline & decentralized online-compliance switches.
+    string ranr_feature_mask <- "11111"; // 5-bit binary mask for [T_travel_charge, W_mean, W_P95, H, U]
+    bool ranr_behavior_aware <- true;
+    bool ranr_immediate_exposure <- true;
+    bool ranr_age_penalty <- true;
+    bool ranr_nonnegative_h <- false;
+    bool ranr_no_background_demand <- false;
+    string ranr_compliance_estimator <- "fixed"; // fixed | ema | beta
+    float ranr_compliance_ema_alpha <- 0.15;
+    float ranr_compliance_beta_prior <- 10.0;
+    action ranr_send_keyframe_nack(int requester_sid,int target_sid,float at) { }
     float charge_efficiency <- 0.9;
     list<float> zero_vector(int count) { list<float> result <- []; if count>0 { loop k from:0 to:count-1 { result << 0.0; } } return result; }
     string ranr_method <- "RANR-AW";
@@ -333,11 +345,18 @@ global {
         loop sid over: ranr_priors_by_sid.keys { list<map<string,unknown>> pool <- ranr_priors_by_sid[sid]; ranr_prior_load_by_sid[sid] <- mean(pool collect ranr_snapshot_load(each)); }
     }
     float ranr_snapshot_load(map<string,unknown> snapshot) {
+        if ("operational" in snapshot.keys and !bool(snapshot["operational"])) { return 5.0; }
         list<float> powers <- snapshot["powers"];
+        float total_power <- sum(powers);
+        float agg_kw <- ("aggregate_kw" in snapshot.keys) ? float(snapshot["aggregate_kw"]) : total_power;
+        float eff_power <- min(total_power, agg_kw);
+        if empty(powers) or eff_power<=1e-6 { return 5.0; }
         list<float> lo <- snapshot["release_lo"]; list<float> hi <- snapshot["release_hi"];
         list<map<string,unknown>> queue <- snapshot["queue"];
         float energy <- sum(queue collect ((float(each["low"])+float(each["high"]))/2.0));
-        return (sum(lo)+sum(hi))/(2.0*max(1,length(powers))*60.0)+energy/(charge_efficiency*max(1e-9,sum(powers)));
+        float raw <- (sum(lo)+sum(hi))/(2.0*max(1,length(powers))*60.0)+energy/(charge_efficiency*eff_power);
+        if !(raw=raw) { return 5.0; }
+        return min(5.0,max(0.0,raw));
     }
     float ranr_effective_cap_ratio(map<string,unknown> snapshot) {
         if charging_system_mode="mobile_robot" {
@@ -386,6 +405,22 @@ global {
                sum(list<float>(snapshot["powers"]))<=0.0 or ("aggregate_kw" in snapshot.keys and float(snapshot["aggregate_kw"])<=0.0) { travel[sid] <- -1.0; }
         }
         return travel;
+    }
+    list<float> ranr_response_mass_with_comply(list<float> travel,int recommended,string context,float eff_comply) {
+        if eff_comply>=0.0 {
+            float outside <- ranr_assumed_defer;
+            if !(context in ranr_response_prior.keys) and "default" in ranr_response_prior.keys { context <- "default"; }
+            if context in ranr_response_prior.keys { outside <- float(ranr_response_prior[context]["outside"]); }
+            float follow <- (1.0-outside)*min(0.98,max(0.05,eff_comply));
+            float other <- (1.0-outside)*(1.0-min(0.98,max(0.05,eff_comply)));
+            list<float> alternative <- ranr_base(travel); if recommended>=0 and recommended<length(alternative) { alternative[recommended] <- 0.0; }
+            float available <- sum(alternative);
+            list<float> mass <- available>0.0 ? alternative collect (other*each/available) : zero_vector(length(travel));
+            if recommended>=0 and recommended<length(mass) { mass[recommended] <- mass[recommended]+follow+(available<=0.0 ? other : 0.0); }
+            mass << outside;
+            float total <- sum(mass); return total>0.0 ? mass collect (each/total) : mass;
+        }
+        return ranr_response_mass(travel,recommended,context);
     }
     list<float> ranr_response_mass(list<float> travel,int recommended,string context) {
         list<float> mass <- ranr_base(travel) collect ((1.0-ranr_assumed_defer)*(1.0-ranr_assumed_compliance)*each);

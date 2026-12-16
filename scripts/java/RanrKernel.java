@@ -625,7 +625,8 @@ public final class RanrKernel {
         result.put("mean",meanWait);result.put("raw_mean",meanWait);result.put("charge",mean(scope,charges));
         result.put("workload_kwh",mean(scope,workloads));result.put("congestion_probability",(double)congested/samples);
         result.put("p95",quantile(waits,.95));result.put("externality",mean(scope,externalities));result.put("raw_externality",mean(scope,externalities));
-        result.put("uncertainty",spread+Math.min(age,get(payload,"ttl",180)));
+        boolean useAgePenalty=!Boolean.FALSE.equals(payload.get("age_penalty"));
+        result.put("uncertainty",useAgePenalty?(spread+Math.min(age,get(payload,"ttl",180))):spread);
         result.put("source",method.equals("No-Prediction")?"snapshot_fifo_zero":supplied.get("source"));
         IMap<String,Object> output=GamaMapFactory.create(Types.STRING,Types.NO_TYPE);
         output.put("result",result);output.put("queue_calls",queueCalls);output.put("future_calls",futureCalls);
@@ -763,6 +764,7 @@ public final class RanrKernel {
         }
         double[] marks=array(observation.get("watermarks")),rates=array(observation.get("rates"));
         for(String stream:new String[]{"unseen_foreground","background"})for(int issuer=0;issuer<rates.length;issuer++) {
+            if(Boolean.TRUE.equals(input.get("no_background_demand")) && stream.equals("background"))continue;
             double begin=stream.equals("background")?now:Math.max(0.0,Math.max(now-get(input,"lookback",0),marks[issuer]));
             double rate=rates[issuer],stop=stream.equals("background")?Math.min(end,get(input,"warmup",0)+get(input,"measure",0)):now;
             double issuance=begin;int index=0;

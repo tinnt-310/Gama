@@ -54,7 +54,8 @@ global {
         // Public train contexts are joint origin/travel/energy/max_kw samples.
         list<float> marks <- list<float>(observation["watermarks"]);
         list<float> rates <- list<float>(observation["rates"]);
-        loop stream over: ["unseen_foreground","background"] {
+        list<string> streams <- ranr_no_background_demand ? ["unseen_foreground"] : ["unseen_foreground","background"];
+        loop stream over: streams {
         loop issuer from: 0 to: length(rates)-1 {
             float begin_at <- stream="background" ? now : max(0.0,max(now-ranr_arrival_lookback,marks[issuer]));
             float rate <- rates[issuer];
@@ -109,18 +110,19 @@ global {
     map<string,unknown> ranr_estimate(map<string,unknown> supplied_snapshot,map<string,unknown> observation,map<string,unknown> request) {
         float started <- machine_time;
         if !("snapshots" in observation.keys) { observation <- ranr_record(observation); observation["origin"] <- supplied_snapshot["issued"]; }
-        string cache_key <- to_json([observation,request,ranr_method,ranr_horizon,ranr_assumed_defer,ranr_assumed_compliance,ranr_samples,ranr_response_prior,ranr_calibration_source,ranr_arrival_probability,step,ranr_prediction_physical_clock,ranr_incremental_externality]);
+        float eff_comply <- ("eff_comply" in observation.keys) ? float(observation["eff_comply"]) : -1.0;
+        string cache_key <- to_json([observation,request,ranr_method,ranr_horizon,ranr_assumed_defer,ranr_assumed_compliance,eff_comply,ranr_samples,ranr_response_prior,ranr_calibration_source,ranr_arrival_probability,step,ranr_prediction_physical_clock,ranr_incremental_externality,ranr_no_background_demand,ranr_age_penalty]);
         if cache_key!=ranr_scenario_cache_key { ranr_scenario_cache <- []; ranr_scenario_cache_key <- cache_key; }
         if ranr_compiled_estimate {
             map<string,unknown> output <- ranr_kernel_estimate(["snapshot"::supplied_snapshot,"observation"::observation,"request"::request,
                 "samples"::ranr_samples,"method"::ranr_method,"priors"::ranr_priors_by_sid,
                 "scenario_cache"::ranr_scenario_cache,"reuse"::ranr_reuse_scenarios,"release_fractions"::ranr_release_fractions,
                 "energy_fractions"::ranr_energy_fractions,"seed"::(ranr_master_seed>=0.0 ? ranr_master_seed : float(seed)),
-                "step"::step,"physical_forecast_clearance"::ranr_prediction_physical_clock,"incremental_externality"::ranr_incremental_externality,"efficiency"::charge_efficiency,"capacity"::18.64,
+                "step"::step,"physical_forecast_clearance"::ranr_prediction_physical_clock,"incremental_externality"::ranr_incremental_externality,"no_background_demand"::ranr_no_background_demand,"age_penalty"::ranr_age_penalty,"efficiency"::charge_efficiency,"capacity"::18.64,
                 "taper_soc"::ranr_taper_soc,"taper_factors"::ranr_taper_factors,"horizon"::ranr_horizon,"ttl"::ranr_ttl,
-                "probability"::ranr_arrival_probability,"etas"::ranr_eta_factors,"response_prior"::ranr_response_prior,
+                "probability"::ranr_arrival_probability,"etas"::ranr_eta_factors,"response_prior"::(eff_comply>=0.0 ? [] : ranr_response_prior),
                 "contexts"::ranr_contexts_by_issuer,"has_arrival_prior"::!empty(ranr_arrival_prior),
-                "defer"::ranr_assumed_defer,"comply"::ranr_assumed_compliance,"prior_rate"::ranr_prior_rate,
+                "defer"::ranr_assumed_defer,"comply"::(eff_comply>=0.0 ? eff_comply : ranr_assumed_compliance),"prior_rate"::ranr_prior_rate,
                 "lookback"::ranr_arrival_lookback,"warmup"::ranr_warmup,"measure"::ranr_measure]);
             ranr_queue_calls <- ranr_queue_calls+int(output["queue_calls"]);
             ranr_future_calls <- ranr_future_calls+int(output["future_calls"]);
@@ -187,7 +189,7 @@ global {
         float age <- string(supplied_snapshot["source"])="prior" ? ranr_ttl : max(0.0,float(observation["at"])-float(supplied_snapshot["issued"]));
         ranr_prediction_ms <- ranr_prediction_ms+machine_time-started;
         return ["mean"::mean_wait,"raw_mean"::mean_wait,"charge"::mean(charges),"workload_kwh"::mean(workloads),"congestion_probability"::(float(length(waits where (each>5.0)))/length(waits)),"p95"::ranr_quantile(values:waits,probability:0.95),"externality"::mean(externalities),
-            "raw_externality"::mean(externalities),"uncertainty"::(spread+min(age,ranr_ttl)),
+            "raw_externality"::mean(externalities),"uncertainty"::(ranr_age_penalty ? (spread+min(age,ranr_ttl)) : spread),
             "source"::(ranr_method="No-Prediction" ? "snapshot_fifo_zero" : string(supplied_snapshot["source"]))];
     }
 }

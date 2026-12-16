@@ -447,7 +447,7 @@ experiment "Run me" type: gui{
     parameter "Initial robot SOC fraction (restart required)" category:"Robot" var:ranr_robot_initial_soc min:0.01 max:1.0 read_only:(charging_system_mode!="mobile_robot") slider:false;
     parameter "Reserve robot SOC fraction (restart required)" category:"Robot" var:ranr_robot_reserve_soc min:0.0 max:0.99 read_only:(charging_system_mode!="mobile_robot") slider:false;
     parameter "Recharge target SOC fraction (restart required)" category:"Robot" var:ranr_robot_recharge_target_soc min:0.01 max:1.0 read_only:(charging_system_mode!="mobile_robot") slider:false;
-    parameter "Recommendation Method (restart required)" category:"Recommendation" var:ranr_recommendation_method <- "Shortest Path" among:["Original/Legacy","Shortest Path","RANR-AW","No-P2P","No-Prediction","Fixed-Weights"];
+    parameter "Recommendation Method (restart required)" category:"Recommendation" var:ranr_recommendation_method <- "Shortest Path" among:["Original/Legacy","Shortest Path","Random","RANR-AW","No-P2P","No-Prediction","Fixed-Weights"];
     parameter "Research method binding (restart required)" category:"Recommendation" var:ranr_method among:["RANR-AW","No-P2P","No-Prediction","Fixed-Weights"] read_only:true;
     parameter "Development weights explicitly allowed (restart required)" category:"Recommendation" var:ranr_development;
     parameter "Trained parameters file (restart required)" category:"Recommendation" var:ranr_parameter_file;
@@ -462,6 +462,15 @@ experiment "Run me" type: gui{
     parameter "V12 recommendation policy (restart required)" category:"Recommendation" var:ranr_policy_mode among:["r0_softmax","r1_argmin","r2_exposure_argmin","r3_margin_only","r3_margin_softmax"];
     parameter "V12 nominal capacity prior (restart required)" category:"Recommendation" var:ranr_use_nominal_prior;
     parameter "V12 margin delta (restart required)" category:"Recommendation" var:ranr_margin_delta min:0.0;
+    parameter "V12.1 feature mask (restart required)" category:"Recommendation" var:ranr_feature_mask;
+    parameter "V12.1 behavior-aware recommendation (restart required)" category:"Recommendation" var:ranr_behavior_aware;
+    parameter "V12.1 immediate exposure update (restart required)" category:"Recommendation" var:ranr_immediate_exposure;
+    parameter "V12.1 information-age uncertainty penalty (restart required)" category:"Recommendation" var:ranr_age_penalty;
+    parameter "V12.1 nonnegative externality clamp (restart required)" category:"Recommendation" var:ranr_nonnegative_h;
+    parameter "V12.1 disable background Poisson demand (restart required)" category:"Recommendation" var:ranr_no_background_demand;
+    parameter "V12.1 online compliance estimator (restart required)" category:"Recommendation" var:ranr_compliance_estimator among:["fixed","ema","beta"];
+    parameter "V12.1 compliance EMA alpha (restart required)" category:"Recommendation" var:ranr_compliance_ema_alpha min:0.01 max:1.0;
+    parameter "V12.1 compliance Beta prior strength (restart required)" category:"Recommendation" var:ranr_compliance_beta_prior min:0.1;
     parameter "Driver compliance (restart required)" category:"Recommendation" var:ranr_true_compliance min:0.0 max:1.0 slider:false;
     parameter "Driver deferral probability (restart required)" category:"Recommendation" var:ranr_true_defer min:0.0 max:1.0 slider:false;
     parameter "Driver refusal probability (restart required)" category:"Recommendation" var:ranr_true_decline min:0.0 max:1.0 slider:false;

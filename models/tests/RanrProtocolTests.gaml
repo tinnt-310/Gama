@@ -40,6 +40,35 @@ global {
         assert ranr_seen_posterior(0.7,1,0.0)=1.0;
         ranr_method <- "No-P2P"; observed <- ranr_station_agent[0].ranr_observe(2.0,priors); states <- observed["snapshots"];
         assert states[1]["source"]!="peer";
+        // V12.1 runtime checks: outage load cap (no 1e196 blowup)
+        map<string,unknown> outage_snap <- ranr_clone_snapshot(snapshot);
+        outage_snap["operational"] <- false; outage_snap["powers"] <- [0.0]; outage_snap["queue"] <- [["low"::20.0,"high"::30.0]];
+        assert ranr_snapshot_load(outage_snap)=5.0;
+        // V12.1 Delta-TTL sequence gap detection + peer resolution purge + versioned merge
+        ranr_method <- "RANR-AW"; ranr_p2p_protocol <- "delta_ttl";
+        ranr_station_agent[0].ranr_local_exposure["0:999:0"] <- ranr_record(["key"::999,"token"::"0:999:0","expires"::500.0,"recommended"::1,"travel"::[1.0,2.0],"count"::1,"version"::1,"issued"::1.0,"energy"::10.0,"max_kw"::60.0,"capacity"::50.0,"soc"::20.0,"vehicle_model"::"vf8","resolved"::false]);
+        map<string,unknown> gapped_delta <- ranr_record(["sender"::1,"sequence"::5,"issued"::4.0,"expires"::184.0,"delta"::true,"snapshot"::ranr_clone_snapshot(priors[1]),"exposure"::[],"resolutions"::[ranr_record(["token"::"0:999:0","status"::"arrived","version"::1,"at"::3.5,"source"::1,"expires"::183.5])],"rate"::0.1]);
+        ask ranr_station_agent[0] { do ranr_receive(gapped_delta,4.0); }
+        assert ranr_station_agent[0].ranr_p2p_gap_count=1;
+        assert !("0:999:0" in ranr_station_agent[0].ranr_local_exposure.keys);
+        // V12.1 decoupled TTL pruning under No-P2P
+        ranr_method <- "No-P2P";
+        ranr_station_agent[0].ranr_local_exposure["0:777:0"] <- ranr_record(["key"::777,"token"::"0:777:0","expires"::10.0,"recommended"::0,"travel"::[1.0,2.0],"count"::1,"version"::1,"issued"::1.0,"energy"::10.0,"max_kw"::60.0,"capacity"::50.0,"soc"::20.0,"vehicle_model"::"vf8","resolved"::false]);
+        ask ranr_station_agent[0] { do ranr_prune_local(15.0); }
+        assert !("0:777:0" in ranr_station_agent[0].ranr_local_exposure.keys);
+        // V12.1 feature_mask weight renormalization & online compliance decentralized update (zero ground-truth access)
+        ranr_method <- "No-Prediction"; ranr_feature_mask <- "11000"; ranr_behavior_aware <- false; ranr_immediate_exposure <- false;
+        ranr_station_agent[0].ranr_request_cache <- [];
+        map<string,unknown> masked_req <- ranr_record(["key"::456,"token"::"0:456:0","energy"::9.0,"max_kw"::60.0,"travel"::[1.0,2.0],"connector"::"generic-public","context"::"private"]);
+        observed <- ranr_station_agent[0].ranr_observe(16.0,priors);
+        map<string,unknown> masked_res <- ranr_station_agent[0].ranr_recommend(masked_req,observed);
+        list<float> mw <- list<float>(masked_res["weights"]);
+        assert abs(mw[2])<1e-12 and abs(mw[3])<1e-12 and abs(mw[4])<1e-12 and abs(sum(mw)-1.0)<1e-9;
+        assert !("0:456:0" in ranr_station_agent[0].ranr_local_exposure.keys);
+        ranr_compliance_estimator <- "beta"; ranr_station_agent[0].ranr_known_recommended["tok_m"] <- 0; ranr_station_agent[0].ranr_known_recommended["tok_u"] <- 1;
+        ask ranr_station_agent[0] { do ranr_observe_arrival_compliance("tok_m"); do ranr_observe_arrival_compliance("tok_u"); }
+        assert ranr_station_agent[0].ranr_obs_comp_total=2.0 and ranr_station_agent[0].ranr_obs_comp_matches=1.0;
+        assert ranr_station_agent[0].ranr_effective_compliance()>0.05 and ranr_station_agent[0].ranr_effective_compliance()<0.98;
         write "RANR_PROTOCOL_PASS";
     }
 }
