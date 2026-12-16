@@ -130,7 +130,8 @@ global {
             "calibrating"::ranr_calibrating,"collect_gui"::ranr_collect_gui,"collection_seed"::ranr_collection_seed,
             "environment_version"::ranr_environment_version,"objective_version"::ranr_objective_version,"observation_version"::ranr_observation_version,
             "p2p_protocol"::ranr_p2p_protocol,"p2p_keyframe_every"::ranr_p2p_keyframe_every,"state_mode"::ranr_state_mode,"cost_mode"::ranr_cost_mode,"policy_mode"::ranr_policy_mode,"use_nominal_prior"::ranr_use_nominal_prior,"margin_delta"::ranr_margin_delta,
-            "feature_mask"::ranr_feature_mask,"behavior_aware"::ranr_behavior_aware,"immediate_exposure"::ranr_immediate_exposure,"age_penalty"::ranr_age_penalty,"nonnegative_h"::ranr_nonnegative_h,"no_background_demand"::ranr_no_background_demand,"compliance_estimator"::ranr_compliance_estimator,"compliance_ema_alpha"::ranr_compliance_ema_alpha,"compliance_beta_prior"::ranr_compliance_beta_prior]);
+            "feature_mask"::ranr_feature_mask,"behavior_aware"::ranr_behavior_aware,"immediate_exposure"::ranr_immediate_exposure,"age_penalty"::ranr_age_penalty,"nonnegative_h"::ranr_nonnegative_h,"no_background_demand"::ranr_no_background_demand,"compliance_estimator"::ranr_compliance_estimator,"compliance_ema_alpha"::ranr_compliance_ema_alpha,"compliance_beta_prior"::ranr_compliance_beta_prior,
+            "eval_policy"::ranr_eval_policy,"centralized_oracle"::ranr_centralized_oracle,"horizon_minutes"::ranr_horizon,"ttl_minutes"::ranr_ttl,"demand_rate_scale"::ranr_demand_rate_scale,"assumed_compliance_override"::ranr_assumed_compliance_override,"scale_multiplier"::ranr_scale_multiplier,"failed_comm_sid"::ranr_failed_comm_sid]);
     }
     action ranr_reconcile_physical_events {
         float at <- ranr_event_minutes;
@@ -437,6 +438,17 @@ global {
         }
         assert !empty(ranr_release_fractions) and min(ranr_release_fractions)>=0.0 and max(ranr_release_fractions)<=1.0;
         assert !empty(ranr_energy_fractions) and min(ranr_energy_fractions)>=0.0 and max(ranr_energy_fractions)<=1.0;
+        if ranr_demand_rate_scale!=1.0 {
+            ranr_prior_rate <- max(1e-6, ranr_prior_rate*ranr_demand_rate_scale);
+            loop st over: ranr_stations { st.ranr_local_rate <- ranr_prior_rate; }
+        }
+        if ranr_scale_multiplier!=1.0 {
+            ranr_scales <- ranr_scales collect (max(1e-6, each*ranr_scale_multiplier));
+        }
+        if ranr_assumed_compliance_override>=0.0 {
+            ranr_assumed_compliance <- ranr_assumed_compliance_override;
+            loop st over: ranr_stations { st.ranr_obs_comp_ema <- ranr_assumed_compliance; }
+        }
         save "request_id,issued_min,origin,energy_kwh,max_kw,initial_soc,participating,intent_id,target_soc\n" to: ranr_output+"/demand.csv" format: "text";
         save "request_id,issued_min,issuer,recommended,actual,weights,probabilities,estimates,entropy,state,costs,token,raw_features,normalized_features\n" to: ranr_output+"/recommendations.csv" format: "text";
         save "sender,receiver,sequence,issued_min,received_min,bytes,status\n" to: ranr_output+"/messages.csv" format: "text";
@@ -475,6 +487,7 @@ global {
     }
     action ranr_send_keyframe_nack(int requester_sid,int target_sid,float at) {
         if ranr_method="No-P2P" or ranr_baseline { return nil; }
+        if ranr_centralized_oracle or requester_sid=ranr_failed_comm_sid or target_sid=ranr_failed_comm_sid { return nil; }
         ranr_p2p_nack_count <- ranr_p2p_nack_count+1;
         map<string,unknown> nack_pkt <- ranr_record(["schema"::"peer-nack-1","nack"::true,"sender"::requester_sid,"sequence"::(-ranr_p2p_nack_count),"issued"::at,"expires"::(at+ranr_ttl)]);
         int bytes <- ranr_kernel_utf8_bytes(["payload"::to_json(nack_pkt)]);
@@ -491,6 +504,7 @@ global {
     }
     action ranr_broadcast(charging_station sender,float at) {
         if ranr_method="No-P2P" or ranr_baseline { return nil; }
+        if ranr_centralized_oracle or sender.ranr_sid=ranr_failed_comm_sid { return nil; }
         float started <- machine_time;
         float workload <- ranr_snapshot_load(sender.ranr_local_snapshot)*60.0;
         float capacity <- sum(list<float>(sender.ranr_local_snapshot["powers"]));
@@ -538,8 +552,9 @@ global {
             int entity <- sender.ranr_sid*100000+sender.ranr_sequence;
             ranr_message_count <- ranr_message_count+1; ranr_message_bytes <- ranr_message_bytes+bytes;
             bool partition <- at>=ranr_partition_begin and at<ranr_partition_end and sender.ranr_sid mod 2 != receiver.ranr_sid mod 2;
-            if partition or ranr_uniform(401,entity,receiver.ranr_sid)<ranr_loss {
-                ranr_message_buffer <- ranr_message_buffer+sender.ranr_sid+","+receiver.ranr_sid+","+sender.ranr_sequence+","+at+",-1,"+bytes+","+(partition ? "partition" : "lost")+"\n";
+            bool comm_fail <- receiver.ranr_sid=ranr_failed_comm_sid;
+            if partition or comm_fail or ranr_uniform(401,entity,receiver.ranr_sid)<ranr_loss {
+                ranr_message_buffer <- ranr_message_buffer+sender.ranr_sid+","+receiver.ranr_sid+","+sender.ranr_sequence+","+at+",-1,"+bytes+","+(comm_fail ? "comm_failed" : (partition ? "partition" : "lost"))+"\n";
             } else {
                 float deliver_at <- at-ranr_delay*ln(ranr_uniform(402,entity,receiver.ranr_sid));
                 map<string,unknown> entry <- ranr_record(["receiver"::receiver.ranr_sid,"at"::deliver_at,"epoch"::ranr_tick_epoch,"packet"::ranr_clone_packet(packet),"bytes"::bytes]);
@@ -616,7 +631,11 @@ global {
         map<string,unknown> observation <- [];
         bool participate <- ev.ranr_participating;
         if participate {
-            ask station { do ranr_capture(at); }
+            if ranr_centralized_oracle {
+                loop st_all over: ranr_stations { ask st_all { do ranr_capture(at); } }
+            } else {
+                ask station { do ranr_capture(at); }
+            }
             observation <- station.ranr_observe(at,ranr_public_priors);
             if ranr_recovery_trace and ev.mobility_id in ranr_recovery_witnesses {
                 assert ranr_recovery_trace_file!="";

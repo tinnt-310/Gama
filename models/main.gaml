@@ -471,6 +471,14 @@ experiment "Run me" type: gui{
     parameter "V12.1 online compliance estimator (restart required)" category:"Recommendation" var:ranr_compliance_estimator among:["fixed","ema","beta"];
     parameter "V12.1 compliance EMA alpha (restart required)" category:"Recommendation" var:ranr_compliance_ema_alpha min:0.01 max:1.0;
     parameter "V12.1 compliance Beta prior strength (restart required)" category:"Recommendation" var:ranr_compliance_beta_prior min:0.1;
+    parameter "V12.2 eval policy (restart required)" category:"Recommendation" var:ranr_eval_policy;
+    parameter "V12.2 centralized oracle observation (restart required)" category:"Recommendation" var:ranr_centralized_oracle;
+    parameter "V12.2 forecast horizon minutes (restart required)" category:"Recommendation" var:ranr_horizon min:10.0;
+    parameter "V12.2 P2P TTL minutes (restart required)" category:"Communication" var:ranr_ttl min:1.0;
+    parameter "V12.2 demand rate scale (restart required)" category:"Research" var:ranr_demand_rate_scale min:0.05;
+    parameter "V12.2 assumed compliance override (restart required)" category:"Research" var:ranr_assumed_compliance_override;
+    parameter "V12.2 feature scale multiplier (restart required)" category:"Research" var:ranr_scale_multiplier min:0.05;
+    parameter "V12.2 failed communication station sid (restart required)" category:"Communication" var:ranr_failed_comm_sid;
     parameter "Driver compliance (restart required)" category:"Recommendation" var:ranr_true_compliance min:0.0 max:1.0 slider:false;
     parameter "Driver deferral probability (restart required)" category:"Recommendation" var:ranr_true_defer min:0.0 max:1.0 slider:false;
     parameter "Driver refusal probability (restart required)" category:"Recommendation" var:ranr_true_decline min:0.0 max:1.0 slider:false;

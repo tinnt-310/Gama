@@ -111,6 +111,15 @@ class RunConfig:
     compliance_estimator: str = "fixed"
     compliance_ema_alpha: float = 0.15
     compliance_beta_prior: float = 10.0
+    # V12.2 isolated Q1 scientific evaluation flags
+    eval_policy: str = ""
+    centralized_oracle: bool = False
+    horizon_minutes: float = 120.0
+    ttl_minutes: float = 180.0
+    demand_rate_scale: float = 1.0
+    assumed_compliance_override: float = -1.0
+    scale_multiplier: float = 1.0
+    failed_comm_sid: int = -1
 
     def __post_init__(self):
         if self.robot_registry_file:
@@ -126,6 +135,16 @@ class RunConfig:
             raise ValueError('Invalid compliance_ema_alpha')
         if not math.isfinite(self.compliance_beta_prior) or self.compliance_beta_prior <= 0:
             raise ValueError('Invalid compliance_beta_prior')
+        if self.eval_policy not in ('', 'shortest_queue', 'least_loaded', 'decharge_adapted', 'moschella_adapted', 'rlcharge_adapted'):
+            raise ValueError('Unsupported eval_policy')
+        if not math.isfinite(self.horizon_minutes) or self.horizon_minutes < 10.0:
+            raise ValueError('Invalid horizon_minutes')
+        if not math.isfinite(self.ttl_minutes) or self.ttl_minutes < 1.0:
+            raise ValueError('Invalid ttl_minutes')
+        if not math.isfinite(self.demand_rate_scale) or self.demand_rate_scale <= 0.0:
+            raise ValueError('Invalid demand_rate_scale')
+        if not math.isfinite(self.scale_multiplier) or self.scale_multiplier <= 0.0:
+            raise ValueError('Invalid scale_multiplier')
         if self.recommendation_method in METHODS and self.recommendation_method != self.method:
             raise ValueError('Recommendation method and research method differ')
         if self.calibrating and self.recommendation_method in METHODS:
@@ -668,6 +687,14 @@ def native_parameter_values(config: RunConfig, folder: Path, run_id: str) -> dic
         "ranr_compliance_estimator": config.compliance_estimator,
         "ranr_compliance_ema_alpha": config.compliance_ema_alpha,
         "ranr_compliance_beta_prior": config.compliance_beta_prior,
+        "ranr_eval_policy": config.eval_policy,
+        "ranr_centralized_oracle": config.centralized_oracle,
+        "ranr_horizon": config.horizon_minutes,
+        "ranr_ttl": config.ttl_minutes,
+        "ranr_demand_rate_scale": config.demand_rate_scale,
+        "ranr_assumed_compliance_override": config.assumed_compliance_override,
+        "ranr_scale_multiplier": config.scale_multiplier,
+        "ranr_failed_comm_sid": config.failed_comm_sid,
     }
     return values
 

@@ -143,10 +143,22 @@ species ranr_station_agent {
         list<map<string,unknown>> exposure <- []; map<string,map<string,unknown>> resolutions <- copy(ranr_resolutions);
         loop sid from: 0 to: length(public_prior)-1 {
             map<string,unknown> snapshot <- world.ranr_clone_snapshot(public_prior[sid]); float watermark <- max(0.0,at-ranr_arrival_lookback); float rate <- ranr_prior_rate;
-            if sid=ranr_sid {
+            if ranr_centralized_oracle {
+                charging_station peer <- ranr_stations[sid];
+                snapshot <- world.ranr_clone_snapshot(peer.ranr_local_snapshot);
+                snapshot["source"] <- (sid=ranr_sid ? "local" : "centralized");
+                watermark <- at; rate <- peer.ranr_local_rate;
+                exposure <- exposure+list(peer.ranr_local_exposure.values);
+                loop resolution over:list<map<string,unknown>>(peer.ranr_resolutions.values) {
+                    string token <- string(resolution["token"]);
+                    if !(token in resolutions.keys) or float(resolution["at"])>float(resolutions[token]["at"]) or (float(resolution["at"])=float(resolutions[token]["at"]) and int(resolution["version"])>int(resolutions[token]["version"])) {
+                        resolutions[token] <- resolution;
+                    }
+                }
+            } else if sid=ranr_sid {
                 snapshot <- world.ranr_clone_snapshot(ranr_local_snapshot); watermark <- at; rate <- ranr_local_rate;
                 exposure <- exposure+list(ranr_local_exposure.values);
-            } else if ranr_method!="No-P2P" and sid in ranr_received.keys {
+            } else if ranr_method!="No-P2P" and ranr_sid!=ranr_failed_comm_sid and sid in ranr_received.keys {
                 map<string,unknown> packet <- ranr_received[sid];
                 watermark <- max(0.0,float(packet["issued"]));
                 if at-float(packet["issued"])<=ranr_ttl {
@@ -240,7 +252,115 @@ species ranr_station_agent {
             if active_sum>1e-12 { weights <- weights collect (each/active_sum); }
         }
         float eff_comply <- ranr_effective_compliance();
+        if ranr_assumed_compliance_override>=0.0 { eff_comply <- ranr_assumed_compliance_override; }
         if eff_comply>=0.0 { observation <- world.ranr_record(observation); observation["eff_comply"] <- eff_comply; }
+        if ranr_eval_policy!="" {
+            list<float> base_ev <- world.ranr_base(travel);
+            if sum(base_ev)<=0.0 {
+                map<string,unknown> unavail_ev <- world.ranr_record(["selected"::-1,"probabilities"::base_ev,"weights"::[0.2,0.2,0.2,0.2,0.2],"estimates"::[],"state"::state,"feasible_travel"::travel]);
+                ranr_request_cache[key] <- unavail_ev; return unavail_ev;
+            }
+            list<int> feas_ev <- []; list<float> scores_ev <- []; list<map<string,unknown>> ests_ev <- [];
+            list<float> obs_rates_ev <- list<float>(observation["rates"]);
+            list<map<string,unknown>> obs_exp_ev <- list<map<string,unknown>>(observation["exposure"]);
+            float req_energy_ev <- float(request["energy"]);
+            float req_max_kw_ev <- float(request["max_kw"]);
+            float mean_load_ev <- mean(loads);
+            loop sid from: 0 to: length(snapshots)-1 {
+                if travel[sid]<0.0 { ests_ev << ["mean"::0.0,"p95"::0.0,"externality"::0.0,"uncertainty"::0.0,"source"::"infeasible"]; continue; }
+                map<string,unknown> snap_ev <- snapshots[sid];
+                list<float> pw_ev <- list<float>(snap_ev["powers"]);
+                list<map<string,unknown>> q_ev <- list<map<string,unknown>>(snap_ev["queue"]);
+                float q_len_ev <- float(length(q_ev));
+                float n_res_ev <- float(max(1,length(pw_ev)));
+                float max_p_ev <- empty(pw_ev) ? 1.0 : max(pw_ev);
+                float chg_kw_ev <- min(req_max_kw_ev, max_p_ev);
+                float chg_min_ev <- 60.0*req_energy_ev/(charge_efficiency*max(1.0,chg_kw_ev));
+                float load_ev <- loads[sid];
+                float snap_wait_ev <- load_ev*60.0;
+                list<float> rlo_ev <- list<float>(snap_ev["release_lo"]);
+                float busy_cnt_ev <- float(length(rlo_ev where (each>0.0)));
+                float busy_ratio_ev <- busy_cnt_ev/n_res_ev;
+                float sc_ev <- 0.0;
+                if ranr_eval_policy="shortest_queue" {
+                    sc_ev <- q_len_ev + 1e-4*travel[sid];
+                } else if ranr_eval_policy="least_loaded" {
+                    sc_ev <- load_ev + 1e-4*travel[sid];
+                } else if ranr_eval_policy="decharge_adapted" {
+                    // Qin et al. (DECharge): Pareto egoistic discomfort vs altruistic load imbalance
+                    float a0_dc <- length(ranr_parameters)>=1 ? ranr_parameters[0] : 0.75;
+                    float a1_dc <- length(ranr_parameters)>=2 ? ranr_parameters[1] : 0.45;
+                    float alpha_dc <- min(0.9, max(0.1, a0_dc - a1_dc*mean_load_ev));
+                    float discomf_dc <- (travel[sid] + chg_min_ev + snap_wait_ev)/60.0;
+                    float added_load_dc <- (chg_min_ev/60.0)/n_res_ev;
+                    list<float> new_loads_dc <- copy(loads); new_loads_dc[sid] <- new_loads_dc[sid] + added_load_dc;
+                    float new_mean_dc <- mean(new_loads_dc);
+                    float imb_dc <- sqrt(mean(new_loads_dc collect ((each-new_mean_dc)^2)));
+                    sc_ev <- alpha_dc*discomf_dc + (1.0-alpha_dc)*imb_dc;
+                } else if ranr_eval_policy="moschella_adapted" {
+                    // Moschella et al. (IEEE IoT-J 2021): Personalized driver-class cost + stochastic selection
+                    string ctx_m <- "context" in request.keys ? string(request["context"]) : "default";
+                    if ctx_m="taxi" {
+                        sc_ev <- 0.20*(travel[sid]/30.0) + 0.55*(snap_wait_ev/30.0) + 0.25*(chg_min_ev/30.0);
+                    } else {
+                        sc_ev <- 0.50*(travel[sid]/30.0) + 0.40*(snap_wait_ev/30.0) + 0.10*(chg_min_ev/30.0);
+                    }
+                } else if ranr_eval_policy="rlcharge_adapted" {
+                    // Zhang et al. (MASTER / RLCharge, WWW'21 / IEEE TKDE): Spatiotemporal station-agent policy
+                    int exp_cnt_ev <- 0;
+                    loop coh_ev over: obs_exp_ev { if int(coh_ev["recommended"])=sid { exp_cnt_ev <- exp_cnt_ev + int(coh_ev["count"]); } }
+                    float rate_ev <- sid<length(obs_rates_ev) ? obs_rates_ev[sid] : ranr_prior_rate;
+                    list<float> x_rl <- [
+                        min(5.0, travel[sid]/30.0),
+                        min(5.0, snap_wait_ev/60.0),
+                        min(5.0, chg_min_ev/60.0),
+                        min(5.0, q_len_ev/10.0),
+                        min(1.0, busy_ratio_ev),
+                        min(5.0, load_ev/2.0),
+                        min(5.0, rate_ev/0.15),
+                        min(5.0, float(exp_cnt_ev)/5.0)
+                    ];
+                    sc_ev <- 0.0;
+                    loop k_rl from: 0 to: 7 {
+                        float w_rl <- k_rl<length(ranr_parameters) ? ranr_parameters[k_rl] : 0.2;
+                        sc_ev <- sc_ev + w_rl*x_rl[k_rl];
+                    }
+                }
+                ests_ev << ["mean"::snap_wait_ev,"p95"::snap_wait_ev,"externality"::0.0,"uncertainty"::0.0,"charge"::chg_min_ev,"source"::ranr_eval_policy];
+                feas_ev << sid; scores_ev << sc_ev;
+            }
+            list<float> probs_ev <- world.zero_vector(length(base_ev));
+            int sel_ev <- -1;
+            if ranr_eval_policy="moschella_adapted" {
+                list<float> m_logits <- scores_ev collect (-each/max(0.05,ranr_temperature));
+                list<float> m_mass <- world.ranr_softmax(m_logits);
+                loop j from: 0 to: length(feas_ev)-1 { probs_ev[feas_ev[j]] <- m_mass[j]; }
+                sel_ev <- feas_ev[world.ranr_categorical(m_mass,world.ranr_uniform(201,key,0))];
+            } else {
+                int best_i <- 0; float best_s <- scores_ev[0];
+                if length(feas_ev)>1 {
+                    loop j from: 1 to: length(feas_ev)-1 {
+                        if scores_ev[j]<best_s-1e-12 { best_s <- scores_ev[j]; best_i <- j; }
+                    }
+                }
+                sel_ev <- feas_ev[best_i];
+                probs_ev[sel_ev] <- 1.0;
+            }
+            map<string,unknown> res_ev <- ["selected"::sel_ev,"probabilities"::probs_ev,"weights"::[0.2,0.2,0.2,0.2,0.2],"estimates"::ests_ev,"state"::state,"feasible_travel"::travel,"costs"::scores_ev,"raw_features"::[],"normalized_features"::[]];
+            ranr_request_cache[key] <- res_ev;
+            ranr_local_rate <- 0.5*ranr_prior_rate+0.5*length(ranr_local_requests)/5.0;
+            string tk_ev <- "token" in request.keys ? string(request["token"]) : string(ranr_sid)+":"+string(key)+":0";
+            float exp_ex_ev <- float(observation["at"])+ranr_ttl;
+            map<string,unknown> coh_ev <- world.ranr_record(["key"::key,"token"::tk_ev,"anonymous"::false,"sender"::ranr_sid,"recommended"::sel_ev,"count"::1,"version"::1,
+                "context"::("context" in request.keys ? request["context"] : "default"),"issued"::observation["at"],"expires"::exp_ex_ev,
+                "eta_profile"::ranr_calibration_source,"bucket"::int(floor(float(observation["at"])/5.0)),"travel"::copy(travel),"energy"::request["energy"],"max_kw"::request["max_kw"],"capacity"::request["capacity"],"soc"::request["soc"],"vehicle_model"::request["vehicle_model"],"resolved"::false]);
+            if "energy_by_station" in request.keys { coh_ev["energy_by_station"] <- copy(request["energy_by_station"]); }
+            if sel_ev>=0 { ranr_known_recommended[tk_ev] <- sel_ev; ranr_known_recommended_exp[tk_ev] <- exp_ex_ev; }
+            if ranr_immediate_exposure { ranr_local_exposure[tk_ev] <- coh_ev; ranr_dirty <- true; }
+            ranr_policy_ms <- ranr_policy_ms+machine_time-started;
+            ranr_policy_latencies << (machine_time-started);
+            return res_ev;
+        }
         list<map<string,unknown>> estimates <- []; list<float> costs <- []; list<list<float>> raw_features <- []; list<list<float>> normalized_features <- [];
         loop sid from: 0 to: length(snapshots)-1 {
             if travel[sid]<0.0 {

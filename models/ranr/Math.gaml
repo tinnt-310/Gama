@@ -56,7 +56,8 @@ global {
     bool ranr_baseline -> ranr_effective_method in ["Shortest Path","Original/Legacy","Random"];
     map<string,unknown> ranr_extra_settings {
         return ["robot_registry_file"::ranr_robot_registry_file,"recommendation_method"::ranr_effective_method,"robot_capacity_kwh"::ranr_robot_capacity_kwh,"robot_ev_power_kw"::ranr_robot_ev_power_kw,"robot_dock_power_kw"::ranr_robot_dock_power_kw,"robot_speed_mps"::ranr_robot_speed_mps,"robot_initial_soc"::ranr_robot_initial_soc,"robot_reserve_soc"::ranr_robot_reserve_soc,"robot_recharge_target_soc"::ranr_robot_recharge_target_soc,"charging_trigger_soc"::ranr_charging_trigger_soc,"charging_target_soc"::ranr_charging_target_soc,"snapshot_interval_minutes"::ranr_snapshot_interval_minutes,
-            "v12_1_feature_mask"::ranr_feature_mask,"v12_1_behavior_aware"::ranr_behavior_aware,"v12_1_immediate_exposure"::ranr_immediate_exposure,"v12_1_age_penalty"::ranr_age_penalty,"v12_1_nonnegative_h"::ranr_nonnegative_h,"v12_1_no_background_demand"::ranr_no_background_demand,"v12_1_compliance_estimator"::ranr_compliance_estimator,"v12_1_compliance_ema_alpha"::ranr_compliance_ema_alpha,"v12_1_compliance_beta_prior"::ranr_compliance_beta_prior];
+            "v12_1_feature_mask"::ranr_feature_mask,"v12_1_behavior_aware"::ranr_behavior_aware,"v12_1_immediate_exposure"::ranr_immediate_exposure,"v12_1_age_penalty"::ranr_age_penalty,"v12_1_nonnegative_h"::ranr_nonnegative_h,"v12_1_no_background_demand"::ranr_no_background_demand,"v12_1_compliance_estimator"::ranr_compliance_estimator,"v12_1_compliance_ema_alpha"::ranr_compliance_ema_alpha,"v12_1_compliance_beta_prior"::ranr_compliance_beta_prior,
+            "v12_2_eval_policy"::ranr_eval_policy,"v12_2_centralized_oracle"::ranr_centralized_oracle,"v12_2_horizon"::ranr_horizon,"v12_2_ttl"::ranr_ttl,"v12_2_demand_rate_scale"::ranr_demand_rate_scale,"v12_2_assumed_compliance_override"::ranr_assumed_compliance_override,"v12_2_scale_multiplier"::ranr_scale_multiplier,"v12_2_failed_comm_sid"::ranr_failed_comm_sid];
     }
     bool ranr_enabled <- true;
     // Experimental only; requires an explicitly registered local GAMA plugin.
@@ -85,6 +86,13 @@ global {
     string ranr_compliance_estimator <- "fixed"; // fixed | ema | beta
     float ranr_compliance_ema_alpha <- 0.15;
     float ranr_compliance_beta_prior <- 10.0;
+    // V12.2 isolated Q1 scientific evaluation switches (defaults preserve V12.1 identically).
+    string ranr_eval_policy <- ""; // "" | shortest_queue | least_loaded | decharge_adapted | moschella_adapted | rlcharge_adapted
+    bool ranr_centralized_oracle <- false;
+    float ranr_demand_rate_scale <- 1.0;
+    float ranr_assumed_compliance_override <- -1.0;
+    float ranr_scale_multiplier <- 1.0;
+    int ranr_failed_comm_sid <- -1;
     action ranr_send_keyframe_nack(int requester_sid,int target_sid,float at) { }
     float charge_efficiency <- 0.9;
     list<float> zero_vector(int count) { list<float> result <- []; if count>0 { loop k from:0 to:count-1 { result << 0.0; } } return result; }
