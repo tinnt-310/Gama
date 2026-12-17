@@ -1,0 +1,15 @@
+{
+  "experiment_id": "pilot_ext_20261217",
+  "groups": {
+    "fixed_station__mgm": {
+      "n_seeds": 1,
+      "J_mean": 0.11923,
+      "J_std": 0.0,
+      "J_ci95_halfwidth": null,
+      "mean_wait_min": 1.0136,
+      "p95_wait_min": 5.0,
+      "classification": "Original Implementation"
+    }
+  },
+  "paired_vs_ranr_aw": []
+}

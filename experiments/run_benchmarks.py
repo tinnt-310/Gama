@@ -143,7 +143,7 @@ def run_single(
             print(f"[reuse] {exp_id} | {scenario} | {method} | s{seed} J={existing['J']:.5f}", flush=True)
             return existing
 
-    run_dir.mkdir(parents=True, exist_ok=True)
+    run_dir.parent.mkdir(parents=True, exist_ok=True)
     cal, cert = certs[scenario]
     base_kw: dict[str, Any] = dict(
         case=case,

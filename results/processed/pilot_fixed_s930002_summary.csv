@@ -1,0 +1,4 @@
+experiment_id,scenario,case,method,classification,source_commit,seed,status,fitness_valid,J,mean_wait_min,p95_wait_min,mean_travel_min,mean_service_min,peak_queue_pressure,stranded_evs,messages,decision_mean_ms,wall_seconds
+pilot_fixed_s930002,fixed_station,normal,nearest,Native Baseline,b4e50a2,930002,COMPLETE,True,0.25944,12.8821,106.6,0.0,67.62,0.38345,0,34910,0.0,0.0
+pilot_fixed_s930002,fixed_station,normal,ranr_aw,Proposed Method,b4e50a2,930002,COMPLETE,True,0.096798,0.1288,0.0,0.0,52.679,0.11816,0,32480,0.0,0.0
+pilot_ext_20261217,fixed_station,normal,mgm,Original Implementation,a51cc3f7d8ef9ee1f863beeca4ad60490862d2ed,930002,COMPLETE,True,0.11923,1.0136,5.0,0.0,54.1619,0.199191,0,34940,0.258,739.26

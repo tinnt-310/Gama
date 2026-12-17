@@ -1,0 +1,2 @@
+experiment_id,scenario,case,method,classification,source_commit,seed,status,fitness_valid,J,mean_wait_min,p95_wait_min,mean_travel_min,mean_service_min,peak_queue_pressure,stranded_evs,messages,decision_mean_ms,wall_seconds
+pilot_ext_20261217,fixed_station,normal,mgm,Original Implementation,a51cc3f7d8ef9ee1f863beeca4ad60490862d2ed,930002,COMPLETE,True,0.11923,1.0136,5.0,0.0,54.1619,0.199191,0,34940,0.258,739.26
