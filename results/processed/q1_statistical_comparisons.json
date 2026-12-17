@@ -1,0 +1,284 @@
+{
+  "schema": "ranr-gama-q1-stats-v1",
+  "generated_at": "2026-12-17T21:48:55+0700",
+  "val_multiseed_20261217": {
+    "campaign": "val_multiseed_20261217",
+    "reference": "ranr_aw",
+    "by_mode": {
+      "fixed_station": [
+        {
+          "baseline": "cohda",
+          "classification": "Original Implementation",
+          "n_paired_episodes": 3,
+          "ref_mean_J": 0.088134,
+          "ref_sd_J": 0.001983,
+          "ref_median_J": 0.088078,
+          "ref_iqr_J": 0.001982,
+          "base_mean_J": 0.103396,
+          "base_sd_J": 0.016014,
+          "base_median_J": 0.095238,
+          "base_iqr_J": 0.014371,
+          "mean_diff_base_minus_ref": 0.015262,
+          "improvement_pct": 14.76,
+          "ci95_diff": [
+            -0.020107,
+            0.050631
+          ],
+          "cohen_dz": 1.072,
+          "paired_t_p": 0.204494,
+          "wilcoxon_exact_p": 0.25,
+          "n_required_80pct_power": 9,
+          "n_required_holm_7comp": 15,
+          "paired_t_p_holm": 0.641622,
+          "wilcoxon_p_holm": 1.0
+        },
+        {
+          "baseline": "decharge",
+          "classification": "Original Implementation",
+          "n_paired_episodes": 3,
+          "ref_mean_J": 0.088134,
+          "ref_sd_J": 0.001983,
+          "ref_median_J": 0.088078,
+          "ref_iqr_J": 0.001982,
+          "base_mean_J": 0.104933,
+          "base_sd_J": 0.011607,
+          "base_median_J": 0.11067,
+          "base_iqr_J": 0.01049,
+          "mean_diff_base_minus_ref": 0.016799,
+          "improvement_pct": 16.01,
+          "ci95_diff": [
+            -0.011937,
+            0.045535
+          ],
+          "cohen_dz": 1.452,
+          "paired_t_p": 0.128324,
+          "wilcoxon_exact_p": 0.25,
+          "n_required_80pct_power": 6,
+          "n_required_holm_7comp": 9,
+          "paired_t_p_holm": 0.641622,
+          "wilcoxon_p_holm": 1.0
+        },
+        {
+          "baseline": "evquarium",
+          "classification": "Adapted Static Equilibrium Baseline",
+          "n_paired_episodes": 3,
+          "ref_mean_J": 0.088134,
+          "ref_sd_J": 0.001983,
+          "ref_median_J": 0.088078,
+          "ref_iqr_J": 0.001982,
+          "base_mean_J": 0.091697,
+          "base_sd_J": 0.011963,
+          "base_median_J": 0.092995,
+          "base_iqr_J": 0.01191,
+          "mean_diff_base_minus_ref": 0.003563,
+          "improvement_pct": 3.89,
+          "ci95_diff": [
+            -0.024348,
+            0.031475
+          ],
+          "cohen_dz": 0.317,
+          "paired_t_p": 0.637937,
+          "wilcoxon_exact_p": 0.75,
+          "n_required_80pct_power": 81,
+          "n_required_holm_7comp": 128,
+          "paired_t_p_holm": 0.641622,
+          "wilcoxon_p_holm": 1.0
+        },
+        {
+          "baseline": "master",
+          "classification": "Adapted Implementation",
+          "n_paired_episodes": 3,
+          "ref_mean_J": 0.088134,
+          "ref_sd_J": 0.001983,
+          "ref_median_J": 0.088078,
+          "ref_iqr_J": 0.001982,
+          "base_mean_J": 0.109695,
+          "base_sd_J": 0.007861,
+          "base_median_J": 0.109504,
+          "base_iqr_J": 0.007859,
+          "mean_diff_base_minus_ref": 0.021561,
+          "improvement_pct": 19.66,
+          "ci95_diff": [
+            0.003756,
+            0.039366
+          ],
+          "cohen_dz": 3.008,
+          "paired_t_p": 0.034919,
+          "wilcoxon_exact_p": 0.25,
+          "n_required_80pct_power": 4,
+          "n_required_holm_7comp": 3,
+          "paired_t_p_holm": 0.209516,
+          "wilcoxon_p_holm": 1.0
+        },
+        {
+          "baseline": "mgm",
+          "classification": "Original Implementation",
+          "n_paired_episodes": 3,
+          "ref_mean_J": 0.088134,
+          "ref_sd_J": 0.001983,
+          "ref_median_J": 0.088078,
+          "ref_iqr_J": 0.001982,
+          "base_mean_J": 0.09996,
+          "base_sd_J": 0.006438,
+          "base_median_J": 0.103508,
+          "base_iqr_J": 0.005657,
+          "mean_diff_base_minus_ref": 0.011827,
+          "improvement_pct": 11.83,
+          "ci95_diff": [
+            -0.008674,
+            0.032328
+          ],
+          "cohen_dz": 1.433,
+          "paired_t_p": 0.131132,
+          "wilcoxon_exact_p": 0.25,
+          "n_required_80pct_power": 6,
+          "n_required_holm_7comp": 10,
+          "paired_t_p_holm": 0.641622,
+          "wilcoxon_p_holm": 1.0
+        },
+        {
+          "baseline": "nearest",
+          "classification": "Native Baseline",
+          "n_paired_episodes": 3,
+          "ref_mean_J": 0.088134,
+          "ref_sd_J": 0.001983,
+          "ref_median_J": 0.088078,
+          "ref_iqr_J": 0.001982,
+          "base_mean_J": 0.238082,
+          "base_sd_J": 0.043969,
+          "base_median_J": 0.250853,
+          "base_iqr_J": 0.042555,
+          "mean_diff_base_minus_ref": 0.149949,
+          "improvement_pct": 62.98,
+          "ci95_diff": [
+            0.042047,
+            0.25785
+          ],
+          "cohen_dz": 3.452,
+          "paired_t_p": 0.026849,
+          "wilcoxon_exact_p": 0.25,
+          "n_required_80pct_power": 3,
+          "n_required_holm_7comp": 4,
+          "paired_t_p_holm": 0.187943,
+          "wilcoxon_p_holm": 1.0
+        },
+        {
+          "baseline": "semi_bandit",
+          "classification": "Original Implementation",
+          "n_paired_episodes": 3,
+          "ref_mean_J": 0.088134,
+          "ref_sd_J": 0.001983,
+          "ref_median_J": 0.088078,
+          "ref_iqr_J": 0.001982,
+          "base_mean_J": 0.096485,
+          "base_sd_J": 0.003886,
+          "base_median_J": 0.095999,
+          "base_iqr_J": 0.003864,
+          "mean_diff_base_minus_ref": 0.008352,
+          "improvement_pct": 8.66,
+          "ci95_diff": [
+            -0.0062,
+            0.022903
+          ],
+          "cohen_dz": 1.426,
+          "paired_t_p": 0.13223,
+          "wilcoxon_exact_p": 0.25,
+          "n_required_80pct_power": 6,
+          "n_required_holm_7comp": 10,
+          "paired_t_p_holm": 0.641622,
+          "wilcoxon_p_holm": 1.0
+        }
+      ],
+      "mobile_robot": [
+        {
+          "baseline": "nearest",
+          "classification": "Native Baseline",
+          "n_paired_episodes": 2,
+          "ref_mean_J": 0.098079,
+          "ref_sd_J": 0.002165,
+          "ref_median_J": 0.098079,
+          "ref_iqr_J": 0.001531,
+          "base_mean_J": 0.247918,
+          "base_sd_J": 0.003461,
+          "base_median_J": 0.247918,
+          "base_iqr_J": 0.002447,
+          "mean_diff_base_minus_ref": 0.149839,
+          "improvement_pct": 60.44,
+          "ci95_diff": [
+            0.1382,
+            0.161478
+          ],
+          "cohen_dz": 115.668,
+          "paired_t_p": 0.003892,
+          "wilcoxon_exact_p": 0.5,
+          "n_required_80pct_power": 3,
+          "n_required_holm_7comp": 3,
+          "paired_t_p_holm": 0.003892,
+          "wilcoxon_p_holm": 0.5
+        }
+      ]
+    }
+  },
+  "ablation_nop2p_ref": {
+    "campaign": "ablation_nop2p_ref",
+    "reference": "ranr_delta_ttl_p2p",
+    "by_mode": {
+      "fixed_station": [
+        {
+          "baseline": "no_p2p",
+          "classification": "Ablation",
+          "n_paired_episodes": 9,
+          "ref_mean_J": 0.087254,
+          "ref_sd_J": 0.007046,
+          "ref_median_J": 0.086117,
+          "ref_iqr_J": 0.012756,
+          "base_mean_J": 0.194505,
+          "base_sd_J": 0.019541,
+          "base_median_J": 0.193656,
+          "base_iqr_J": 0.032354,
+          "mean_diff_base_minus_ref": 0.107251,
+          "improvement_pct": 55.14,
+          "ci95_diff": [
+            0.092378,
+            0.122123
+          ],
+          "cohen_dz": 5.543,
+          "paired_t_p": 0.0,
+          "wilcoxon_exact_p": 0.003906,
+          "n_required_80pct_power": 3,
+          "n_required_holm_7comp": 3,
+          "paired_t_p_holm": 0.0,
+          "wilcoxon_p_holm": 0.003906
+        }
+      ],
+      "mobile_robot": [
+        {
+          "baseline": "no_p2p",
+          "classification": "Ablation",
+          "n_paired_episodes": 6,
+          "ref_mean_J": 0.090249,
+          "ref_sd_J": 0.002684,
+          "ref_median_J": 0.090049,
+          "ref_iqr_J": 0.002074,
+          "base_mean_J": 0.171357,
+          "base_sd_J": 0.011965,
+          "base_median_J": 0.172372,
+          "base_iqr_J": 0.017156,
+          "mean_diff_base_minus_ref": 0.081108,
+          "improvement_pct": 47.33,
+          "ci95_diff": [
+            0.06685,
+            0.095366
+          ],
+          "cohen_dz": 5.97,
+          "paired_t_p": 2.7e-05,
+          "wilcoxon_exact_p": 0.03125,
+          "n_required_80pct_power": 3,
+          "n_required_holm_7comp": 3,
+          "paired_t_p_holm": 2.7e-05,
+          "wilcoxon_p_holm": 0.03125
+        }
+      ]
+    }
+  }
+}
