@@ -1,0 +1,125 @@
+{
+  "schema": "ranr-gama-rl-training-manifest-v1",
+  "generated_at": "2026-12-17T09:40:46+0700",
+  "leakage_guard": "Strictly train split (episodes/train/, seeds 940001..940003); zero validation/held-out access.",
+  "modes": {
+    "fixed_station": {
+      "train_episodes": [
+        "tr_burst_s940001",
+        "tr_combined_s940002",
+        "tr_delayed_s940001",
+        "tr_high_s940002",
+        "tr_low_compliance_s940002",
+        "tr_normal_s940001",
+        "tr_burst_s940001",
+        "tr_combined_s940002",
+        "tr_delayed_s940001",
+        "tr_high_s940002",
+        "tr_low_compliance_s940002",
+        "tr_normal_s940001"
+      ],
+      "num_transitions": 9288,
+      "models": {
+        "master": {
+          "method": "master",
+          "epochs": 25,
+          "num_transitions": 9288,
+          "final_loss": 0.011809,
+          "train_wall_seconds": 1.952,
+          "seed": 42,
+          "checkpoint_path": "/home/tinnt/Gama/results/processed/checkpoints/fixed_station/master.pt",
+          "checkpoint_sha256": "ce4b1d74a72456b1cc881ebb8b392001664c6ed317cff58995f77eb90efde053"
+        },
+        "drl_evcs_dqn": {
+          "method": "drl_evcs_dqn",
+          "epochs": 25,
+          "num_transitions": 9288,
+          "final_loss": 0.21427,
+          "train_wall_seconds": 0.709,
+          "seed": 42,
+          "checkpoint_path": "/home/tinnt/Gama/results/processed/checkpoints/fixed_station/drl_evcs_dqn.pt",
+          "checkpoint_sha256": "58b2c3515814cf160d8fbf7af5cc625b93e2944d5aca21994aa38aac3b60fd01"
+        },
+        "drl_evcs_ddqn": {
+          "method": "drl_evcs_ddqn",
+          "epochs": 25,
+          "num_transitions": 9288,
+          "final_loss": 0.185537,
+          "train_wall_seconds": 0.828,
+          "seed": 42,
+          "checkpoint_path": "/home/tinnt/Gama/results/processed/checkpoints/fixed_station/drl_evcs_ddqn.pt",
+          "checkpoint_sha256": "5361c2fae1f5536b66f48dfcf63e3ba76bb72988f7aa482f4eecfc4f86e4ac9e"
+        },
+        "drl_evcs_ppo": {
+          "method": "drl_evcs_ppo",
+          "epochs": 25,
+          "num_transitions": 9288,
+          "final_loss": 0.129728,
+          "train_wall_seconds": 0.885,
+          "seed": 42,
+          "checkpoint_path": "/home/tinnt/Gama/results/processed/checkpoints/fixed_station/drl_evcs_ppo.pt",
+          "checkpoint_sha256": "70d17e257bf9e3f175e30c1d9b4d0e68f5f0f8df123247614de2b891df718d81"
+        }
+      }
+    },
+    "mobile_robot": {
+      "train_episodes": [
+        "tr_burst_s940001",
+        "tr_combined_s940002",
+        "tr_delayed_s940001",
+        "tr_high_s940002",
+        "tr_low_compliance_s940002",
+        "tr_normal_s940001",
+        "tr_burst_s940001",
+        "tr_combined_s940002",
+        "tr_delayed_s940001",
+        "tr_high_s940002",
+        "tr_low_compliance_s940002",
+        "tr_normal_s940001"
+      ],
+      "num_transitions": 9288,
+      "models": {
+        "master": {
+          "method": "master",
+          "epochs": 25,
+          "num_transitions": 9288,
+          "final_loss": 0.068407,
+          "train_wall_seconds": 1.328,
+          "seed": 42,
+          "checkpoint_path": "/home/tinnt/Gama/results/processed/checkpoints/mobile_robot/master.pt",
+          "checkpoint_sha256": "956752c6ed6ef6337f8f50c78e9e0df20948cf723d8170fe150fb4a4b6fb3747"
+        },
+        "drl_evcs_dqn": {
+          "method": "drl_evcs_dqn",
+          "epochs": 25,
+          "num_transitions": 9288,
+          "final_loss": 0.156483,
+          "train_wall_seconds": 0.893,
+          "seed": 42,
+          "checkpoint_path": "/home/tinnt/Gama/results/processed/checkpoints/mobile_robot/drl_evcs_dqn.pt",
+          "checkpoint_sha256": "af9cee4b984865ee79909de0b18443c403fb1d6666eb6575ed1bcd3ea6fb183e"
+        },
+        "drl_evcs_ddqn": {
+          "method": "drl_evcs_ddqn",
+          "epochs": 25,
+          "num_transitions": 9288,
+          "final_loss": 0.132759,
+          "train_wall_seconds": 1.056,
+          "seed": 42,
+          "checkpoint_path": "/home/tinnt/Gama/results/processed/checkpoints/mobile_robot/drl_evcs_ddqn.pt",
+          "checkpoint_sha256": "18058df25a53dfe56951319c734961667ba2ebc5625cf691d9150ae8d33d69f7"
+        },
+        "drl_evcs_ppo": {
+          "method": "drl_evcs_ppo",
+          "epochs": 25,
+          "num_transitions": 9288,
+          "final_loss": 0.11466,
+          "train_wall_seconds": 1.602,
+          "seed": 42,
+          "checkpoint_path": "/home/tinnt/Gama/results/processed/checkpoints/mobile_robot/drl_evcs_ppo.pt",
+          "checkpoint_sha256": "2743bf539d12f09f38914fd9e4b3a22ba6cd4e8b017d659cd95c7e82fcd27d43"
+        }
+      }
+    }
+  }
+}

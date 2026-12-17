@@ -105,15 +105,13 @@ def ensure_certificates(data_root: Path, cert_dir: Path) -> dict[str, tuple[str,
 
 def load_trained_ranr_theta(data_root: Path, mode: str) -> list[float]:
     """Load frozen V12 Separate-20p weights if available, else zero-init (uniform weights)."""
-    candidates = [
-        data_root / "ranr-v12-unified-20261209" / "audit" / "matched_nearest_comparison_20261214" / "FROZEN_COMPARISON_MODELS.json",
-    ]
-    for path in candidates:
-        if path.is_file():
-            doc = json.loads(path.read_text(encoding="utf-8"))
-            sec = doc.get("separate", {}).get(mode) or doc.get(f"separate_{mode}")
-            if isinstance(sec, dict) and isinstance(sec.get("theta"), list) and len(sec["theta"]) == 20:
-                return [float(x) for x in sec["theta"]]
+    fname = "FIXED_STATION_PARAMETERS.json" if mode == "fixed_station" else "MOBILE_ROBOT_PARAMETERS.json"
+    path = data_root / "ranr-v12-unified-20261209" / "official_training" / f"separate_{mode}" / fname
+    if path.is_file():
+        doc = json.loads(path.read_text(encoding="utf-8"))
+        params = doc.get("parameters")
+        if isinstance(params, list) and len(params) == 20:
+            return [float(x) for x in params]
     return [0.0] * 20
 
 
@@ -191,6 +189,10 @@ def run_single(
         akw = dict(method_spec.get("adapter_kwargs", {}))
         if checkpoint:
             akw["checkpoint_path"] = checkpoint
+        elif method in ("master", "drl_evcs_dqn", "drl_evcs_ddqn", "drl_evcs_ppo"):
+            default_ckpt = ROOT / "results" / "processed" / "checkpoints" / scenario / f"{method}.pt"
+            if default_ckpt.is_file():
+                akw["checkpoint_path"] = str(default_ckpt)
         if method in ("master", "semi_bandit", "drl_evcs_dqn", "drl_evcs_ddqn", "drl_evcs_ppo"):
             akw["seed"] = seed
         adapter = create_adapter(method, **akw)
