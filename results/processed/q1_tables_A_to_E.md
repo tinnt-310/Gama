@@ -1,6 +1,6 @@
 # Publication-Ready Benchmark Tables (Tables A–E)
 
-> Generated directly from raw GAMA 1.9.3 simulation outputs on `2026-12-17 21:48 +0700`. Reference Fidelity (`coupled_physics=True, dt=1s`) and Screening Fidelity (`fast_uncoupled_60s`) are strictly separated.
+> Generated directly from raw GAMA 1.9.3 simulation outputs on `2026-12-18 00:24 +0700`. Reference Fidelity (`coupled_physics=True, dt=1s`) and Screening Fidelity (`fast_uncoupled_60s`) are strictly separated.
 
 ## Table A — Operational Performance (Fixed Station, Screening Fidelity `fast_uncoupled_60s`, Validation Seeds `950001..950003`)
 
@@ -45,38 +45,38 @@
 
 | Method | Fidelity Class | Seeds | Mean Wait (min) | P95 Wait (min) | Travel (min) | Completion (min) | EV Dist (km) | Delivered (kWh) | Success (%) | $J$ (Mean ± SD) |
 |---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `ranr_aw` | Proposed Method | 2 | 0.823 | 1.41 | 13.44 | 53.11 | 5.72 | 9418.5 | 100.00 | `0.09808 ± 0.00217` |
-| `master` | Adapted Implementation | 1 | 1.339 | 1.52 | 15.68 | 55.92 | 7.18 | 9657.3 | 100.00 | `0.11245 ± 0.00000` |
-| `decharge` | Original Implementation | 1 | 2.307 | 7.83 | 13.98 | 55.08 | 5.69 | 9562.0 | 100.00 | `0.13162 ± 0.00000` |
-| `semi_bandit` | Original Implementation | 1 | 3.897 | 26.61 | 14.00 | 56.57 | 5.70 | 9551.1 | 100.00 | `0.15121 ± 0.00000` |
-| `mgm` | Original Implementation | 1 | 4.187 | 34.31 | 14.12 | 57.01 | 5.77 | 9568.6 | 100.00 | `0.15784 ± 0.00000` |
-| `cohda` | Original Implementation | 1 | 4.568 | 26.08 | 14.44 | 57.84 | 5.85 | 9600.0 | 100.00 | `0.16576 ± 0.00000` |
-| `nearest` | Native Baseline | 2 | 17.275 | 100.65 | 12.91 | 68.95 | 5.33 | 9403.2 | 100.00 | `0.24792 ± 0.00346` |
+| `ranr_aw` | Proposed Method | 3 | 0.800 | 1.37 | 13.39 | 52.74 | 5.70 | 9411.8 | 100.00 | `0.09723 ± 0.00213` |
+| `master` | Adapted Implementation | 3 | 1.720 | 7.14 | 15.26 | 55.78 | 7.05 | 9490.7 | 100.00 | `0.11401 ± 0.01088` |
+| `decharge` | Original Implementation | 3 | 2.545 | 14.47 | 13.74 | 54.98 | 5.64 | 9400.4 | 100.00 | `0.13302 ± 0.00910` |
+| `mgm` | Original Implementation | 3 | 2.897 | 20.08 | 13.87 | 55.48 | 5.72 | 9420.5 | 100.00 | `0.13471 ± 0.02015` |
+| `semi_bandit` | Original Implementation | 3 | 2.826 | 14.19 | 13.59 | 55.04 | 5.61 | 9404.5 | 100.00 | `0.13753 ± 0.01185` |
+| `cohda` | Original Implementation | 3 | 3.541 | 20.47 | 14.23 | 56.49 | 5.80 | 9426.7 | 100.00 | `0.14607 ± 0.01898` |
+| `nearest` | Native Baseline | 3 | 19.611 | 113.42 | 12.79 | 70.87 | 5.28 | 9381.8 | 100.00 | `0.26280 ± 0.02590` |
 | `evquarium` | Adapted Static Equilibrium | N/A | N/A | N/A | N/A | N/A | N/A | N/A | N/A | **N/A (Incompatible: M/D/c)** |
 
 ## Table B — System Performance (Mobile Robot, Screening Fidelity `fast_uncoupled_60s`)
 
 | Method | Seeds | Queue Pressure | Load Imbalance (CV) | Peak Queue (EVs) | Congestion Dur. (min) | Station Util. | Robot Util. | Dock Util. | Robot ΔE (kWh) |
 |---|---:|---:|---:|---:|---:|---:|---:|---:|---:|
-| `ranr_aw` | 2 | 0.1157 | 0.5228 | 3.5 | 451.0 | 0.1584 | 0.1385 | 0.0340 | -5807.0 |
-| `master` | 1 | 0.1676 | 0.4680 | 3.0 | 558.0 | 0.1616 | 0.1396 | 0.0300 | -7379.5 |
-| `decharge` | 1 | 0.2429 | 0.5625 | 5.0 | 550.0 | 0.1602 | 0.1422 | 0.0354 | -5863.5 |
-| `semi_bandit` | 1 | 0.2523 | 0.5968 | 8.0 | 646.0 | 0.1595 | 0.1462 | 0.0402 | -4699.5 |
-| `mgm` | 1 | 0.2504 | 0.5958 | 8.0 | 688.0 | 0.1605 | 0.1427 | 0.0359 | -5756.3 |
-| `cohda` | 1 | 0.3185 | 0.6233 | 7.0 | 657.0 | 0.1594 | 0.1449 | 0.0382 | -5226.9 |
-| `nearest` | 2 | 0.3414 | 0.7238 | 25.0 | 813.5 | 0.1553 | 0.1416 | 0.0379 | -4830.4 |
+| `ranr_aw` | 3 | 0.1142 | 0.4934 | 3.3 | 449.7 | 0.1595 | 0.1370 | 0.0329 | -5924.9 |
+| `master` | 3 | 0.1529 | 0.4790 | 5.0 | 534.3 | 0.1601 | 0.1364 | 0.0306 | -6674.0 |
+| `decharge` | 3 | 0.2230 | 0.5672 | 6.3 | 568.3 | 0.1589 | 0.1369 | 0.0332 | -5826.8 |
+| `mgm` | 3 | 0.2047 | 0.5692 | 7.0 | 618.3 | 0.1593 | 0.1368 | 0.0329 | -5924.4 |
+| `semi_bandit` | 3 | 0.2463 | 0.5876 | 6.3 | 579.7 | 0.1582 | 0.1382 | 0.0348 | -5454.8 |
+| `cohda` | 3 | 0.2528 | 0.5756 | 7.0 | 607.3 | 0.1585 | 0.1379 | 0.0342 | -5610.9 |
+| `nearest` | 3 | 0.3493 | 0.7339 | 28.3 | 804.0 | 0.1564 | 0.1403 | 0.0372 | -4839.2 |
 
 ## Table C — Computational & Communication Performance (Mobile Robot, Screening Fidelity `fast_uncoupled_60s`)
 
 | Method | Mean Latency (ms) | P95 Latency (ms) | Peak RAM (MiB) | Wall Time (s) | Messages | Comm Volume (MB) | Info Age (min) | Training Cost |
 |---|---:|---:|---:|---:|---:|---:|---:|---|
-| `ranr_aw` | 140.457 | 204.85 | 2605.0 | 835.0 | 33638 | 233.73 | 1.15 | Offline CMA-ES (Separate 20p) |
-| `master` | 0.939 | 8.00 | 2513.2 | 784.2 | 35840 | 578.47 | 1.15 | Offline PyTorch (1.33s, 9,288 trans.) |
-| `decharge` | 206.601 | 235.00 | 2572.7 | 913.2 | 36060 | 572.75 | 1.15 | None (Zero-shot) |
-| `semi_bandit` | 0.045 | 5.00 | 2546.0 | 809.0 | 36150 | 572.71 | 1.15 | None (Zero-shot) |
-| `mgm` | 0.288 | 6.00 | 2487.6 | 795.2 | 36160 | 574.29 | 1.15 | None (Zero-shot) |
-| `cohda` | 0.831 | 6.00 | 2573.9 | 764.2 | 36330 | 578.62 | 1.15 | None (Zero-shot) |
-| `nearest` | 0.000 | 0.00 | 2510.4 | 741.9 | N/A | N/A | N/A | None (Zero-shot) |
+| `ranr_aw` | 142.101 | 202.57 | 2597.3 | 871.9 | 33658 | 233.08 | 1.15 | Offline CMA-ES (Separate 20p) |
+| `master` | 1.077 | 10.33 | 2531.7 | 762.4 | 35710 | 554.84 | 1.15 | Offline PyTorch (1.33s, 9,288 trans.) |
+| `decharge` | 210.947 | 247.33 | 2536.1 | 953.2 | 35977 | 549.70 | 1.15 | None (Zero-shot) |
+| `mgm` | 0.282 | 6.00 | 2493.9 | 800.8 | 36137 | 552.30 | 1.15 | None (Zero-shot) |
+| `semi_bandit` | 0.048 | 5.33 | 2549.7 | 777.0 | 36073 | 551.24 | 1.15 | None (Zero-shot) |
+| `cohda` | 0.849 | 6.00 | 2585.3 | 796.6 | 36110 | 552.57 | 1.15 | None (Zero-shot) |
+| `nearest` | 0.000 | 0.00 | 2515.1 | 736.5 | N/A | N/A | N/A | None (Zero-shot) |
 
 ## Table A-Ref — 72-Hour Continuous Reference Fidelity (`coupled_physics=True, dt=1s`, 360w + 4320m + 360d = 5040 min, Seed `950001`)
 
