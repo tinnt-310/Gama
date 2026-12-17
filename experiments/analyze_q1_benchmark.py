@@ -314,8 +314,8 @@ def discover_all_episodes() -> list[dict[str, Any]]:
         if row is not None:
             rows.append(row)
 
-    # 1. Gama Screening Multi-Seed Validation & Pilot
-    for camp in ("val_multiseed_20261217", "pilot_ext_20261217"):
+    # 1. Gama Reference-Fidelity External Benchmarks + Screening Multi-Seed Validation & Pilot
+    for camp in ("ref_ext_benchmarks_20261217", "val_multiseed_20261217", "pilot_ext_20261217"):
         base = GAMA_ROOT / "results/raw" / camp
         if base.is_dir():
             for rec_p in sorted(base.rglob("experiment_record.json")):
