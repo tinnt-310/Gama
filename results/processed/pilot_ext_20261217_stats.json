@@ -1,6 +1,69 @@
 {
   "experiment_id": "pilot_ext_20261217",
   "groups": {
+    "fixed_station__cohda": {
+      "n_seeds": 1,
+      "J_mean": 0.097501,
+      "J_std": 0.0,
+      "J_ci95_halfwidth": null,
+      "mean_wait_min": 0.2326,
+      "p95_wait_min": 0.0,
+      "classification": "Original Implementation"
+    },
+    "fixed_station__decharge": {
+      "n_seeds": 1,
+      "J_mean": 0.098286,
+      "J_std": 0.0,
+      "J_ci95_halfwidth": null,
+      "mean_wait_min": 0.6034,
+      "p95_wait_min": 0.0,
+      "classification": "Original Implementation"
+    },
+    "fixed_station__drl_evcs_ddqn": {
+      "n_seeds": 1,
+      "J_mean": 0.093811,
+      "J_std": 0.0,
+      "J_ci95_halfwidth": null,
+      "mean_wait_min": 0.3136,
+      "p95_wait_min": 0.0,
+      "classification": "Adapted Implementation"
+    },
+    "fixed_station__drl_evcs_dqn": {
+      "n_seeds": 1,
+      "J_mean": 0.093261,
+      "J_std": 0.0,
+      "J_ci95_halfwidth": null,
+      "mean_wait_min": 0.6785,
+      "p95_wait_min": 2.0,
+      "classification": "Adapted Implementation"
+    },
+    "fixed_station__drl_evcs_ppo": {
+      "n_seeds": 1,
+      "J_mean": 0.119457,
+      "J_std": 0.0,
+      "J_ci95_halfwidth": null,
+      "mean_wait_min": 0.8579,
+      "p95_wait_min": 7.0,
+      "classification": "Adapted Implementation"
+    },
+    "fixed_station__evquarium": {
+      "n_seeds": 1,
+      "J_mean": 0.091794,
+      "J_std": 0.0,
+      "J_ci95_halfwidth": null,
+      "mean_wait_min": 0.361,
+      "p95_wait_min": 0.0,
+      "classification": "Adapted Static Equilibrium Baseline"
+    },
+    "fixed_station__master": {
+      "n_seeds": 1,
+      "J_mean": 0.098927,
+      "J_std": 0.0,
+      "J_ci95_halfwidth": null,
+      "mean_wait_min": 0.7932,
+      "p95_wait_min": 0.0,
+      "classification": "Adapted Implementation"
+    },
     "fixed_station__mgm": {
       "n_seeds": 1,
       "J_mean": 0.11923,
@@ -8,6 +71,123 @@
       "J_ci95_halfwidth": null,
       "mean_wait_min": 1.0136,
       "p95_wait_min": 5.0,
+      "classification": "Original Implementation"
+    },
+    "fixed_station__nearest": {
+      "n_seeds": 1,
+      "J_mean": 0.25944,
+      "J_std": 0.0,
+      "J_ci95_halfwidth": null,
+      "mean_wait_min": 12.8821,
+      "p95_wait_min": 106.6,
+      "classification": "Native Baseline"
+    },
+    "fixed_station__ranr_aw": {
+      "n_seeds": 1,
+      "J_mean": 0.086571,
+      "J_std": 0.0,
+      "J_ci95_halfwidth": null,
+      "mean_wait_min": 0.0881,
+      "p95_wait_min": 0.0,
+      "classification": "Proposed Method"
+    },
+    "fixed_station__semi_bandit": {
+      "n_seeds": 1,
+      "J_mean": 0.10115,
+      "J_std": 0.0,
+      "J_ci95_halfwidth": null,
+      "mean_wait_min": 0.5291,
+      "p95_wait_min": 2.0,
+      "classification": "Original Implementation"
+    },
+    "mobile_robot__cohda": {
+      "n_seeds": 1,
+      "J_mean": 0.158713,
+      "J_std": 0.0,
+      "J_ci95_halfwidth": null,
+      "mean_wait_min": 4.2274,
+      "p95_wait_min": 22.8111,
+      "classification": "Original Implementation"
+    },
+    "mobile_robot__decharge": {
+      "n_seeds": 1,
+      "J_mean": 0.141987,
+      "J_std": 0.0,
+      "J_ci95_halfwidth": null,
+      "mean_wait_min": 3.0948,
+      "p95_wait_min": 16.9249,
+      "classification": "Original Implementation"
+    },
+    "mobile_robot__drl_evcs_ddqn": {
+      "n_seeds": 1,
+      "J_mean": 0.168053,
+      "J_std": 0.0,
+      "J_ci95_halfwidth": null,
+      "mean_wait_min": 4.771,
+      "p95_wait_min": 25.6509,
+      "classification": "Adapted Implementation"
+    },
+    "mobile_robot__drl_evcs_dqn": {
+      "n_seeds": 1,
+      "J_mean": 0.16022,
+      "J_std": 0.0,
+      "J_ci95_halfwidth": null,
+      "mean_wait_min": 4.2758,
+      "p95_wait_min": 22.4761,
+      "classification": "Adapted Implementation"
+    },
+    "mobile_robot__drl_evcs_ppo": {
+      "n_seeds": 1,
+      "J_mean": 0.141297,
+      "J_std": 0.0,
+      "J_ci95_halfwidth": null,
+      "mean_wait_min": 2.5124,
+      "p95_wait_min": 13.4823,
+      "classification": "Adapted Implementation"
+    },
+    "mobile_robot__master": {
+      "n_seeds": 1,
+      "J_mean": 0.105505,
+      "J_std": 0.0,
+      "J_ci95_halfwidth": null,
+      "mean_wait_min": 1.4094,
+      "p95_wait_min": 1.6,
+      "classification": "Adapted Implementation"
+    },
+    "mobile_robot__mgm": {
+      "n_seeds": 1,
+      "J_mean": 0.134532,
+      "J_std": 0.0,
+      "J_ci95_halfwidth": null,
+      "mean_wait_min": 3.7054,
+      "p95_wait_min": 22.8473,
+      "classification": "Original Implementation"
+    },
+    "mobile_robot__nearest": {
+      "n_seeds": 1,
+      "J_mean": 0.247615,
+      "J_std": 0.0,
+      "J_ci95_halfwidth": null,
+      "mean_wait_min": 19.2169,
+      "p95_wait_min": 94.7789,
+      "classification": "Native Baseline"
+    },
+    "mobile_robot__ranr_aw": {
+      "n_seeds": 1,
+      "J_mean": 0.09964,
+      "J_std": 0.0,
+      "J_ci95_halfwidth": null,
+      "mean_wait_min": 0.8054,
+      "p95_wait_min": 1.4,
+      "classification": "Proposed Method"
+    },
+    "mobile_robot__semi_bandit": {
+      "n_seeds": 1,
+      "J_mean": 0.131328,
+      "J_std": 0.0,
+      "J_ci95_halfwidth": null,
+      "mean_wait_min": 2.4538,
+      "p95_wait_min": 7.4839,
       "classification": "Original Implementation"
     }
   },

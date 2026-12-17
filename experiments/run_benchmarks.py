@@ -115,6 +115,30 @@ def load_trained_ranr_theta(data_root: Path, mode: str) -> list[float]:
     return [0.0] * 20
 
 
+def extract_extra_raw_metrics(run_dir: Path, metrics: dict[str, Any]) -> dict[str, Any]:
+    """Extract travel distance, travel time, peak queue length, and utilization directly from raw files."""
+    mean_travel_min = float(metrics.get("mean_travel_min", 0.0))
+    peak_queue_length = int(metrics.get("maximum_physical_queue_length", metrics.get("peak_queue", 0)))
+    utilization = float(metrics.get("utilization", 0.0))
+    # Mean travel distance (m) from raw events.csv across service_completed records
+    ev_path = run_dir / "events.csv"
+    dists: list[float] = []
+    if ev_path.is_file():
+        with ev_path.open("r", encoding="utf-8") as fh:
+            for row in csv.DictReader(fh):
+                if row.get("terminal_record") == "service_completed":
+                    val = row.get("travel_m")
+                    if val not in (None, ""):
+                        dists.append(float(val))
+    mean_travel_distance_m = float(np.mean(dists)) if dists else 0.0
+    return {
+        "mean_travel_min": round(mean_travel_min, 4),
+        "mean_travel_distance_m": round(mean_travel_distance_m, 2),
+        "peak_queue_length": peak_queue_length,
+        "resource_utilization": round(utilization, 6),
+    }
+
+
 def run_single(
     exp_id: str,
     preset: dict[str, Any],
@@ -140,6 +164,10 @@ def run_single(
     if rec_path.is_file():
         existing = json.loads(rec_path.read_text(encoding="utf-8"))
         if existing.get("status") == "COMPLETE" and existing.get("fitness_valid") is True:
+            if "mean_travel_distance_m" not in existing and (run_dir / "metrics.json").is_file():
+                raw_m = json.loads((run_dir / "metrics.json").read_text(encoding="utf-8"))
+                existing.update(extract_extra_raw_metrics(run_dir, raw_m))
+                rec_path.write_text(json.dumps(existing, indent=2) + "\n", encoding="utf-8")
             print(f"[reuse] {exp_id} | {scenario} | {method} | s{seed} J={existing['J']:.5f}", flush=True)
             return existing
 
@@ -213,6 +241,7 @@ def run_single(
         recomp = independent_recompute_fitness(run_dir, metrics)
         wall_s = round(time.monotonic() - t0, 2)
         decision_ms = (bridge.total_runtime_ms / max(1, bridge.decision_count)) if bridge else float(metrics.get("recommendation_latency_mean_ms", 0.0))
+        extra = extract_extra_raw_metrics(run_dir, metrics)
         record = {
             "schema": "ranr-gama-benchmark-record-v1",
             "experiment_id": exp_id,
@@ -237,10 +266,13 @@ def run_single(
             "fitness_vector": recomp["fitness_vector"],
             "mean_wait_min": round(float(recomp["mean_wait_min"]), 4),
             "p95_wait_min": round(float(recomp["p95_wait_min"]), 4),
-            "mean_travel_min": round(float(recomp.get("mean_travel_completed_min", metrics.get("mean_travel_completed_min", 0.0))), 4),
+            "mean_travel_min": extra["mean_travel_min"],
+            "mean_travel_distance_m": extra["mean_travel_distance_m"],
             "mean_service_min": round(float(recomp["mean_completed_time_min"]), 4),
+            "peak_queue_length": extra["peak_queue_length"],
             "peak_queue_pressure": round(float(recomp["queue_pressure"]), 6),
             "stranded_evs": int(recomp["stranded_vehicle_count"]),
+            "resource_utilization": extra["resource_utilization"],
             "mobility_unserved": int(recomp["mobility_unserved_count"]),
             "not_on_time": int(recomp["not_on_time_count"]),
             "unmet_kwh": round(float(recomp["unmet_kwh"]), 6),
@@ -267,8 +299,9 @@ def aggregate_and_stats(exp_id: str, records: list[dict[str, Any]]) -> None:
     fields = [
         "experiment_id", "scenario", "case", "method", "classification", "source_commit",
         "seed", "status", "fitness_valid", "J", "mean_wait_min", "p95_wait_min",
-        "mean_travel_min", "mean_service_min", "peak_queue_pressure", "stranded_evs",
-        "messages", "decision_mean_ms", "wall_seconds",
+        "mean_travel_min", "mean_travel_distance_m", "mean_service_min",
+        "peak_queue_length", "peak_queue_pressure", "stranded_evs",
+        "resource_utilization", "messages", "decision_mean_ms", "wall_seconds",
     ]
     with csv_path.open("w", newline="", encoding="utf-8") as fh:
         writer = csv.DictWriter(fh, fieldnames=fields, extrasaction="ignore")
