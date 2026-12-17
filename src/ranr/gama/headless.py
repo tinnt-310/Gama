@@ -113,6 +113,7 @@ class RunConfig:
     compliance_beta_prior: float = 10.0
     # V12.2 isolated Q1 scientific evaluation flags
     eval_policy: str = ""
+    external_endpoint: str = ""
     centralized_oracle: bool = False
     horizon_minutes: float = 120.0
     ttl_minutes: float = 180.0
@@ -135,8 +136,10 @@ class RunConfig:
             raise ValueError('Invalid compliance_ema_alpha')
         if not math.isfinite(self.compliance_beta_prior) or self.compliance_beta_prior <= 0:
             raise ValueError('Invalid compliance_beta_prior')
-        if self.eval_policy not in ('', 'shortest_queue', 'least_loaded', 'decharge_adapted', 'moschella_adapted', 'rlcharge_adapted'):
+        if self.eval_policy not in ('', 'shortest_queue', 'least_loaded', 'decharge_adapted', 'moschella_adapted', 'rlcharge_adapted', 'external'):
             raise ValueError('Unsupported eval_policy')
+        if self.eval_policy == 'external' and not self.external_endpoint:
+            raise ValueError('external_endpoint is required when eval_policy=="external"')
         if not math.isfinite(self.horizon_minutes) or self.horizon_minutes < 10.0:
             raise ValueError('Invalid horizon_minutes')
         if not math.isfinite(self.ttl_minutes) or self.ttl_minutes < 1.0:
@@ -688,6 +691,7 @@ def native_parameter_values(config: RunConfig, folder: Path, run_id: str) -> dic
         "ranr_compliance_ema_alpha": config.compliance_ema_alpha,
         "ranr_compliance_beta_prior": config.compliance_beta_prior,
         "ranr_eval_policy": config.eval_policy,
+        "ranr_external_endpoint": config.external_endpoint,
         "ranr_centralized_oracle": config.centralized_oracle,
         "ranr_horizon": config.horizon_minutes,
         "ranr_ttl": config.ttl_minutes,

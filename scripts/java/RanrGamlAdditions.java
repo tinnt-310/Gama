@@ -40,5 +40,8 @@ public class RanrGamlAdditions extends AbstractGamlAdditions {
         _operator(S("ranr_kernel_estimate"), evstation.ranrkernel.RanrKernel.class.getMethod("estimate",SC,GM),
                   null,AI,GM,F,10,0,4,-13,
                   (scope,args)->evstation.ranrkernel.RanrKernel.estimate(scope,(IMap)args[0]),F);
+        _operator(S("ranr_kernel_external_decide"), evstation.ranrkernel.RanrKernel.class.getMethod("externalDecide",SC,GM),
+                  null,AI,GM,F,10,0,4,-13,
+                  (scope,args)->evstation.ranrkernel.RanrKernel.externalDecide(scope,(IMap)args[0]),F);
     }
 }

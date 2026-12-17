@@ -335,7 +335,55 @@ species ranr_station_agent {
             }
             list<float> probs_ev <- world.zero_vector(length(base_ev));
             int sel_ev <- -1;
-            if ranr_eval_policy="moschella_adapted" {
+            if ranr_eval_policy="external" {
+                list<map<string,unknown>> ext_stations <- [];
+                loop sid from: 0 to: length(snapshots)-1 {
+                    map<string,unknown> sn <- snapshots[sid];
+                    list<float> pw <- list<float>(sn["powers"]);
+                    list<map<string,unknown>> qq <- list<map<string,unknown>>(sn["queue"]);
+                    int n_res <- max(1, length(pw));
+                    float max_p <- empty(pw) ? 1.0 : max(pw);
+                    float mean_p <- empty(pw) ? 1.0 : mean(pw);
+                    float chg_kw <- min(req_max_kw_ev, max_p);
+                    float chg_m <- 60.0*req_energy_ev/(charge_efficiency*max(1.0, chg_kw));
+                    list<float> rlo <- list<float>(sn["release_lo"]);
+                    float busy_r <- float(length(rlo where (each>0.0)))/float(n_res);
+                    int exp_c <- 0;
+                    loop coh_x over: obs_exp_ev { if int(coh_x["recommended"])=sid { exp_c <- exp_c + int(coh_x["count"]); } }
+                    float r_obs <- sid<length(obs_rates_ev) ? obs_rates_ev[sid] : ranr_prior_rate;
+                    ext_stations << [
+                        "sid"::sid,
+                        "name"::("cs_"+string(sid)),
+                        "travel_time_min"::travel[sid],
+                        "travel_distance_m"::(travel[sid]>=0.0 ? travel[sid]*500.0 : -1.0),
+                        "queue_length"::length(qq),
+                        "capacity_ports"::n_res,
+                        "max_power_kw"::max_p,
+                        "mean_power_kw"::mean_p,
+                        "estimated_wait_min"::(loads[sid]*60.0),
+                        "estimated_charge_min"::chg_m,
+                        "utilization"::busy_r,
+                        "load_index"::loads[sid],
+                        "arrival_rate"::r_obs,
+                        "pending_exposure"::exp_c
+                    ];
+                }
+                map<string,unknown> ext_payload <- [
+                    "request_id"::string(key),
+                    "sim_time_min"::float(observation["at"]),
+                    "scenario_mode"::charging_system_mode,
+                    "ev_soc"::("soc" in request.keys ? float(request["soc"]) : 0.3),
+                    "requested_energy_kwh"::req_energy_ev,
+                    "ev_max_kw"::req_max_kw_ev,
+                    "driver_context"::("context" in request.keys ? string(request["context"]) : "default"),
+                    "seed"::int(seed),
+                    "stations"::ext_stations
+                ];
+                map<string,unknown> ext_resp <- ranr_kernel_external_decide(["endpoint"::ranr_external_endpoint,"payload"::ext_payload]);
+                int ext_sid <- int(ext_resp["selected_sid"]);
+                sel_ev <- (ext_sid in feas_ev) ? ext_sid : feas_ev[0];
+                probs_ev[sel_ev] <- 1.0;
+            } else if ranr_eval_policy="moschella_adapted" {
                 list<float> m_logits <- scores_ev collect (-each/max(0.05,ranr_temperature));
                 list<float> m_mass <- world.ranr_softmax(m_logits);
                 loop j from: 0 to: length(feas_ev)-1 { probs_ev[feas_ev[j]] <- m_mass[j]; }

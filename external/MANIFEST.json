@@ -1,0 +1,146 @@
+{
+  "schema": "ranr-gama-external-benchmarks-v1",
+  "verified_at": "2026-12-17T00:25:00+07:00",
+  "policy": "Third-party source code is kept strictly separate from proprietary RANR-AW code under external/<name>/. Upstream repositories are pinned by exact Git commit hash and never simplified or misrepresented.",
+  "repositories": {
+    "master": {
+      "name": "MASTER",
+      "publication": "Zhang et al., 'Intelligent Electric Vehicle Charging Recommendation Based on Multi-Agent Reinforcement Learning', WWW 2021",
+      "doi": "10.1145/3442381.3449934",
+      "related_publication": "RLCharge: Zhang et al., 'Multi-Agent Reinforcement Learning for Electric Vehicle Charging Recommendation', IEEE TKDE 2022 (doi:10.1109/TKDE.2022.3178819)",
+      "url": "https://github.com/willzhang3/MASTER-electric_vehicle_charging_recommendation.git",
+      "commit": "e7bd09a87f55b954ce149178a87f5a67e645710e",
+      "commit_date": "2024-12-17",
+      "license": "Unspecified (academic research code; no LICENSE file in upstream repo)",
+      "language": "Python (PyTorch)",
+      "classification": "Adapted Implementation (Original PyTorch Actor/Critic architecture from external/master/net.py trained/frozen on Nha Trang environment; upstream repo omits pre-trained .pkl weights and uses a synthetic grid simulator)",
+      "compatibility": {
+        "fixed_station": true,
+        "mobile_robot": true
+      },
+      "notes": "Distinct from V12.2's 8-parameter linear proxy rlcharge_adapted; requires offline train/validation split and policy freeze prior to held-out evaluation."
+    },
+    "decharge": {
+      "name": "DECharge",
+      "publication": "Qin et al., 'DECharge: Discomfort and Efficiency-Aware Electric Vehicle Charge Coordination via Collective Learning'",
+      "doi": "See TDI-Lab/DECharge repository",
+      "url": "https://github.com/TDI-Lab/DECharge.git",
+      "commit": "572776a4f1a44335960003af186bb54ea59f9b5d",
+      "commit_date": "2026-02-09",
+      "license": "Apache-2.0",
+      "language": "Python + Java (IEPOS_input.jar)",
+      "classification": "Original Implementation (via Adapter invoking external/decharge/IEPOS_input.jar with DECharge plan/behaviour formulation; optional faithful in-process I-EPOS fallback recorded explicitly in metadata)",
+      "compatibility": {
+        "fixed_station": true,
+        "mobile_robot": true
+      }
+    },
+    "iepos": {
+      "name": "I-EPOS",
+      "publication": "Pournaras et al., 'Decentralized Collective Learning for Self-Managing Sharing Economies', ACM TAAS 2018",
+      "doi": "10.1145/3277668",
+      "url": "https://github.com/epournaras/EPOS.git",
+      "commit": "06f98ecca3c88c5a3514f4f51ca80f927ff79f10",
+      "commit_date": "2026-12-02",
+      "license": "GPL-3.0",
+      "language": "Java",
+      "classification": "Original Implementation (upstream engine powering DECharge collective learning)",
+      "compatibility": {
+        "fixed_station": true,
+        "mobile_robot": true
+      }
+    },
+    "cohda_dro": {
+      "name": "COHDA (distributed-resource-optimization)",
+      "publication": "Hinrichs et al., 'COHDA: A Combinatorial Optimization Heuristic for Distributed Agents', ICAART 2014",
+      "doi": "10.1007/978-3-319-11584-9_14",
+      "url": "https://github.com/Digitalized-Energy-Systems/distributed-resource-optimization.git",
+      "commit": "06d6a5b057ccc68f9fb71c40e7eb11974ce0b42e",
+      "commit_date": "2026-12-03",
+      "license": "MIT",
+      "language": "Python (NumPy/AsyncIO)",
+      "classification": "Original Implementation (via Adapter directly running distributed_resource_optimization.algorithm.heuristic.cohda)",
+      "compatibility": {
+        "fixed_station": true,
+        "mobile_robot": true
+      }
+    },
+    "cohda_mango": {
+      "name": "COHDA (mango-library)",
+      "publication": "Hinrichs et al., 'COHDA: A Combinatorial Optimization Heuristic for Distributed Agents' (OFFIS mango reference implementation)",
+      "doi": "10.1007/978-3-319-11584-9_14",
+      "url": "https://github.com/OFFIS-DAI/mango-library.git",
+      "commit": "b382a505f58ae65bb25b7075ccd69b4673bebbb0",
+      "commit_date": "2025-01-02",
+      "license": "MIT",
+      "language": "Python",
+      "classification": "Reference Implementation (secondary reference; cohda_dro provides the direct synchronous/SimpleCarrier COHDA execution engine)",
+      "compatibility": {
+        "fixed_station": true,
+        "mobile_robot": true
+      }
+    },
+    "pydcop": {
+      "name": "MGM (pyDCOP)",
+      "publication": "Maheswaran et al., 'Distributed Algorithms for DCOP: A Graphical-Game-Based Approach', PDCS 2004; Rust et al., 'pyDCOP', 2019",
+      "doi": "10.1007/978-3-030-25693-7",
+      "url": "https://github.com/Orange-OpenSource/pyDcop.git",
+      "commit": "a51cc3f7d8ef9ee1f863beeca4ad60490862d2ed",
+      "commit_date": "2020-06-02",
+      "license": "BSD-3-Clause",
+      "language": "Python",
+      "classification": "Original Implementation (via Adapter directly instantiating pyDCOP Variable/Relation/MGM computation graph)",
+      "compatibility": {
+        "fixed_station": true,
+        "mobile_robot": true
+      }
+    },
+    "semi_bandit": {
+      "name": "Combinatorial Semi-Bandit (EENE-Nav-Bandit)",
+      "publication": "Åkerblom & Chehreghani, 'A Combinatorial Semi-Bandit Approach to Charging Station Selection for Electric Vehicles', TMLR 2023",
+      "doi": "10.48550/arXiv.2206.10234",
+      "url": "https://github.com/volvo-cars/eene-nav-bandit-sim.git",
+      "commit": "6ce69ee2e4ceaf002005506fcb8eb4b66743aeeb",
+      "commit_date": "2023-11-16",
+      "license": "Apache-2.0",
+      "language": "Python (NumPy/SciPy)",
+      "classification": "Original Implementation (via Adapter directly using QueuePrior, ChargePrior, and Bayesian Thompson Sampling from eene-nav-bandit-sim)",
+      "compatibility": {
+        "fixed_station": true,
+        "mobile_robot": true
+      },
+      "notes": "Stationary queue/power prior assumptions are explicitly documented when evaluated under Mobile Robot battery-depletion dynamics."
+    },
+    "evquarium": {
+      "name": "EVQUARIUM",
+      "publication": "BUILT@NYU, 'EVQUARIUM: An EV Charging Infrastructure Evaluation Tool' (M/D/c Queueing User Equilibrium via MSA)",
+      "doi": "See BUILTNYU/EVQUARIUM repository",
+      "url": "https://github.com/BUILTNYU/EVQUARIUM.git",
+      "commit": "27c8329cf1a5bb5e8f0420890268414878981208",
+      "commit_date": "2026-03-01",
+      "license": "NYU Non-Commercial Research License",
+      "language": "Python (Jupyter Notebook) / JavaScript",
+      "classification": "Adapted Static Equilibrium Baseline (M/D/c + MSA equilibrium; Fixed Station only; INCOMPATIBLE with Mobile Robot)",
+      "compatibility": {
+        "fixed_station": true,
+        "mobile_robot": false
+      },
+      "notes": "Models static zonal user equilibrium with M/D/c stationary charger queueing; cannot represent mobile robot transit, battery depletion, or dock recharging."
+    },
+    "drl_evcs": {
+      "name": "DRL-EVCS (DQN, DDQN, PPO)",
+      "publication": "Deep Reinforcement Learning for Grid-Based Charging Station Selection (Harshit2807161/drl-evcs-module)",
+      "doi": "See Harshit2807161/drl-evcs-module repository",
+      "url": "https://github.com/Harshit2807161/drl-evcs-module.git",
+      "commit": "830f3a63b90f75164e561dddc9bc53c3ccd2fcde",
+      "commit_date": "2026-01-07",
+      "license": "Unspecified (no LICENSE file in upstream repo)",
+      "language": "Python (PyTorch / Stable-Baselines3)",
+      "classification": "Adapted Implementation (DQN/DDQN/PPO PyTorch policies trained offline on Nha Trang train split and frozen before validation/held-out)",
+      "compatibility": {
+        "fixed_station": true,
+        "mobile_robot": true
+      }
+    }
+  }
+}

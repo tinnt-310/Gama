@@ -131,7 +131,7 @@ global {
             "environment_version"::ranr_environment_version,"objective_version"::ranr_objective_version,"observation_version"::ranr_observation_version,
             "p2p_protocol"::ranr_p2p_protocol,"p2p_keyframe_every"::ranr_p2p_keyframe_every,"state_mode"::ranr_state_mode,"cost_mode"::ranr_cost_mode,"policy_mode"::ranr_policy_mode,"use_nominal_prior"::ranr_use_nominal_prior,"margin_delta"::ranr_margin_delta,
             "feature_mask"::ranr_feature_mask,"behavior_aware"::ranr_behavior_aware,"immediate_exposure"::ranr_immediate_exposure,"age_penalty"::ranr_age_penalty,"nonnegative_h"::ranr_nonnegative_h,"no_background_demand"::ranr_no_background_demand,"compliance_estimator"::ranr_compliance_estimator,"compliance_ema_alpha"::ranr_compliance_ema_alpha,"compliance_beta_prior"::ranr_compliance_beta_prior,
-            "eval_policy"::ranr_eval_policy,"centralized_oracle"::ranr_centralized_oracle,"horizon_minutes"::ranr_horizon,"ttl_minutes"::ranr_ttl,"demand_rate_scale"::ranr_demand_rate_scale,"assumed_compliance_override"::ranr_assumed_compliance_override,"scale_multiplier"::ranr_scale_multiplier,"failed_comm_sid"::ranr_failed_comm_sid]);
+            "eval_policy"::ranr_eval_policy,"external_endpoint"::ranr_external_endpoint,"centralized_oracle"::ranr_centralized_oracle,"horizon_minutes"::ranr_horizon,"ttl_minutes"::ranr_ttl,"demand_rate_scale"::ranr_demand_rate_scale,"assumed_compliance_override"::ranr_assumed_compliance_override,"scale_multiplier"::ranr_scale_multiplier,"failed_comm_sid"::ranr_failed_comm_sid]);
     }
     action ranr_reconcile_physical_events {
         float at <- ranr_event_minutes;

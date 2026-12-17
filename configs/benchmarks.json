@@ -1,0 +1,126 @@
+{
+  "schema": "ranr-gama-benchmarks-config-v1",
+  "protocol": {
+    "official_72h": {
+      "warmup_minutes": 360.0,
+      "measure_minutes": 4320.0,
+      "deadline_minutes": 360.0,
+      "total_minutes": 5040.0,
+      "step_seconds": 60.0,
+      "coupled_physics": true,
+      "physical_substep_seconds": 1.0,
+      "prediction_physical_clock": true,
+      "samples": 32
+    },
+    "pilot_24h_fast": {
+      "warmup_minutes": 360.0,
+      "measure_minutes": 720.0,
+      "deadline_minutes": 360.0,
+      "total_minutes": 1440.0,
+      "step_seconds": 60.0,
+      "coupled_physics": false,
+      "physical_substep_seconds": 1.0,
+      "prediction_physical_clock": false,
+      "samples": 32
+    },
+    "pilot_24h_reference": {
+      "warmup_minutes": 360.0,
+      "measure_minutes": 720.0,
+      "deadline_minutes": 360.0,
+      "total_minutes": 1440.0,
+      "step_seconds": 60.0,
+      "coupled_physics": true,
+      "physical_substep_seconds": 1.0,
+      "prediction_physical_clock": true,
+      "samples": 32
+    }
+  },
+  "seed_splits": {
+    "train": [940001, 940002, 940003],
+    "validation": [950001, 950002, 950003],
+    "pilot_screening": [930002],
+    "heldout_protected": [960001, 960002, 960003, 960004, 960005]
+  },
+  "scenarios": ["fixed_station", "mobile_robot"],
+  "cases": ["normal", "high", "burst", "low_compliance", "delayed", "combined"],
+  "methods": {
+    "ranr_aw": {
+      "kind": "native",
+      "classification": "Proposed Method",
+      "supported_modes": ["fixed_station", "mobile_robot"],
+      "priority": 0
+    },
+    "nearest": {
+      "kind": "native",
+      "classification": "Native Baseline",
+      "supported_modes": ["fixed_station", "mobile_robot"],
+      "priority": 0
+    },
+    "cohda": {
+      "kind": "external",
+      "classification": "Original Implementation",
+      "supported_modes": ["fixed_station", "mobile_robot"],
+      "priority": 1
+    },
+    "decharge": {
+      "kind": "external",
+      "classification": "Original Implementation",
+      "supported_modes": ["fixed_station", "mobile_robot"],
+      "priority": 1,
+      "adapter_kwargs": {"beta": 0.5, "num_iterations": 20, "use_iepos_jar": true}
+    },
+    "mgm": {
+      "kind": "external",
+      "classification": "Original Implementation",
+      "supported_modes": ["fixed_station", "mobile_robot"],
+      "priority": 1,
+      "adapter_kwargs": {"stop_cycle": 10, "break_mode": "lexic"}
+    },
+    "master": {
+      "kind": "external",
+      "classification": "Adapted Implementation",
+      "supported_modes": ["fixed_station", "mobile_robot"],
+      "priority": 1,
+      "requires_frozen_checkpoint_for_heldout": true
+    },
+    "semi_bandit": {
+      "kind": "external",
+      "classification": "Original Implementation",
+      "supported_modes": ["fixed_station", "mobile_robot"],
+      "priority": 2
+    },
+    "evquarium": {
+      "kind": "external",
+      "classification": "Adapted Static Equilibrium Baseline",
+      "supported_modes": ["fixed_station"],
+      "priority": 2
+    },
+    "drl_evcs_dqn": {
+      "kind": "external",
+      "classification": "Adapted Implementation",
+      "supported_modes": ["fixed_station", "mobile_robot"],
+      "priority": 3,
+      "requires_frozen_checkpoint_for_heldout": true
+    },
+    "drl_evcs_ddqn": {
+      "kind": "external",
+      "classification": "Adapted Implementation",
+      "supported_modes": ["fixed_station", "mobile_robot"],
+      "priority": 3,
+      "requires_frozen_checkpoint_for_heldout": true
+    },
+    "drl_evcs_ppo": {
+      "kind": "external",
+      "classification": "Adapted Implementation",
+      "supported_modes": ["fixed_station", "mobile_robot"],
+      "priority": 3,
+      "requires_frozen_checkpoint_for_heldout": true
+    }
+  },
+  "resource_guard": {
+    "min_available_ram_gib": 4.0,
+    "java_heap_mib": 2048,
+    "java_gc": "serial",
+    "poll_interval_seconds": 30
+  }
+}

@@ -5,11 +5,11 @@
   "artifacts": [
     {
       "path": "scripts/java/RanrKernel.java",
-      "sha256": "25752bdd138cf4d9f5ac5fc7e2dd1eb381dc5412d9a490794df96d811b281686"
+      "sha256": "fe962015dff084afbed76f9832f01ba411524933085ec63e01687f5d381a77f8"
     },
     {
       "path": "scripts/java/RanrGamlAdditions.java",
-      "sha256": "d2f8f4cc7fb36279ef3b132c3a4d5d2aa435a4869f4d66166f8b2788b25b271c"
+      "sha256": "f811a32ab71b45cde6a828759e8ea7ed8237d3b4b6038b7695d05daac8de3bbf"
     },
     {
       "path": "scripts/java/NativeRoadDriving.java",
@@ -33,7 +33,7 @@
     },
     {
       "path": "extensions/ranrkernel/evstation.ranrkernel_1.0.0.jar",
-      "sha256": "1e485aa165f647e7ce42b19e4143cb4def46e3e31a0eebf4fa768b9ad4a54a27"
+      "sha256": "feebd149720f85aedddff63a86b202eb5d4baaaabaf83bfd446f31de9c0ee9bd"
     }
   ],
   "scientific_acceptance": false

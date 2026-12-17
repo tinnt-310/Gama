@@ -16,6 +16,90 @@ public final class RanrKernel {
     }
     public static IMap<String,Object> fleet(IScope scope,IMap<String,Object> input) { return gamaMap(VinfastInfrastructure.fleet(input)); }
     public static IMap<String,Object> robot(IScope scope,IMap<String,Object> input) { return gamaMap(VinfastInfrastructure.robot(input)); }
+    private static volatile java.net.http.HttpClient EXTERNAL_HTTP = null;
+    private static java.net.http.HttpClient externalHttp() {
+        java.net.http.HttpClient c = EXTERNAL_HTTP;
+        if (c == null) {
+            c = java.net.http.HttpClient.newBuilder()
+                .connectTimeout(java.time.Duration.ofSeconds(10))
+                .version(java.net.http.HttpClient.Version.HTTP_1_1)
+                .build();
+            EXTERNAL_HTTP = c;
+        }
+        return c;
+    }
+    private static String toJsonValue(Object v) {
+        if (v == null) return "null";
+        if (v instanceof Boolean) return ((Boolean) v) ? "true" : "false";
+        if (v instanceof Number) {
+            double d = ((Number) v).doubleValue();
+            if (!Double.isFinite(d)) return "0.0";
+            if (v instanceof Integer || v instanceof Long) return String.valueOf(((Number) v).longValue());
+            return Double.toString(d);
+        }
+        if (v instanceof Map) {
+            StringBuilder sb = new StringBuilder("{");
+            boolean first = true;
+            for (Map.Entry<?,?> e : ((Map<?,?>) v).entrySet()) {
+                if (!first) sb.append(',');
+                first = false;
+                sb.append(toJsonValue(String.valueOf(e.getKey()))).append(':').append(toJsonValue(e.getValue()));
+            }
+            return sb.append('}').toString();
+        }
+        if (v instanceof Iterable) {
+            StringBuilder sb = new StringBuilder("[");
+            boolean first = true;
+            for (Object item : (Iterable<?>) v) {
+                if (!first) sb.append(',');
+                first = false;
+                sb.append(toJsonValue(item));
+            }
+            return sb.append(']').toString();
+        }
+        String s = String.valueOf(v);
+        StringBuilder sb = new StringBuilder("\"");
+        for (int i = 0; i < s.length(); i++) {
+            char ch = s.charAt(i);
+            if (ch == '"' || ch == '\\') sb.append('\\').append(ch);
+            else if (ch == '\n') sb.append("\\n");
+            else if (ch == '\r') sb.append("\\r");
+            else if (ch == '\t') sb.append("\\t");
+            else sb.append(ch);
+        }
+        return sb.append('"').toString();
+    }
+    public static IMap<String,Object> externalDecide(IScope scope, IMap<String,Object> input) {
+        IMap<String,Object> out = GamaMapFactory.create(Types.STRING, Types.NO_TYPE);
+        String endpoint = String.valueOf(input.get("endpoint"));
+        if (endpoint == null || endpoint.isEmpty() || "null".equals(endpoint)) {
+            throw new IllegalArgumentException("ranr_kernel_external_decide requires non-empty endpoint");
+        }
+        String url = endpoint.endsWith("/") ? endpoint + "decide" : endpoint + "/decide";
+        String body = toJsonValue(input.get("payload"));
+        try {
+            java.net.http.HttpRequest req = java.net.http.HttpRequest.newBuilder()
+                .uri(java.net.URI.create(url))
+                .header("Content-Type", "application/json")
+                .timeout(java.time.Duration.ofSeconds(60))
+                .POST(java.net.http.HttpRequest.BodyPublishers.ofString(body, java.nio.charset.StandardCharsets.UTF_8))
+                .build();
+            java.net.http.HttpResponse<String> resp = externalHttp().send(req, java.net.http.HttpResponse.BodyHandlers.ofString(java.nio.charset.StandardCharsets.UTF_8));
+            if (resp.statusCode() != 200) {
+                throw new IllegalStateException("External benchmark bridge HTTP " + resp.statusCode() + ": " + resp.body());
+            }
+            String txt = resp.body();
+            java.util.regex.Matcher mSid = java.util.regex.Pattern.compile("\"selected_sid\"\\s*:\\s*(-?\\d+)").matcher(txt);
+            int sid = mSid.find() ? Integer.parseInt(mSid.group(1)) : -1;
+            java.util.regex.Matcher mRt = java.util.regex.Pattern.compile("\"runtime_ms\"\\s*:\\s*([0-9.eE+-]+)").matcher(txt);
+            double rt = mRt.find() ? Double.parseDouble(mRt.group(1)) : 0.0;
+            out.put("selected_sid", sid);
+            out.put("runtime_ms", rt);
+            return out;
+        } catch (Exception e) {
+            throw new RuntimeException("External benchmark bridge call failed: " + e.getMessage(), e);
+        }
+    }
     private static IMap<String,Object> gamaMap(Map<?,?> source) {
         IMap<String,Object> result=GamaMapFactory.create(Types.STRING,Types.NO_TYPE);
         source.forEach((k,v)->result.put(String.valueOf(k),gamaValue(v)));return result;
