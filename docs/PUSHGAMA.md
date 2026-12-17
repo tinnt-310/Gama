@@ -10,10 +10,7 @@ pushgama
 tracked, file đã sửa, file mới chưa commit, đổi tên và xóa file. Không cần cập nhật
 scientific registration hoặc tự commit source trước khi gọi.
 
-Project mặc định được lấy từ `/home/tinnt/Vinuni/GAMA_CANONICAL_PROJECT.json`,
-hiện là `/home/tinnt/Gama_Workspace/Nha Trang CSs planning`. Thư mục terminal
-đang đứng không tự thay đổi lựa chọn này. Vì vậy chạy lệnh từ checkout nghiên cứu
-cũ vẫn xuất bản project GAMA đang được duy trì. Lệnh luôn in đường dẫn source.
+Project mặc định được lấy từ `GAMA_CANONICAL_PROJECT.json` tại repository này (`/home/tinnt/Gama`), độc lập hoàn toàn với `/home/tinnt/Vinuni` (ROS2/robotics). Thư mục terminal đang đứng không tự thay đổi lựa chọn này. Lệnh luôn in đường dẫn source.
 
 Nếu muốn chọn một project GAMA khác một cách tường minh:
 
@@ -57,16 +54,6 @@ Bốn file quản lý xuất bản được sinh tự động: `GAMA_STATUS.md`,
 đúng nội dung snapshot, kể cả README. Không tự chuyển source mới thành scientific
 PASS, calibration/MODEL acceptance hay official training acceptance.
 
-Receipt: `/home/tinnt/Vinuni/outputs/gama_ranr/github_sync/last_gama_push.json`.
-Có thay đổi sẽ báo `SYNC COMPLETE`; đã giống nhau sẽ báo `ALREADY SYNCHRONIZED`
-và không tạo commit rỗng. Receipt ghi source folder, base commit, SHA local xuất
-bản, SHA main, danh sách thay đổi và số file đã xác minh.
+Receipt & state: xem `operations/gama-sync/config.json` (mặc định nằm trong `results/raw/legacy/vinuni_outputs_gama_sync/production` của workspace này). Có thay đổi sẽ báo `SYNC COMPLETE`; đã giống nhau sẽ báo `ALREADY SYNCHRONIZED` và không tạo commit rỗng.
 
-`/home/tinnt/.local/bin/pushgama` liên kết tới `/home/tinnt/Vinuni/pushgama`;
-`/home/tinnt/Vinuni/push-gama.sh` cũng gọi cùng lệnh này. Chế độ cũ chỉ xuất bản
-source đã commit và đăng ký vẫn có thể gọi rõ bằng `pushgama --registered`.
-Không kết hợp `--registered` với `--source`.
-
-Lệnh `pushvinuni` riêng dùng để lưu các script/báo cáo RANR được chọn lên
-repository Vinuni, giữ thay đổi ROS ngoài phạm vi. Cả hai sử dụng đăng nhập
-GitHub CLI đã lưu, không ghi token trong script và không tự chạy định kỳ.
+Helper scripts nằm trực tiếp tại `/home/tinnt/Gama/{pushgama,pullgama,statusgama,push-gama.sh}` và đọc cấu hình từ `operations/gama-sync/config.json`. Repository `Gama` (`https://github.com/tinnt-310/Gama.git`) tách biệt hoàn toàn với `Vinuni` (`https://github.com/tinnt-310/Vinuni.git`).

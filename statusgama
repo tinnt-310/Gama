@@ -1,0 +1,4 @@
+#!/usr/bin/env bash
+set -euo pipefail
+GAMA_SYNC_ROOT="$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")"
+exec /usr/bin/python3 -B "$GAMA_SYNC_ROOT/scripts/gama_sync.py" status "$@"

@@ -1,0 +1,8 @@
+{
+  "schema": 1,
+  "project": "/home/tinnt/Gama",
+  "main_model": "models/main.gaml",
+  "verification_registration": "outputs/gama_ranr/github_sync/canonical_source.json",
+  "historical_fallback_allowed": false,
+  "scientific_acceptance": false
+}

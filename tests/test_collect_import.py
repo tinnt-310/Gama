@@ -1,6 +1,7 @@
 """Scope regressions: a raw import cannot redefine physical/scientific contracts."""
 import copy
 import json
+import os
 from pathlib import Path
 import tempfile
 import unittest
@@ -15,8 +16,12 @@ class ScopedRawSourceTests(unittest.TestCase):
     @classmethod
     def setUpClass(cls):
         cls.current = provenance()
-        roots = json.loads((gate.ROOT.parent/'TRUSTED_IMPORT_INPUTS.json').read_text())
-        cls.baseline = json.loads(Path(roots['robot_manifest']['path']).read_text())['source']
+        data = Path(os.environ.get('RANR_DATA_ROOT', gate.ROOT/'results/raw'))
+        roots = json.loads((data/'ranr-v12-unified-20261209/TRUSTED_IMPORT_INPUTS.json').read_text())
+        # Recorded paths are historical Vinuni locations; resolve them in the local data root.
+        recorded = Path(roots['robot_manifest']['path'])
+        local = data/'legacy'/recorded.relative_to('/home/tinnt/Vinuni/research')
+        cls.baseline = json.loads(local.read_text())['source']
         cls.actual_successor = cls.current
         # The old optional-hook contract is tested with a supported synthetic
         # projection; actual changed physics must be rejected separately.

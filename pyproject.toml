@@ -17,3 +17,7 @@ ranr = "ranr.cli:main"
 
 [tool.setuptools.packages.find]
 where = ["src"]
+
+[tool.pytest.ini_options]
+pythonpath = ["src", "tests", "scripts"]
+addopts = "-p no:cacheprovider"

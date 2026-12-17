@@ -129,7 +129,10 @@ class ControllerCorrectness(unittest.TestCase):
                 jt.run_joint_cmaes_training(self.protocol, self.root / tag, native_runner=bad)
 
     def test_raw_real_A_B_fitness_parity(self):
-        root = Path('/home/tinnt/Vinuni/research/ranr-v12-unified-20261209/audit/physical_clock_ab')
+        import os
+        from ranr.paths import ROOT
+        data_root = Path(os.environ.get("RANR_DATA_ROOT", ROOT / "results/raw"))
+        root = data_root / "ranr-v12-unified-20261209/audit/physical_clock_ab"
         count = 0
         for folder in root.iterdir():
             if (folder / "completion.json").exists():

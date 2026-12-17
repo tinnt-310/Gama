@@ -335,6 +335,7 @@ global {
         file destination <- new_folder(ranr_output); ranr_output <- destination.path;
         do ranr_report_progress("initializing");
         ranr_stations <- (list(charging_station) sort_by each.name);
+        ranr_oracle_peers <- list<ranr_station_agent>(ranr_stations);
         do ranr_load_outage_schedule;
         assert length(ranr_stations)=11;
         loop sid from: 0 to: length(ranr_stations)-1 {

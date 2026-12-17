@@ -1,0 +1,19 @@
+[Unit]
+Description=RANR task queue and supported Codex quota observer (not a native execution owner)
+
+[Service]
+Type=oneshot
+WorkingDirectory=/home/tinnt/Gama
+ExecStart=/usr/bin/python3 -B /home/tinnt/Gama/scripts/ranr_autonomy.py tick
+Environment=PYTHONDONTWRITEBYTECODE=1
+TimeoutStartSec=90
+KillMode=control-group
+Restart=no
+Nice=19
+CPUWeight=1
+CPUQuota=25%
+CPUAffinity=4-7
+IOWeight=1
+MemoryMax=512M
+StandardOutput=append:/home/tinnt/Gama/results/raw/legacy/vinuni_outputs_gama_ranr/work_end_to_end/event_recovery_20261110/exploratory_preparation_20261121/autonomy/supervisor.log
+StandardError=inherit

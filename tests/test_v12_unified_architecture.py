@@ -62,7 +62,10 @@ class V12UnifiedArchitectureTests(unittest.TestCase):
 
     def test_station_inventory_mapping_is_not_sid_plus_one(self):
         # Verify canonical Nha Trang station inventory does NOT satisfy cs_{sid+1} (sid=1 is cs_10, sid=3 is cs_2, sid=7 is cs_6)
-        inv_path = Path("/home/tinnt/Vinuni/research/ranr-context-access-20261205/canonical_collect_v11/runs/run_01_fixed_station_seed800001/attempt_1/native/collection/fixed_station/collection_1.796745083441E12_800001/station_inventory.json")
+        import os
+        from ranr.paths import ROOT
+        data_root = Path(os.environ.get("RANR_DATA_ROOT", ROOT / "results/raw"))
+        inv_path = data_root / "legacy/ranr-context-access-20261205/canonical_collect_v11/runs/run_01_fixed_station_seed800001/attempt_1/native/collection/fixed_station/collection_1.796745083441E12_800001/station_inventory.json"
         if inv_path.is_file():
             inv = json.loads(inv_path.read_text())
             rows = inv["stations"] if isinstance(inv, dict) and "stations" in inv else inv

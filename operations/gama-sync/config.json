@@ -1,0 +1,38 @@
+{
+  "schema": 1,
+  "machine_id": "machine-1",
+  "repository": "tinnt-310/Gama",
+  "allow_public_datasets": true,
+  "project": "/home/tinnt/Gama",
+  "state": "/home/tinnt/Gama/results/raw/legacy/vinuni_outputs_gama_sync/production",
+  "quiet_seconds": 120,
+  "documentation_overlays": {
+    "README.md": "operations/gama-sync/linux/README.md",
+    "README_GAMA.md": "operations/gama-sync/linux/README_GAMA.md",
+    "README_LENH.md": "operations/gama-sync/linux/README_LENH.md"
+  },
+  "source_snapshots": {
+    "seven-day-original": "/home/tinnt/Gama/results/raw/legacy/ranr-seven-day-collect-20261203/source",
+    "seven-day-telemetry-v2": "/home/tinnt/Gama/results/raw/legacy/ranr-seven-day-collect-20261203/recovery_telemetry_v2/source",
+    "canonical-20261206": "/home/tinnt/Gama/results/raw/legacy/ranr-context-access-20261205/source-canonical",
+    "canonical-unified-v11-20261208": "/home/tinnt/Gama/results/raw/legacy/ranr-context-access-20261205/source-v11-unified"
+  },
+  "asset_snapshots": {
+    "main-native-kernel": "/home/tinnt/Gama/results/raw/legacy/gama_workspace_kernel",
+    "seven-day-native-kernel": "/home/tinnt/Gama/results/raw/legacy/ranr-seven-day-collect-20261203/kernel",
+    "telemetry-v2-native-kernel": "/home/tinnt/Gama/results/raw/legacy/ranr-seven-day-collect-20261203/recovery_telemetry_v2/kernel",
+    "canonical-unified-v11-native-kernel": "/home/tinnt/Gama/results/raw/legacy/ranr-context-access-20261205/kernel-source-v11-unified"
+  },
+  "report_directories": [
+    "/home/tinnt/Gama/results/raw/legacy/ranr-mode-comparison-20261203",
+    "/home/tinnt/Gama/results/raw/legacy/ranr-seven-day-collect-20261203",
+    "/home/tinnt/Gama/results/raw/legacy/ranr-seven-day-collect-20261203/recovery_telemetry_v2",
+    "/home/tinnt/Gama/results/raw/legacy/ranr-context-access-20261205/orchestrator_v3",
+    "/home/tinnt/Gama/results/raw/legacy/ranr-context-access-20261205/v11_reports_publish"
+  ],
+  "dataset_roots": [
+    "/home/tinnt/Gama/results/raw/legacy/gama_workspace_nha_trang/outputs/gama_ranr/collection",
+    "/home/tinnt/Gama/results/raw/legacy/ranr-seven-day-collect-20261203/source/outputs/gama_ranr/collection",
+    "/home/tinnt/Gama/results/raw/legacy/ranr-seven-day-collect-20261203/recovery_telemetry_v2/source/outputs/gama_ranr/collection"
+  ]
+}

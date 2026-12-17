@@ -1,0 +1,16 @@
+[Unit]
+Description=Read-only report for the existing RANR exploratory continuation
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 /home/tinnt/Gama/scripts/ranr-overnight-report.py --output /home/tinnt/Gama/results/raw/legacy/vinuni_outputs_gama_ranr/work_end_to_end/event_recovery_20261110/exploratory_preparation_20261121/reports/grant2_20261122
+WorkingDirectory=/home/tinnt/Gama
+Environment=PYTHONDONTWRITEBYTECODE=1
+Nice=19
+CPUWeight=1
+CPUQuota=15%
+CPUAffinity=4-7
+MemoryMax=512M
+TimeoutStartSec=45
+Restart=no
+

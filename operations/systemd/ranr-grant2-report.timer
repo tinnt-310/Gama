@@ -1,0 +1,11 @@
+[Unit]
+Description=Refresh existing RANR continuation report each minute
+
+[Timer]
+OnCalendar=*-*-* *:*:00 Asia/Bangkok
+AccuracySec=5s
+Persistent=true
+Unit=ranr-grant2-report.service
+
+[Install]
+WantedBy=timers.target

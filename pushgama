@@ -1,0 +1,5 @@
+#!/usr/bin/env bash
+# Publish GAMA to this operating system's dedicated branch.
+set -euo pipefail
+RANR_PUSH_ROOT="$(dirname -- "$(readlink -f -- "${BASH_SOURCE[0]}")")"
+exec /usr/bin/python3 -B "$RANR_PUSH_ROOT/scripts/gama_sync.py" push "$@"

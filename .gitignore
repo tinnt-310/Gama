@@ -15,3 +15,20 @@ dist/
 
 # Local research data (provenance in ai.md); never committed
 /results/raw/
+
+# Third-party benchmark clones (pinned commit hashes & fetch script in external/MANIFEST.json)
+/external/*/
+
+# Credentials, secrets, and temporary artifacts
+.env
+.env.*
+*.pem
+*.key
+*.p12
+*.pfx
+*.log
+*.tmp
+*.bak
+*~
+.DS_Store
+Thumbs.db

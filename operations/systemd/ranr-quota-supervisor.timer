@@ -1,0 +1,11 @@
+[Unit]
+Description=Refresh the existing RANR mission queue and Codex quota safely
+
+[Timer]
+OnCalendar=*-*-* *:*:00 Asia/Bangkok
+AccuracySec=5s
+Persistent=yes
+Unit=ranr-quota-supervisor.service
+
+[Install]
+WantedBy=timers.target

@@ -1,6 +1,10 @@
 model ranr_station_policy
 import "Prediction.gaml"
 
+global {
+    list<ranr_station_agent> ranr_oracle_peers <- [];
+}
+
 species ranr_station_agent {
     int ranr_sid <- -1;
     map<string,unknown> ranr_local_snapshot <- [];
@@ -143,8 +147,8 @@ species ranr_station_agent {
         list<map<string,unknown>> exposure <- []; map<string,map<string,unknown>> resolutions <- copy(ranr_resolutions);
         loop sid from: 0 to: length(public_prior)-1 {
             map<string,unknown> snapshot <- world.ranr_clone_snapshot(public_prior[sid]); float watermark <- max(0.0,at-ranr_arrival_lookback); float rate <- ranr_prior_rate;
-            if ranr_centralized_oracle {
-                charging_station peer <- ranr_stations[sid];
+            if ranr_centralized_oracle and sid<length(ranr_oracle_peers) {
+                ranr_station_agent peer <- ranr_oracle_peers[sid];
                 snapshot <- world.ranr_clone_snapshot(peer.ranr_local_snapshot);
                 snapshot["source"] <- (sid=ranr_sid ? "local" : "centralized");
                 watermark <- at; rate <- peer.ranr_local_rate;

@@ -1,6 +1,6 @@
 {
   "schema": "canonical-project-location-v1",
-  "project": "/home/tinnt/Gama_Workspace/Nha Trang CSs planning",
+  "project": "/home/tinnt/Gama",
   "main_model": "models/main.gaml",
   "GUI_launcher": "MO_GAMA_RANR.sh",
   "headless_launcher": "scripts/run_session.py",

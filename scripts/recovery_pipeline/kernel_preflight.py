@@ -22,7 +22,7 @@ SOURCE=Path(__file__).resolve().parents[2]
 ROOT=SOURCE.parent
 BASE=ROOT.parent
 HERE=Path(__file__).resolve().parent
-PYTHON='/home/tinnt/Gama_Workspace/Nha Trang CSs planning/.venv/bin/python'
+PYTHON=os.environ.get('RANR_PYTHON', str(SOURCE/'.venv/bin/python'))
 os.environ.update(RANR_WORKSPACE=str(SOURCE),PYTHONPATH=str(SOURCE/'src'),
     RANR_JAVA_HEAP_MIB='2048',PYTHONDONTWRITEBYTECODE='1',OPENBLAS_NUM_THREADS='1',OMP_NUM_THREADS='1',
     TMPDIR=str(ROOT/'tmp'))
