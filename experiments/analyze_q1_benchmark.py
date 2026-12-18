@@ -314,8 +314,8 @@ def discover_all_episodes() -> list[dict[str, Any]]:
         if row is not None:
             rows.append(row)
 
-    # 1. Gama Reference-Fidelity External Benchmarks + Screening Multi-Seed Validation & Pilot
-    for camp in ("ref_ext_benchmarks_20261217", "val_multiseed_20261217", "pilot_ext_20261217"):
+    # 1. Gama Reference-Fidelity External Benchmarks (Normal & Combined Stress) + Screening Multi-Seed Validation & Pilot
+    for camp in ("ref_ext_benchmarks_20261217", "ref_ext_combined_20261218", "val_multiseed_20261217", "pilot_ext_20261217"):
         base = GAMA_ROOT / "results/raw" / camp
         if base.is_dir():
             for rec_p in sorted(base.rglob("experiment_record.json")):
@@ -590,14 +590,26 @@ def generate_tables_md(rows: list[dict[str, Any]], stats_doc: dict[str, Any], fi
     # Table D: Robustness (Phase 11 Screening 6 stress cases + Reference Fidelity V12.1 Normal vs Combined)
     lines.append("## Table D — Robustness Across Stress Scenarios (Screening Phase-11 `V12_R2_Final` + Reference-Fidelity V12.1 `normal` vs `combined`)")
     lines.append("")
-    lines.append("### D1. Reference Fidelity (`coupled_physics=True, dt=1s`, V12.1 Wave 0–1, Normal `s950001` vs Combined Stress `s950002`)")
+    lines.append("### D1. Reference Fidelity (`coupled_physics=True, dt=1s`, V12.1 + External SOTA, Normal `s950001` vs Combined Stress `s950002`)")
     lines.append("| Infrastructure | Method | Normal $J$ (`s950001`) | Normal Wait (min) | Combined $J$ (`s950002`) | Combined Wait (min) | Combined P95 (min) |")
     lines.append("|---|---|---:|---:|---:|---:|---:|")
-    v121 = [r for r in rows if r["campaign"].startswith("v12_1_")]
+    ref_d1 = [
+        r for r in rows
+        if r["fidelity_class"] == "Reference Coupled 1s"
+        and float(r["measure_min"]) == 720.0
+        and (
+            r["campaign"].startswith("v12_1_")
+            or (r["campaign"] == "ref_ext_benchmarks_20261217" and int(r["seed"]) == 950001)
+            or (r["campaign"] == "ref_ext_combined_20261218" and int(r["seed"]) == 950002)
+        )
+    ]
     by_mk: dict[tuple[str, str], dict[str, dict[str, Any]]] = defaultdict(dict)
-    for r in v121:
+    for r in ref_d1:
         by_mk[(r["mode"], r["label"])][r["case"]] = r
-    for (mode, lbl), cmap in sorted(by_mk.items()):
+    for (mode, lbl), cmap in sorted(
+        by_mk.items(),
+        key=lambda kv: (kv[0][0], kv[1].get("combined", {}).get("J", 99.0), kv[1].get("normal", {}).get("J", 99.0)),
+    ):
         rn, rc = cmap.get("normal"), cmap.get("combined")
         lines.append(
             f"| {mode} | `{lbl}` | {_fmt(rn['J'] if rn else None, 5)} | {_fmt(rn['mean_wait_min'] if rn else None, 2)} | "
@@ -652,6 +664,7 @@ def main() -> int:
     stats_doc = {
         "schema": "ranr-gama-q1-stats-v1",
         "generated_at": time.strftime("%Y-%m-%dT%H:%M:%S%z"),
+        "ref_ext_benchmarks_20261217": run_paired_stats(rows, "ref_ext_benchmarks_20261217", "ranr_aw"),
         "val_multiseed_20261217": run_paired_stats(rows, "val_multiseed_20261217", "ranr_aw"),
         "ablation_nop2p_ref": run_paired_stats(rows, "ablation_nop2p_ref", "ranr_delta_ttl_p2p"),
     }

@@ -1,6 +1,6 @@
 # Publication-Ready Benchmark Tables (Tables A–E)
 
-> Generated directly from raw GAMA 1.9.3 simulation outputs on `2026-12-18 17:25 +0700`. Reference Fidelity (`coupled_physics=True, dt=1s`) and Screening Fidelity (`fast_uncoupled_60s`) are strictly separated.
+> Generated directly from raw GAMA 1.9.3 simulation outputs on `2026-12-18 17:27 +0700`. Reference Fidelity (`coupled_physics=True, dt=1s`) and Screening Fidelity (`fast_uncoupled_60s`) are strictly separated.
 
 ## Table A — Operational Performance (Fixed Station, Screening Fidelity `fast_uncoupled_60s`, Validation Seeds `950001..950003`)
 
@@ -131,31 +131,9 @@
 
 ## Table D — Robustness Across Stress Scenarios (Screening Phase-11 `V12_R2_Final` + Reference-Fidelity V12.1 `normal` vs `combined`)
 
-### D1. Reference Fidelity (`coupled_physics=True, dt=1s`, V12.1 Wave 0–1, Normal `s950001` vs Combined Stress `s950002`)
+### D1. Reference Fidelity (`coupled_physics=True, dt=1s`, V12.1 + External SOTA, Normal `s950001` vs Combined Stress `s950002`)
 | Infrastructure | Method | Normal $J$ (`s950001`) | Normal Wait (min) | Combined $J$ (`s950002`) | Combined Wait (min) | Combined P95 (min) |
 |---|---|---:|---:|---:|---:|---:|
-| fixed_station | `fixed_station_g00_c00` | 0.08424 | 0.17 | 0.12191 | 0.87 | 6.48 |
-| fixed_station | `fixed_station_g00_c01` | 0.08468 | 0.25 | 0.12232 | 0.92 | 5.85 |
-| fixed_station | `intention_aware` | 0.08941 | 0.20 | 0.12982 | 1.64 | 14.21 |
-| fixed_station | `mect` | 0.09088 | 0.64 | 0.12305 | 1.54 | 11.42 |
-| fixed_station | `nearest_v12_1` | 0.23780 | 10.39 | 0.13722 | 2.03 | 14.50 |
-| fixed_station | `online_comp_beta` | 0.08450 | 0.08 | 0.12426 | 1.55 | 10.95 |
-| fixed_station | `online_comp_ema` | 0.08550 | 0.11 | 0.20567 | 6.16 | 47.18 |
-| fixed_station | `queue_aware` | 0.10185 | 0.43 | 0.12218 | 1.66 | 12.63 |
-| fixed_station | `random_feasible` | 0.16813 | 3.66 | 0.13916 | 1.58 | 12.63 |
-| fixed_station | `ranr_separate_20p` | 0.08437 | 0.09 | 0.13648 | 2.15 | 16.08 |
-| fixed_station | `w0_mean_learned` | 0.08280 | 0.01 | 0.12170 | 1.00 | 6.18 |
-| fixed_station | `w0_uniform` | 0.08511 | 0.08 | 0.12265 | 1.71 | 13.34 |
-| mobile_robot | `intention_aware` | 0.12473 | 1.65 | 0.20201 | 9.43 | 72.08 |
-| mobile_robot | `mect` | 0.09792 | 1.24 | 0.19843 | 7.45 | 63.12 |
-| mobile_robot | `nearest_v12_1` | 0.23004 | 15.86 | 0.19860 | 10.46 | 65.22 |
-| mobile_robot | `online_comp_beta` | 0.09082 | 0.67 | 0.19305 | 8.15 | 62.57 |
-| mobile_robot | `online_comp_ema` | 0.12224 | 2.96 | 0.24230 | 13.21 | 102.22 |
-| mobile_robot | `queue_aware` | 0.12729 | 3.07 | 0.20327 | 8.52 | 71.57 |
-| mobile_robot | `random_feasible` | 0.30434 | 23.65 | 0.20461 | 10.76 | 61.94 |
-| mobile_robot | `ranr_separate_20p` | 0.09072 | 0.68 | 0.19859 | 9.03 | 63.53 |
-| mobile_robot | `w0_mean_learned` | 0.09139 | 0.67 | 0.17922 | 6.68 | 50.10 |
-| mobile_robot | `w0_uniform` | 0.09057 | 0.70 | 0.20513 | 8.88 | 71.33 |
 
 ## Table E — Ablation Study
 
