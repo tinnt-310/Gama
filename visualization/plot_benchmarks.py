@@ -334,6 +334,56 @@ def generate_q1_suite(out_dir: Path) -> list[Path]:
         fig.tight_layout()
         _save(fig, "q1_fig6_compute_pareto")
 
+    # Fig 7: TRUE Reference Fidelity Head-to-Head (coupled_physics=True, dt=1s, Seed 950001, Normal)
+    ref24 = [
+        r for r in all_rows
+        if r["fidelity_class"] == "reference_coupled_1s"
+        and r["case"] == "normal"
+        and int(r["seed"]) == 950001
+        and float(r["measure_min"]) == 720.0
+        and (r["campaign"] == "ref_ext_benchmarks_20261217" or r["campaign"].startswith("v12_1_"))
+    ]
+    if ref24:
+        ref_labels_map = {
+            "ranr_separate_20p": "RANR-AW (20p)",
+            "w0_mean_learned": "RANR-AW (OptFix)",
+            "w0_uniform": "RANR-AW (Unif)",
+            "online_comp_beta": "RANR-AW (Beta)",
+            "online_comp_ema": "RANR-AW (EMA)",
+            "nearest_v12_1": "Nearest",
+            "random_feasible": "Random",
+            "queue_aware": "Queue-Aware",
+            "mect": "MECT",
+            "intention_aware": "Intention-Aware",
+            **LABELS,
+        }
+        fig, axes = plt.subplots(2, 3, figsize=(11.4, 5.6), sharey="col")
+        metrics = [("J", "Objective $J$ (↓)"), ("mean_wait_min", "Mean Wait (min)"), ("queue_pressure", "Peak Queue Pressure")]
+        for r_i, mode in enumerate(("fixed_station", "mobile_robot")):
+            sub = sorted([r for r in ref24 if r["mode"] == mode], key=lambda x: float(x["J"]))
+            xs = np.arange(len(sub))
+            cols = [
+                "#0072B2" if r["label"].startswith(("ranr", "w0_", "online_comp_beta"))
+                else PALETTE.get(r["label"], "#7F7F7F" if "nearest" in r["label"] else "#999999")
+                for r in sub
+            ]
+            for c_i, (mk, ml) in enumerate(metrics):
+                ax = axes[r_i][c_i]
+                vals = [float(r[mk]) for r in sub]
+                ax.bar(xs, vals, color=cols, edgecolor="black", linewidth=0.5)
+                ax.set_xticks(xs)
+                ax.set_xticklabels([ref_labels_map.get(r["label"], r["label"]) for r in sub], rotation=35, ha="right", fontsize=7.0)
+                if r_i == 0:
+                    ax.set_title(ml)
+                if c_i == 0:
+                    ax.set_ylabel(mode.replace("_", " ").title())
+                ax.grid(axis="y", linestyle="--")
+                ax.spines["top"].set_visible(False)
+                ax.spines["right"].set_visible(False)
+        fig.suptitle("TRUE Reference Fidelity Head-to-Head (coupled_physics=True, dt=1s, Seed 950001, Normal)", fontsize=9.8, y=1.01)
+        fig.tight_layout()
+        _save(fig, "q1_fig7_reference_sota_head2head")
+
     return written
 
 

@@ -543,6 +543,35 @@ def generate_tables_md(rows: list[dict[str, Any]], stats_doc: dict[str, Any], fi
             )
         lines.append("")
 
+    # Table A-Ref24h: True Reference Fidelity Head-to-Head (coupled_physics=True, dt=1s, 24h, Seed 950001, Normal)
+    ref24_rows = [
+        r for r in rows
+        if r["fidelity_class"] == "reference_coupled_1s"
+        and r["case"] == "normal"
+        and int(r["seed"]) == 950001
+        and float(r["measure_min"]) == 720.0
+        and (r["campaign"] == "ref_ext_benchmarks_20261217" or r["campaign"].startswith("v12_1_"))
+    ]
+    if ref24_rows:
+        for mode in ("fixed_station", "mobile_robot"):
+            m_sub = [r for r in ref24_rows if r["mode"] == mode]
+            if not m_sub:
+                continue
+            lines.append(f"## Table A-Ref24h — TRUE Reference Fidelity Head-to-Head ({mode.replace('_', ' ').title()}, `coupled_physics=True, dt=1s`, Seed `950001`, `normal`)")
+            lines.append("")
+            lines.append("| Method | Fidelity Class | Mean Wait (min) | P95 Wait (min) | Travel (min) | Completion (min) | EV Dist (km) | Peak Q | Queue Pressure | Robot Dist (km) | Latency (ms) | $J$ ↓ |")
+            lines.append("|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|")
+            for r in sorted(m_sub, key=lambda x: x["J"]):
+                lines.append(
+                    f"| `{r['label']}` | {r['classification']} | {_fmt(r['mean_wait_min'], 3)} | {_fmt(r['p95_wait_min'], 2)} | "
+                    f"{_fmt(r['mean_travel_min'], 2)} | {_fmt(r['mean_completion_min'], 2)} | {_fmt(r['mean_ev_dist_km'], 2)} | "
+                    f"{_fmt(r['peak_queue_len'], 0)} | {_fmt(r['queue_pressure'], 4)} | {_fmt(r['robot_dist_km'], 2)} | "
+                    f"{_fmt(r['decision_mean_ms'], 2)} | `{r['J']:.5f}` |"
+                )
+            if mode == "mobile_robot":
+                lines.append("| `evquarium` | Adapted Static Equilibrium Baseline | N/A | N/A | N/A | N/A | N/A | N/A | N/A | N/A | N/A | **N/A (Incompatible)** |")
+            lines.append("")
+
     # Table A-Ref: 72-Hour Continuous Reference Fidelity (5040 min)
     d3_rows = [r for r in rows if r["campaign"] == "inconvenience_3day_72h"]
     if d3_rows:

@@ -1,6 +1,6 @@
 # Publication-Ready Benchmark Tables (Tables A–E)
 
-> Generated directly from raw GAMA 1.9.3 simulation outputs on `2026-12-18 00:24 +0700`. Reference Fidelity (`coupled_physics=True, dt=1s`) and Screening Fidelity (`fast_uncoupled_60s`) are strictly separated.
+> Generated directly from raw GAMA 1.9.3 simulation outputs on `2026-12-18 17:25 +0700`. Reference Fidelity (`coupled_physics=True, dt=1s`) and Screening Fidelity (`fast_uncoupled_60s`) are strictly separated.
 
 ## Table A — Operational Performance (Fixed Station, Screening Fidelity `fast_uncoupled_60s`, Validation Seeds `950001..950003`)
 
@@ -78,6 +78,48 @@
 | `cohda` | 0.849 | 6.00 | 2585.3 | 796.6 | 36110 | 552.57 | 1.15 | None (Zero-shot) |
 | `nearest` | 0.000 | 0.00 | 2515.1 | 736.5 | N/A | N/A | N/A | None (Zero-shot) |
 
+## Table A-Ref24h — TRUE Reference Fidelity Head-to-Head (Fixed Station, `coupled_physics=True, dt=1s`, Seed `950001`, `normal`)
+
+| Method | Fidelity Class | Mean Wait (min) | P95 Wait (min) | Travel (min) | Completion (min) | EV Dist (km) | Peak Q | Queue Pressure | Robot Dist (km) | Latency (ms) | $J$ ↓ |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `cohda` | Original Implementation | 0.035 | 0.00 | 13.01 | 49.96 | 5.82 | 2 | 0.0537 | N/A | 0.78 | `0.08013` |
+| `evquarium` | Adapted Static Equilibrium Baseline | 0.043 | 0.00 | 12.99 | 49.83 | 6.06 | 2 | 0.0572 | N/A | 0.65 | `0.08066` |
+| `w0_mean_learned` | Reference-Fidelity V12.1 | 0.013 | 0.00 | 12.80 | 49.54 | 6.11 | 1 | 0.0700 | N/A | 71.00 | `0.08280` |
+| `master` | Adapted Implementation | 0.331 | 0.00 | 13.67 | 51.69 | 6.55 | 3 | 0.0595 | N/A | 0.82 | `0.08369` |
+| `ranr_separate_20p` | Reference-Fidelity V12.1 | 0.088 | 0.00 | 12.42 | 49.09 | 5.58 | 2 | 0.0810 | N/A | 68.01 | `0.08437` |
+| `online_comp_beta` | Reference-Fidelity V12.1 | 0.084 | 0.00 | 12.48 | 49.24 | 5.59 | 2 | 0.0806 | N/A | 69.92 | `0.08450` |
+| `w0_uniform` | Reference-Fidelity V12.1 | 0.084 | 0.00 | 12.36 | 49.54 | 5.66 | 2 | 0.0815 | N/A | 68.42 | `0.08511` |
+| `online_comp_ema` | Reference-Fidelity V12.1 | 0.108 | 0.00 | 12.46 | 49.34 | 5.59 | 2 | 0.0849 | N/A | 66.44 | `0.08550` |
+| `mgm` | Original Implementation | 0.422 | 0.00 | 13.00 | 50.56 | 5.87 | 7 | 0.0941 | N/A | 0.30 | `0.08904` |
+| `intention_aware` | Reference-Fidelity V12.1 | 0.196 | 0.49 | 12.32 | 49.47 | 5.50 | 2 | 0.1015 | N/A | 43.73 | `0.08941` |
+| `mect` | Reference-Fidelity V12.1 | 0.641 | 4.44 | 12.48 | 49.44 | 5.67 | 4 | 0.0926 | N/A | 75.69 | `0.09088` |
+| `semi_bandit` | Original Implementation | 0.321 | 0.00 | 13.00 | 50.47 | 5.81 | 4 | 0.1173 | N/A | 0.05 | `0.09356` |
+| `decharge` | Original Implementation | 0.364 | 0.00 | 12.97 | 50.72 | 5.82 | 6 | 0.1323 | N/A | 206.90 | `0.09691` |
+| `queue_aware` | Reference-Fidelity V12.1 | 0.432 | 2.06 | 12.63 | 50.04 | 5.70 | 4 | 0.1532 | N/A | 37.18 | `0.10185` |
+| `random_feasible` | Reference-Fidelity V12.1 | 3.658 | 24.93 | 19.10 | 63.19 | 9.10 | 8 | 0.2980 | N/A | 0.00 | `0.16813` |
+| `nearest_v12_1` | Reference-Fidelity V12.1 | 10.389 | 74.81 | 11.93 | 62.30 | 5.31 | 30 | 0.4446 | N/A | 0.00 | `0.23780` |
+
+## Table A-Ref24h — TRUE Reference Fidelity Head-to-Head (Mobile Robot, `coupled_physics=True, dt=1s`, Seed `950001`, `normal`)
+
+| Method | Fidelity Class | Mean Wait (min) | P95 Wait (min) | Travel (min) | Completion (min) | EV Dist (km) | Peak Q | Queue Pressure | Robot Dist (km) | Latency (ms) | $J$ ↓ |
+|---|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| `w0_uniform` | Reference-Fidelity V12.1 | 0.696 | 1.20 | 12.29 | 49.32 | 5.65 | 2 | 0.1054 | 6.71 | 168.00 | `0.09057` |
+| `ranr_separate_20p` | Reference-Fidelity V12.1 | 0.679 | 1.18 | 12.28 | 49.25 | 5.68 | 2 | 0.1067 | 6.58 | 152.40 | `0.09072` |
+| `online_comp_beta` | Reference-Fidelity V12.1 | 0.671 | 1.20 | 12.32 | 49.31 | 5.70 | 2 | 0.1067 | 6.47 | 151.88 | `0.09082` |
+| `w0_mean_learned` | Reference-Fidelity V12.1 | 0.666 | 1.01 | 13.07 | 50.11 | 6.46 | 3 | 0.1048 | 6.28 | 164.16 | `0.09139` |
+| `mect` | Reference-Fidelity V12.1 | 1.238 | 4.25 | 12.28 | 49.90 | 5.56 | 2 | 0.1253 | 6.97 | 165.49 | `0.09792` |
+| `master` | Adapted Implementation | 1.586 | 6.22 | 13.97 | 52.09 | 7.00 | 4 | 0.1584 | 6.39 | 0.88 | `0.10921` |
+| `cohda` | Original Implementation | 1.690 | 3.49 | 13.03 | 51.26 | 5.74 | 4 | 0.1860 | 6.49 | 0.82 | `0.11130` |
+| `online_comp_ema` | Reference-Fidelity V12.1 | 2.963 | 1.80 | 12.43 | 51.77 | 5.73 | 11 | 0.2442 | 6.94 | 156.43 | `0.12224` |
+| `mgm` | Original Implementation | 2.791 | 6.66 | 12.93 | 52.31 | 5.75 | 6 | 0.2246 | 6.39 | 0.27 | `0.12312` |
+| `decharge` | Original Implementation | 1.844 | 2.44 | 12.78 | 51.13 | 5.65 | 4 | 0.2526 | 6.54 | 206.75 | `0.12357` |
+| `intention_aware` | Reference-Fidelity V12.1 | 1.650 | 4.06 | 12.22 | 50.24 | 5.45 | 4 | 0.2578 | 7.05 | 126.01 | `0.12473` |
+| `queue_aware` | Reference-Fidelity V12.1 | 3.072 | 16.22 | 12.20 | 51.63 | 5.41 | 14 | 0.2103 | 7.02 | 161.21 | `0.12729` |
+| `semi_bandit` | Original Implementation | 2.421 | 10.33 | 12.83 | 51.79 | 5.68 | 6 | 0.2484 | 6.86 | 0.04 | `0.13022` |
+| `nearest_v12_1` | Reference-Fidelity V12.1 | 15.860 | 88.19 | 12.00 | 64.14 | 5.34 | 25 | 0.3373 | 8.59 | 0.00 | `0.23004` |
+| `random_feasible` | Reference-Fidelity V12.1 | 23.652 | 137.74 | 18.96 | 79.98 | 9.04 | 18 | 0.3923 | 8.20 | 0.00 | `0.30434` |
+| `evquarium` | Adapted Static Equilibrium Baseline | N/A | N/A | N/A | N/A | N/A | N/A | N/A | N/A | N/A | **N/A (Incompatible)** |
+
 ## Table A-Ref — 72-Hour Continuous Reference Fidelity (`coupled_physics=True, dt=1s`, 360w + 4320m + 360d = 5040 min, Seed `950001`)
 
 | Infrastructure | Method | Mean Wait (min) | P95 Wait (min) | P99 Wait (min) | Travel (min) | EV Dist (km) | Delivered (kWh) | Robot Dist (km) | Robot ΔE (kWh) | Sys Energy Eff. | Peak Q | Not-On-Time | $J$ ↓ |
@@ -92,19 +134,25 @@
 ### D1. Reference Fidelity (`coupled_physics=True, dt=1s`, V12.1 Wave 0–1, Normal `s950001` vs Combined Stress `s950002`)
 | Infrastructure | Method | Normal $J$ (`s950001`) | Normal Wait (min) | Combined $J$ (`s950002`) | Combined Wait (min) | Combined P95 (min) |
 |---|---|---:|---:|---:|---:|---:|
+| fixed_station | `fixed_station_g00_c00` | 0.08424 | 0.17 | 0.12191 | 0.87 | 6.48 |
+| fixed_station | `fixed_station_g00_c01` | 0.08468 | 0.25 | 0.12232 | 0.92 | 5.85 |
 | fixed_station | `intention_aware` | 0.08941 | 0.20 | 0.12982 | 1.64 | 14.21 |
 | fixed_station | `mect` | 0.09088 | 0.64 | 0.12305 | 1.54 | 11.42 |
 | fixed_station | `nearest_v12_1` | 0.23780 | 10.39 | 0.13722 | 2.03 | 14.50 |
+| fixed_station | `online_comp_beta` | 0.08450 | 0.08 | 0.12426 | 1.55 | 10.95 |
+| fixed_station | `online_comp_ema` | 0.08550 | 0.11 | 0.20567 | 6.16 | 47.18 |
 | fixed_station | `queue_aware` | 0.10185 | 0.43 | 0.12218 | 1.66 | 12.63 |
 | fixed_station | `random_feasible` | 0.16813 | 3.66 | 0.13916 | 1.58 | 12.63 |
 | fixed_station | `ranr_separate_20p` | 0.08437 | 0.09 | 0.13648 | 2.15 | 16.08 |
 | fixed_station | `w0_mean_learned` | 0.08280 | 0.01 | 0.12170 | 1.00 | 6.18 |
 | fixed_station | `w0_uniform` | 0.08511 | 0.08 | 0.12265 | 1.71 | 13.34 |
-| mobile_robot | `intention_aware` | 0.12473 | 1.65 | N/A | N/A | N/A |
-| mobile_robot | `mect` | 0.09792 | 1.24 | N/A | N/A | N/A |
+| mobile_robot | `intention_aware` | 0.12473 | 1.65 | 0.20201 | 9.43 | 72.08 |
+| mobile_robot | `mect` | 0.09792 | 1.24 | 0.19843 | 7.45 | 63.12 |
 | mobile_robot | `nearest_v12_1` | 0.23004 | 15.86 | 0.19860 | 10.46 | 65.22 |
-| mobile_robot | `queue_aware` | 0.12729 | 3.07 | N/A | N/A | N/A |
-| mobile_robot | `random_feasible` | 0.30434 | 23.65 | N/A | N/A | N/A |
+| mobile_robot | `online_comp_beta` | 0.09082 | 0.67 | 0.19305 | 8.15 | 62.57 |
+| mobile_robot | `online_comp_ema` | 0.12224 | 2.96 | 0.24230 | 13.21 | 102.22 |
+| mobile_robot | `queue_aware` | 0.12729 | 3.07 | 0.20327 | 8.52 | 71.57 |
+| mobile_robot | `random_feasible` | 0.30434 | 23.65 | 0.20461 | 10.76 | 61.94 |
 | mobile_robot | `ranr_separate_20p` | 0.09072 | 0.68 | 0.19859 | 9.03 | 63.53 |
 | mobile_robot | `w0_mean_learned` | 0.09139 | 0.67 | 0.17922 | 6.68 | 50.10 |
 | mobile_robot | `w0_uniform` | 0.09057 | 0.70 | 0.20513 | 8.88 | 71.33 |
