@@ -1,6 +1,6 @@
 {
   "schema": "ranr-gama-fidelity-audit-v1",
-  "generated_at": "2026-12-18T17:25:20+0700",
+  "generated_at": "2026-12-19T09:41:01+0700",
   "root_cause_runtime_drop": {
     "fast_screening_runtime_min": "12-15 min / 24h episode",
     "reference_fidelity_runtime_hr": "2.5-4.9 hr / 24h episode (up to 20.7x slower)",

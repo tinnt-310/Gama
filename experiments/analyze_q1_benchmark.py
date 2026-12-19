@@ -595,10 +595,10 @@ def generate_tables_md(rows: list[dict[str, Any]], stats_doc: dict[str, Any], fi
     lines.append("|---|---|---:|---:|---:|---:|---:|")
     ref_d1 = [
         r for r in rows
-        if r["fidelity_class"] == "Reference Coupled 1s"
+        if r["fidelity_class"] == "reference_coupled_1s"
         and float(r["measure_min"]) == 720.0
         and (
-            r["campaign"].startswith("v12_1_")
+            r["campaign"] in ("v12_1_wave0_accept", "v12_1_wave1_screen")
             or (r["campaign"] == "ref_ext_benchmarks_20261217" and int(r["seed"]) == 950001)
             or (r["campaign"] == "ref_ext_combined_20261218" and int(r["seed"]) == 950002)
         )
